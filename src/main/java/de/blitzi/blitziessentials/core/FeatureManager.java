@@ -23,6 +23,7 @@ public final class FeatureManager {
         register(new SlotLockFeature());
         register(new ItemDisplayFeature());
         register(new de.blitzi.blitziessentials.itemsize.ItemSizeFeature());
+        register(new de.blitzi.blitziessentials.zoom.ZoomFeature());
         register(new KitsFeature());
         register(new de.blitzi.blitziessentials.effects.EffectsFeature());
         register(new de.blitzi.blitziessentials.companions.CompanionsFeature());

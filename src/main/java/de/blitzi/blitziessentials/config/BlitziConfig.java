@@ -50,6 +50,7 @@ public class BlitziConfig {
     public Effects effects = new Effects();
     public Companions companions = new Companions();
     public Cosmetics cosmetics = new Cosmetics();
+    public Zoom zoom = new Zoom();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -203,6 +204,28 @@ public class BlitziConfig {
         public int backColor = 0xC0392B;
     }
 
+    /** Zoom (Taste C). */
+    public static class Zoom {
+        public boolean enabled = true;
+        /** true = Taste gedrückt halten, false = Taste schaltet an/aus. */
+        public boolean hold = true;
+        /** Zoom-Stärke (2x – 50x). */
+        public float strength = 4f;
+        /** Stärke mit dem Mausrad ändern, solange gezoomt wird. */
+        public boolean scrollAdjust = true;
+        /** Per Mausrad geänderte Stärke für das nächste Mal behalten. */
+        public boolean rememberStrength = false;
+        /** Dauer der Zoom-Animation in Millisekunden (0 = sofort). */
+        public int animationMs = 150;
+        /** Maus beim Zoomen langsamer machen. */
+        public boolean lowerSensitivity = true;
+        /** Wie stark die Maus verlangsamt wird (0 – 1). */
+        public float sensitivityStrength = 0.8f;
+        public boolean hideHand = true;
+        public boolean vignette = true;
+        public boolean showLevel = true;
+    }
+
     // ===================== Laden / Speichern =====================
 
     public static BlitziConfig get() {
@@ -263,6 +286,10 @@ public class BlitziConfig {
         if (effects == null) effects = new Effects();
         if (companions == null) companions = new Companions();
         if (cosmetics == null) cosmetics = new Cosmetics();
+        if (zoom == null) zoom = new Zoom();
+        zoom.strength = clamp(zoom.strength, 2f, 50f);
+        zoom.sensitivityStrength = clamp(zoom.sensitivityStrength, 0f, 1f);
+        zoom.animationMs = Math.max(0, Math.min(1000, zoom.animationMs));
         if (cosmetics.back == null) cosmetics.back = "";
         companions.size = clamp(companions.size, Companions.MIN_SIZE, Companions.MAX_SIZE);
         if (companions.name == null) companions.name = "";
