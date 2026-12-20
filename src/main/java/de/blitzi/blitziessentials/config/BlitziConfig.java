@@ -51,6 +51,7 @@ public class BlitziConfig {
     public Companions companions = new Companions();
     public Cosmetics cosmetics = new Cosmetics();
     public Zoom zoom = new Zoom();
+    public HitColor hitColor = new HitColor();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -226,6 +227,34 @@ public class BlitziConfig {
         public boolean showLevel = true;
     }
 
+    /** Hit Color: eigene Farbe statt des roten Aufblitzens bei Treffern. */
+    public static class HitColor {
+        public boolean enabled = false;
+        public HitTarget others = new HitTarget(0x3DE0FF);
+        public HitTarget me = new HitTarget(0xB46CFF);
+        public HitTarget mobs = new HitTarget(0xFFC21A);
+    }
+
+    /** Einstellungen für eine Gruppe (andere Spieler, ich, Mobs). */
+    public static class HitTarget {
+        public boolean enabled = true;
+        public int color = 0xFF3B30;
+        /** Deckkraft 0.05 – 1. */
+        public float alpha = 0.7f;
+        /** SOLID, RAINBOW, PULSE, HEALTH */
+        public String mode = "SOLID";
+        /** Wie lange die Farbe sichtbar ist (Vanilla: 500 ms). */
+        public int durationMs = 500;
+        /** Zusätzlich ein farbiger Umriss. */
+        public boolean outline = false;
+
+        public HitTarget() {}
+
+        public HitTarget(int color) {
+            this.color = color;
+        }
+    }
+
     // ===================== Laden / Speichern =====================
 
     public static BlitziConfig get() {
@@ -287,6 +316,15 @@ public class BlitziConfig {
         if (companions == null) companions = new Companions();
         if (cosmetics == null) cosmetics = new Cosmetics();
         if (zoom == null) zoom = new Zoom();
+        if (hitColor == null) hitColor = new HitColor();
+        if (hitColor.others == null) hitColor.others = new HitTarget(0x3DE0FF);
+        if (hitColor.me == null) hitColor.me = new HitTarget(0xB46CFF);
+        if (hitColor.mobs == null) hitColor.mobs = new HitTarget(0xFFC21A);
+        for (HitTarget t : List.of(hitColor.others, hitColor.me, hitColor.mobs)) {
+            t.alpha = clamp(t.alpha, 0.05f, 1f);
+            t.durationMs = Math.max(50, Math.min(3000, t.durationMs));
+            if (!List.of("SOLID", "RAINBOW", "PULSE", "HEALTH").contains(t.mode)) t.mode = "SOLID";
+        }
         zoom.strength = clamp(zoom.strength, 2f, 50f);
         zoom.sensitivityStrength = clamp(zoom.sensitivityStrength, 0f, 1f);
         zoom.animationMs = Math.max(0, Math.min(1000, zoom.animationMs));

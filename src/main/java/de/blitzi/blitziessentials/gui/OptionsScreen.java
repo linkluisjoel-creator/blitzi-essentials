@@ -75,6 +75,11 @@ public abstract class OptionsScreen extends BlitziScreen {
         scroll.setBounds(contentH, areaBottom - areaTop);
         for (Row r : rows) if (r.widget != null) addRenderableWidget(r.widget);
         layout();
+        initExtra();
+    }
+
+    /** Eigene, nicht scrollende Widgets (z. B. Reiter oder Vorschau-Buttons). */
+    protected void initExtra() {
     }
 
     /** Setzt die Widgets passend zum Scrollstand und blendet verdeckte aus. */
@@ -98,7 +103,7 @@ public abstract class OptionsScreen extends BlitziScreen {
                 g.fill(r.x + font.width(r.header) + 6, y + 8, r.x + r.w, y + 9, col(Theme.HEADER_LINE));
             }
             if (r.widget != null && r.widget.visible && r.tooltip != null && r.widget.isHovered()) {
-                g.setTooltipForNextFrame(font, r.tooltip, mouseX, mouseY);
+                g.setTooltipForNextFrame(font.split(r.tooltip, 200), mouseX, mouseY); // umbrechen
             }
         }
         scroll.renderBar(g, width - rightReserved() - 8, areaTop, alpha() * 0.8f);
@@ -161,7 +166,8 @@ public abstract class OptionsScreen extends BlitziScreen {
         void finish() {
             if (col != 0) {
                 col = 0;
-                y += ROW;
+                y += ROW + pendingExtra;
+                pendingExtra = 0;
             }
         }
 
@@ -207,7 +213,8 @@ public abstract class OptionsScreen extends BlitziScreen {
                 y += ROW;
             } else if (++col == 2) {
                 col = 0;
-                y += ROW;
+                y += ROW + pendingExtra;
+                pendingExtra = 0;
             }
             return widget;
         }
@@ -236,6 +243,25 @@ public abstract class OptionsScreen extends BlitziScreen {
         public RoundedButton button(Component label, Consumer<RoundedButton> action) {
             return add(new RoundedButton(0, 0, colW, 18, label, action));
         }
+
+        /** Hohes Widget in einer Zelle (z. B. Farbkreis); die Zeile wird entsprechend höher. */
+        public <W extends AbstractWidget> W tall(W widget, int h) {
+            int x = left + (twoCols ? col * (colW + 8) : 0);
+            widget.setX(x);
+            widget.setWidth(colW);
+            widget.setHeight(h);
+            rows.add(new Row(widget, null, x, y, colW, nextTooltip));
+            nextTooltip = null;
+            pendingExtra = Math.max(pendingExtra, h - ROW + 4);
+            if (!twoCols || ++col == 2) {
+                col = 0;
+                y += ROW + pendingExtra;
+                pendingExtra = 0;
+            }
+            return widget;
+        }
+
+        private int pendingExtra;
 
         /** Leere Zelle (z. B. damit die nächste Option links beginnt). */
         public void newLine() {
