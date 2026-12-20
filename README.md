@@ -21,7 +21,7 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 - Dunkler, halbdurchsichtiger Hintergrund, abgerundete Kacheln mit Hover-Animation, sanftes Ein- und Ausblenden.
 - Große Kacheln in der Mitte. Mit dem **Mausrad** scrollst du weich nach unten (rechts ist ein Scrollbalken, den man auch ziehen kann).
 - Fest unten links **Cosmetics**, unten rechts **Begleiter**, in der Mitte **Zurück/Schließen**. Diese Leiste ist in jedem Untermenü sichtbar.
-- Kacheln: **Slot Lock**, **Item-Darstellung**, **Inventar-Kits**, **Effekte**, **Einstellungen**.
+- Kacheln: **Slot Lock**, **Item-Größe**, **Item Glow**, **Inventar-Kits**, **Effekte**, **Einstellungen**.
 
 ### Slot Lock
 - Raster wie dein Inventar: Ein Klick sperrt oder entsperrt einen Slot (oranger Rahmen und Schloss).
@@ -127,7 +127,7 @@ Bei jedem Push baut GitHub die Mod automatisch (Workflow `.github/workflows/buil
 
 ## Key-System
 
-Ohne gültigen Key bleiben Menü, Slot Lock, Item-Darstellung, Kits, Effekte, Begleiter und Cosmetics gesperrt.
+Ohne gültigen Key bleiben Menü, Slot Lock, Item-Größe, Item Glow, Kits, Effekte, Begleiter und Cosmetics gesperrt.
 Nach dem Betreten einer Welt (oder beim Drücken von **M**) erscheint das Fenster
 „Bitte gib deinen Blitzi-Essentials-Key ein“.
 
@@ -228,7 +228,7 @@ Die Versionsnummer muss immer **größer** sein als die vorige (1.2.0 → 1.2.1 
 
 | Datei | Inhalt |
 |---|---|
-| `config/blitziessentials.json` | Alle Einstellungen (Menü, Slot Lock, Item-Darstellung, Kit-Anzeige, Effekte, Begleiter, Cosmetics) |
+| `config/blitziessentials.json` | Alle Einstellungen (Menü, Slot Lock, Item Glow, Kit-Anzeige, Effekte, Begleiter, Cosmetics) |
 | `config/blitziessentials/kits.json` | Alle gespeicherten Kits und das aktive Kit |
 | `config/blitziessentials/item_sizes.json` | Item-Größen (nur geänderte Items) und eigene Presets |
 | `config/blitziessentials/license.json` | Dein Key |
