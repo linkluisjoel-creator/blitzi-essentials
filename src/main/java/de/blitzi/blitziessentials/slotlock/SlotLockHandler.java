@@ -33,8 +33,8 @@ public final class SlotLockHandler {
 
     /** @return true, wenn das Droppen des ausgewählten Hotbar-Items verhindert werden soll. */
     public static boolean shouldBlockWorldDrop(Inventory inventory) {
-        BlitziConfig config = BlitziConfig.get();
-        if (!config.slotLockEnabled) return false;
+        BlitziConfig.SlotLock config = BlitziConfig.get().slotLock;
+        if (!config.enabled) return false;
 
         int selected = inventory.getSelectedSlot();
         if (config.isLocked(selected) && !inventory.getItem(selected).isEmpty()) {
@@ -62,8 +62,8 @@ public final class SlotLockHandler {
         carriedBefore = carried.copy();
         carriedFromLockedBefore = carriedFromLocked;
 
-        BlitziConfig config = BlitziConfig.get();
-        if (!config.slotLockEnabled) return false;
+        BlitziConfig.SlotLock config = BlitziConfig.get().slotLock;
+        if (!config.enabled) return false;
 
         // --- Fall 1: Q / Strg+Q über einem Slot (ClickType.THROW) ---
         if (type == ClickType.THROW && slot != null && slot.hasItem()) {
@@ -125,7 +125,7 @@ public final class SlotLockHandler {
      */
     private static boolean handleDoubleQ(int index) {
         long now = System.currentTimeMillis();
-        int window = BlitziConfig.get().doubleQWindowMs;
+        int window = BlitziConfig.get().slotLock.doubleQWindowMs;
 
         if (lastQSlot == index && now - lastQTime <= window) {
             // Zweiter Druck rechtzeitig → droppen erlauben
@@ -163,11 +163,20 @@ public final class SlotLockHandler {
 
         int index = slot.getContainerSlot();
         if (index < 0 || index > 35) return -1; // Rüstung und Zweithand sind nicht sperrbar
-        return BlitziConfig.get().isLocked(index) ? index : -1;
+        return BlitziConfig.get().slotLock.isLocked(index) ? index : -1;
     }
 
     private static void showHint(Component text, int color) {
         SlotLockHintRenderer.show(text, color, 1500);
+    }
+
+    /** Hilft anderen Funktionen (z. B. Kits): Inventar-Index eines Spieler-Slots, sonst -1. */
+    public static int playerInventoryIndex(Slot slot) {
+        if (slot instanceof SlotWrapperAccessor wrapper) {
+            slot = wrapper.blitzi$getTarget();
+        }
+        if (!(slot.container instanceof Inventory)) return -1;
+        return slot.getContainerSlot();
     }
 
     private static void showActionBar(Component text) {
