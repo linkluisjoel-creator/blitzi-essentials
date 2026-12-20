@@ -48,6 +48,7 @@ public class BlitziConfig {
     public ItemDisplay itemDisplay = new ItemDisplay();
     public Kits kits = new Kits();
     public Effects effects = new Effects();
+    public Companions companions = new Companions();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -177,6 +178,21 @@ public class BlitziConfig {
         }
     }
 
+    /** Begleiter (nur gezeichnet, kein echtes Wesen – nur ich sehe ihn). */
+    public static class Companions {
+        public static final float MIN_SIZE = 0.5f, MAX_SIZE = 2.0f;
+        public boolean enabled = false;
+        /** ID der gewählten Art (siehe companions.Species). */
+        public String species = "samurai";
+        /** Eigener Name – wird nur im Menü angezeigt, nicht in der Welt. */
+        public String name = "";
+        public int armorColor = 0xC0392B;
+        public float size = 1.0f;
+        /** LEFT, RIGHT oder BEHIND. */
+        public String position = "RIGHT";
+        public boolean trail = true;
+    }
+
     // ===================== Laden / Speichern =====================
 
     public static BlitziConfig get() {
@@ -235,6 +251,11 @@ public class BlitziConfig {
         if (itemDisplay == null) itemDisplay = new ItemDisplay();
         if (kits == null) kits = new Kits();
         if (effects == null) effects = new Effects();
+        if (companions == null) companions = new Companions();
+        companions.size = clamp(companions.size, Companions.MIN_SIZE, Companions.MAX_SIZE);
+        if (companions.name == null) companions.name = "";
+        if (companions.species == null) companions.species = "samurai";
+        if (!java.util.List.of("LEFT", "RIGHT", "BEHIND").contains(companions.position)) companions.position = "RIGHT";
         if (effects.mace == null) effects.mace = new EffectSettings(0x7A5CFF);
         if (effects.totem == null) effects.totem = new EffectSettings(0xFFC21A);
         if (effects.kill == null) effects.kill = new EffectSettings(0xFF5555);

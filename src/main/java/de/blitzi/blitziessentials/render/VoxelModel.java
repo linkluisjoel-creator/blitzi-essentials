@@ -95,6 +95,35 @@ public final class VoxelModel {
         root.reset();
     }
 
+    /**
+     * Wendet die Verschiebungen/Drehungen aller Gruppen bis einschließlich "name" auf den PoseStack an.
+     * So kann man z. B. etwas genau auf den Kopf eines Modells setzen.
+     */
+    public boolean applyGroupTransform(String name, PoseStack pose) {
+        List<Group> path = new ArrayList<>();
+        if (!findPath(root, name, path)) return false;
+        for (Group g : path) transform(g, pose);
+        return true;
+    }
+
+    private static boolean findPath(Group g, String name, List<Group> path) {
+        path.add(g);
+        if (g.name.equals(name)) return true;
+        for (Group c : g.children) {
+            if (findPath(c, name, path)) return true;
+        }
+        path.remove(path.size() - 1);
+        return false;
+    }
+
+    private static void transform(Group g, PoseStack pose) {
+        pose.translate(g.x / 16f, g.y / 16f, g.z / 16f);
+        if (g.xRot != 0 || g.yRot != 0 || g.zRot != 0) {
+            pose.mulPose(new Quaternionf().rotationZYX(g.zRot, g.yRot, g.xRot));
+        }
+        if (g.scale != 1f) pose.scale(g.scale, g.scale, g.scale);
+    }
+
     // ===================== Zeichnen =====================
 
     /**
@@ -111,11 +140,7 @@ public final class VoxelModel {
         if (!g.visible) return;
         pose.pushPose();
         // Gleiche Reihenfolge wie ModelPart.translateAndRotate
-        pose.translate(g.x / 16f, g.y / 16f, g.z / 16f);
-        if (g.xRot != 0 || g.yRot != 0 || g.zRot != 0) {
-            pose.mulPose(new Quaternionf().rotationZYX(g.zRot, g.yRot, g.xRot));
-        }
-        if (g.scale != 1f) pose.scale(g.scale, g.scale, g.scale);
+        transform(g, pose);
 
         for (Piece p : g.pieces) {
             int rgb = switch (p.paint) {
@@ -194,7 +219,7 @@ public final class VoxelModel {
         public Builder group(String name, float x, float y, float z, float xDeg, float yDeg, float zDeg) {
             Group g = new Group(name, x, y, z, rad(xDeg), rad(yDeg), rad(zDeg));
             group.children.add(g);
-            return new Builder(g, this);
+            return new Builder(g, rootBuilder);
         }
 
         public Builder group(String name, float x, float y, float z) {

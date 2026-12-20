@@ -24,6 +24,7 @@ public final class FeatureManager {
         register(new ItemDisplayFeature());
         register(new KitsFeature());
         register(new de.blitzi.blitziessentials.effects.EffectsFeature());
+        register(new de.blitzi.blitziessentials.companions.CompanionsFeature());
         register(new SettingsFeature()); // Einstellungen immer als letzte Kachel
     }
 

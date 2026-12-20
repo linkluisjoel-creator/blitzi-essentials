@@ -10,10 +10,13 @@
     "CameraMixin",
     "ClientPacketListenerMixin",
     "CreativeModeInventoryScreenMixin",
+    "FoxInvoker",
     "ItemEntityRendererMixin",
+    "LivingEntityRendererMixin",
     "LocalPlayerMixin",
     "ModelPartAccessor",
     "MultiPlayerGameModeMixin",
+    "ParrotInvoker",
     "SlotWrapperAccessor"
   ],
   "injectors": {

@@ -30,6 +30,25 @@ public final class ModelPartUtil {
             return (minZ + maxZ) / 2f;
         }
 
+        /**
+         * Begrenzungsquader dieses Teils im Koordinatensystem des Modells (nach allen Drehungen),
+         * in Blöcken: {minX, minY, minZ, maxX, maxY, maxZ}. Y zeigt nach unten.
+         */
+        public float[] boundsInRoot() {
+            PoseStack ps = new PoseStack();
+            apply(ps);
+            org.joml.Matrix4f m = ps.last().pose();
+            float[] r = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+            for (int i = 0; i < 8; i++) {
+                org.joml.Vector3f v = new org.joml.Vector3f(
+                        ((i & 1) == 0 ? minX : maxX) / 16f, ((i & 2) == 0 ? minY : maxY) / 16f, ((i & 4) == 0 ? minZ : maxZ) / 16f);
+                m.transformPosition(v);
+                r[0] = Math.min(r[0], v.x); r[1] = Math.min(r[1], v.y); r[2] = Math.min(r[2], v.z);
+                r[3] = Math.max(r[3], v.x); r[4] = Math.max(r[4], v.y); r[5] = Math.max(r[5], v.z);
+            }
+            return r;
+        }
+
         /** Wendet alle Verschiebungen/Drehungen entlang des Pfads auf den PoseStack an. */
         public void apply(PoseStack pose) {
             for (ModelPart p : path) p.translateAndRotate(pose);
