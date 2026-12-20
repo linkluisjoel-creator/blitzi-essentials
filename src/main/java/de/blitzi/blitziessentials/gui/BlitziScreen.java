@@ -47,10 +47,22 @@ public abstract class BlitziScreen extends Screen {
 
     // ===================== Aufbau =====================
 
+    /** true während refresh(): dann wird nicht erneut eingeblendet. */
+    private boolean keepFade;
+
+    /** Baut alle Widgets neu auf (z. B. nach einer Auswahl), ohne neu einzublenden. */
+    protected void refresh() {
+        keepFade = true;
+        rebuildWidgets();
+        keepFade = false;
+    }
+
     @Override
     protected final void init() {
-        openedAt = Anim.now();
-        closingAt = -1;
+        if (!keepFade) {
+            openedAt = Anim.now();
+            closingAt = -1;
+        }
         initContent();
         initFooter();
     }
