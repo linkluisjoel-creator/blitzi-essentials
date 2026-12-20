@@ -56,34 +56,44 @@ public class CosmeticsScreen extends BlitziScreen {
         int tabW = (panelW - 2 * 4) / 3;
         for (int i = 0; i < cats.length; i++) {
             CosmeticItem.Category c = cats[i];
-            addRenderableWidget(new RoundedButton(panelX + i * (tabW + 4), top, tabW, 18, c.label(), b -> {
+            addRenderableWidget(new RoundedButton(panelX + i * (tabW + 4), top, tabW, 20, c.label(), b -> {
                 tab = c;
                 refresh();
-            }).accent(Theme.PINK).selected(c == tab));
+            }).accent(Theme.PINK).icon(c::icon).selected(c == tab));
         }
 
-        // Gegenstände ("Keine" + alle der Kategorie)
+        // Gegenstände als Karten mit Symbol; ein Klick auf den aktiven Gegenstand legt ihn ab
         List<CosmeticItem> items = CosmeticItem.of(tab);
         int cols = panelW >= 240 ? 3 : 2;
         int bw = (panelW - (cols - 1) * 4) / cols;
-        int y = top + 24;
+        int y = top + 26;
+        int rowH = 21;
         CosmeticItem current = CosmeticSelection.selected(tab);
-        for (int i = 0; i <= items.size(); i++) {
-            CosmeticItem item = i == 0 ? null : items.get(i - 1);
+        int maxRows = Math.max(2, (contentBottom() - 2 - 44 - y) / rowH);
+        if ((items.size() + cols - 1) / cols > maxRows) rowH = 18;
+        for (int i = 0; i < items.size(); i++) {
+            CosmeticItem item = items.get(i);
             int x = panelX + (i % cols) * (bw + 4);
-            int yy = y + (i / cols) * 19;
-            Component label = item == null ? Component.translatable("blitziessentials.cosmetics.none") : item.displayName();
-            addRenderableWidget(new RoundedButton(x, yy, bw, 17, label, b -> {
-                CosmeticSelection.select(tab, item);
+            int yy = y + (i / cols) * rowH;
+            boolean sel = item == current;
+            addRenderableWidget(new RoundedButton(x, yy, bw, rowH - 2, item.displayName(), b -> {
+                CosmeticSelection.select(tab, sel ? null : item);
                 refresh();
-            }).accent(Theme.PINK).selected(item == current));
+            }).accent(Theme.PINK).icon(() -> new net.minecraft.world.item.ItemStack(item.icon())).selected(sel));
         }
-        int rows = (items.size() + 1 + cols - 1) / cols;
-        y += rows * 19 + 4;
+        int rows = (items.size() + cols - 1) / cols;
+        y += rows * rowH + 4;
 
         // Farbe
         int palW = Math.min(panelW, 128);
         addRenderableWidget(new ColorPalette(panelX, y, palW, () -> CosmeticSelection.color(tab), c -> CosmeticSelection.setColor(tab, c)));
+
+        // Alles ablegen (unter der Vorschau)
+        addRenderableWidget(new RoundedButton(previewX + 6, contentBottom() - 24, previewW - 12, 18,
+                Component.translatable("blitziessentials.cosmetics.clear_all"), b -> {
+            for (CosmeticItem.Category c : CosmeticItem.Category.values()) CosmeticSelection.select(c, null);
+            refresh();
+        }).confirm(Component.translatable("blitziessentials.common.sure")));
 
         // Ausblend-Option
         int optX = panelX + palW + 6;
@@ -105,9 +115,28 @@ public class CosmeticsScreen extends BlitziScreen {
         int top = contentTop();
         int bottom = contentBottom() - 2;
         RenderUtil.roundedBox(g, previewX, top, previewW, bottom - top, 6, col(Theme.PANEL), col(Theme.PANEL_BORDER));
+        // weicher Lichtschein hinter der Figur
+        g.fillGradient(previewX + 2, top + 2, previewX + previewW - 2, bottom - 40,
+                RenderUtil.withAlpha(0xFF2A1F3A, a * 0.0f), RenderUtil.withAlpha(0xFF3A2650, a * 0.9f));
+        // Podest
+        int cx = previewX + previewW / 2;
+        int py = bottom - 52;
+        RenderUtil.roundedRect(g, cx - 36, py, 72, 8, 4, col(0xFF3A2E4E));
+        RenderUtil.roundedRect(g, cx - 30, py + 1, 60, 3, 2, col(0xFF5A4775));
         if (!dragging) yaw += 0.25f;
-        if (a > 0.3f) renderPlayer(g, previewX + 4, top + 4, previewX + previewW - 4, bottom - 14);
-        g.drawCenteredString(font, Component.translatable("blitziessentials.companions.drag_hint"), previewX + previewW / 2, bottom - 11, col(Theme.TEXT_DIM));
+        if (a > 0.3f) renderPlayer(g, previewX + 4, top + 16, previewX + previewW - 4, py + 4);
+        // Aktuelle Ausrüstung als kleine Zeile
+        StringBuilder sb = new StringBuilder();
+        for (CosmeticItem.Category c : CosmeticItem.Category.values()) {
+            CosmeticItem it = CosmeticSelection.selected(c);
+            if (it != null) {
+                if (!sb.isEmpty()) sb.append(" · ");
+                sb.append(it.displayName().getString());
+            }
+        }
+        Component loadout = sb.isEmpty() ? Component.translatable("blitziessentials.cosmetics.nothing") : Component.literal(sb.toString());
+        g.drawCenteredString(font, RenderUtil.ellipsize(font, loadout, previewW - 10), cx, top + 5, col(Theme.ACCENT));
+        g.drawCenteredString(font, Component.translatable("blitziessentials.companions.drag_hint"), cx, py + 12, col(Theme.TEXT_DIM));
     }
 
     /** Zeichnet meinen eigenen Spieler (mit allen Cosmetics) drehbar ins Rechteck. */
@@ -132,7 +161,7 @@ public class CosmeticsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.x() >= previewX && event.x() < previewX + previewW && event.y() >= contentTop() && event.y() < contentBottom()) {
+        if (event.x() >= previewX && event.x() < previewX + previewW && event.y() >= contentTop() && event.y() < contentBottom() - 28) {
             dragging = true;
             return true;
         }

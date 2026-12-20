@@ -35,7 +35,7 @@ public final class VoxelModel {
 
     public static final Identifier WHITE = Identifier.fromNamespaceAndPath(BlitziEssentialsClient.MOD_ID, "textures/misc/white.png");
 
-    public enum Paint { PRIMARY, SECONDARY, FIXED }
+    public enum Paint { PRIMARY, SECONDARY, LIGHT, FIXED }
 
     /** Ein einzelner Würfel mit Farbe. */
     private record Piece(ModelPart part, Paint paint, int color, boolean glow, float alpha) {}
@@ -69,7 +69,7 @@ public final class VoxelModel {
     /** Farben für ein Modell beim Zeichnen. */
     public record Colors(int primary, int secondary) {
         public static Colors of(int rgb) {
-            return new Colors(0xFF000000 | rgb, 0xFF000000 | darken(rgb, 0.65f));
+            return new Colors(0xFF000000 | rgb, 0xFF000000 | darken(rgb, 0.72f));
         }
     }
 
@@ -146,6 +146,7 @@ public final class VoxelModel {
             int rgb = switch (p.paint) {
                 case PRIMARY -> colors.primary;
                 case SECONDARY -> colors.secondary;
+                case LIGHT -> 0xFF000000 | lighten(colors.primary & 0xFFFFFF, 0.35f);
                 case FIXED -> p.color;
             };
             float a = alpha * p.alpha;
@@ -193,6 +194,11 @@ public final class VoxelModel {
         /** Würfel in Zweitfarbe. */
         public Builder s(float x, float y, float z, float w, float h, float d) {
             return add(Paint.SECONDARY, 0, false, 1f, x, y, z, w, h, d);
+        }
+
+        /** Würfel in hellerer Hauptfarbe (für Glanz/Spitzen). */
+        public Builder l(float x, float y, float z, float w, float h, float d) {
+            return add(Paint.LIGHT, 0, false, 1f, x, y, z, w, h, d);
         }
 
         /** Würfel in fester Farbe (0xRRGGBB). */

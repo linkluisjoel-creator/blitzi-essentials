@@ -21,15 +21,7 @@ public final class CosmeticModels {
 
     // ========================= Flügel =========================
 
-    public static final VoxelModel WING_ANGEL = VoxelModel.builder()
-            .s(0, -2, 0.6f, 4, 6, 0.8f)
-            .p(0, -2, 0, 3, 9, 1)
-            .p(3, -4, 0, 3, 12, 1)
-            .p(6, -5, 0, 3, 13, 1)
-            .p(9, -5, 0, 3, 11, 1)
-            .p(12, -4, 0, 2, 8, 1)
-            .s(3.5f, -4.5f, 0.6f, 9, 4, 0.8f)
-            .build();
+    public static final VoxelModel WING_ANGEL = featherWing(false);
 
     public static final VoxelModel WING_DEMON = VoxelModel.builder()
             .p(0, -1, -0.3f, 13, 1.2f, 1.2f)                 // Knochen
@@ -69,14 +61,7 @@ public final class CosmeticModels {
             .s(5.5f, -7.5f, 0.31f, 1.8f, 1.8f, 0.1f)
             .build();
 
-    public static final VoxelModel WING_FIRE = VoxelModel.builder()
-            .glowP(0.9f, 0, -2, 0, 3, 9, 1)
-            .glowP(0.85f, 3, -4, 0, 3, 11, 1)
-            .glowP(0.8f, 6, -5, 0, 3, 12, 1)
-            .glowP(0.7f, 9, -5, 0, 3, 9, 1)
-            .glowP(0.55f, 12, -4, 0, 2, 6, 1)
-            .glowC(0xFFE066, 0.9f, 0.5f, -1, 0.5f, 7, 3, 0.4f) // heller Kern
-            .build();
+    public static final VoxelModel WING_FIRE = featherWing(true);
 
     public static final VoxelModel WING_CRYSTAL = VoxelModel.builder()
             .group("s1", 0, 0, 0, 0, 0, -20).glassP(0.75f, 0, -1, 0, 10, 2.5f, 1.2f).glowP(0.5f, 1, -0.5f, 0.3f, 8, 1.2f, 0.6f).end()
@@ -99,29 +84,74 @@ public final class CosmeticModels {
             .glowC(0xFFFFFF, 0.35f, 0.5f, -3.5f, 0.2f, 11, 10, 0.3f) // Energiefeld
             .build();
 
+    /**
+     * Gefiederter Flügel (Engel oder Feuer), prozedural erzeugt:
+     * gebogener Flügelknochen oben, darunter lange Schwungfedern und kürzere Deckfedern mit hellen Spitzen.
+     */
+    private static VoxelModel featherWing(boolean fire) {
+        VoxelModel.Builder b = VoxelModel.builder();
+        int n = 8;
+        for (int i = 0; i < n; i++) {
+            float x = i * 1.75f;
+            float arc = (float) Math.sin(Math.PI * (i + 0.5f) / (n + 1));
+            float top = -1.2f - 4.2f * arc;                                  // Bogen nach oben
+            float len = 4.5f + 7.5f * (float) Math.sin(Math.PI * (i + 1.5f) / (n + 2.5f)); // längste Federn außen-mittig
+            float z = (i % 2) * 0.18f;
+            if (fire) {
+                float a = 0.95f - i * 0.05f;
+                b.glowP(a, x, top, z, 1.9f, len, 0.9f);
+                b.glowC(0xFFE066, a, x + 0.45f, top + len - 1.6f, z - 0.05f, 1f, 1.6f, 0.95f); // glühende Spitze
+            } else {
+                b.p(x, top, z, 1.9f, len, 0.9f);
+                b.l(x + 0.2f, top + len - 1.4f, z - 0.04f, 1.5f, 1.4f, 0.98f);   // helle Federspitze
+            }
+            // Deckfedern (kürzer, eine Lage davor)
+            if (i < n - 1) {
+                if (fire) b.glowP(0.8f, x - 0.2f, top - 0.4f, -0.45f, 2.3f, len * 0.42f, 0.5f);
+                else b.s(x - 0.2f, top - 0.4f, -0.45f, 2.3f, len * 0.42f, 0.5f);
+            }
+            // Flügelknochen
+            if (fire) b.glowC(0xFFE066, 1f, x - 0.1f, top - 0.9f, -0.2f, 2.1f, 1, 1.3f);
+            else b.l(x - 0.1f, top - 0.9f, -0.2f, 2.1f, 1, 1.3f);
+        }
+        return b.build();
+    }
+
+    /** Heiligenschein als glatter Ring aus 16 Segmenten. */
+    private static VoxelModel halo() {
+        VoxelModel.Builder b = VoxelModel.builder().group("halo", 0, -11.5f, 0);
+        int seg = 16;
+        float r = 3.6f;
+        for (int i = 0; i < seg; i++) {
+            float a = (float) (Math.PI * 2 * i / seg);
+            float deg = (float) Math.toDegrees(-a);
+            b = b.group("h" + i, (float) Math.cos(a) * r, 0, (float) Math.sin(a) * r, 0, deg, 0)
+                    .glowP(0.95f, -0.45f, -0.3f, -0.8f, 0.9f, 0.6f, 1.6f)
+                    .end();
+        }
+        return b.end().build();
+    }
+
     // ========================= Kopfbedeckungen =========================
 
     public static final VoxelModel HAT_CROWN = VoxelModel.builder()
-            .p(-4.4f, -9.6f, -4.4f, 8.8f, 2, 0.6f)
-            .p(-4.4f, -9.6f, 3.8f, 8.8f, 2, 0.6f)
-            .p(-4.4f, -9.6f, -4.4f, 0.6f, 2, 8.8f)
-            .p(3.8f, -9.6f, -4.4f, 0.6f, 2, 8.8f)
-            .p(-4.4f, -11, -4.4f, 1.2f, 1.4f, 0.6f).p(-0.6f, -11.6f, -4.4f, 1.2f, 2, 0.6f).p(3.2f, -11, -4.4f, 1.2f, 1.4f, 0.6f)
-            .p(-4.4f, -11, 3.8f, 1.2f, 1.4f, 0.6f).p(-0.6f, -11.6f, 3.8f, 1.2f, 2, 0.6f).p(3.2f, -11, 3.8f, 1.2f, 1.4f, 0.6f)
-            .p(-4.4f, -11, -0.6f, 0.6f, 1.4f, 1.2f).p(3.8f, -11, -0.6f, 0.6f, 1.4f, 1.2f)
-            .glowC(0xE0245E, 1f, -0.7f, -9.1f, -4.6f, 1.4f, 1.1f, 0.3f)
-            .glowC(0x2F7DE1, 1f, -3, -9.1f, -4.55f, 1, 1, 0.2f)
-            .glowC(0x2BB673, 1f, 2, -9.1f, -4.55f, 1, 1, 0.2f)
+            // Reif (leicht breiter als der Kopf), unten dunklerer Rand
+            .p(-4.5f, -9.4f, -4.5f, 9, 1.8f, 0.7f).p(-4.5f, -9.4f, 3.8f, 9, 1.8f, 0.7f)
+            .p(-4.5f, -9.4f, -3.8f, 0.7f, 1.8f, 7.6f).p(3.8f, -9.4f, -3.8f, 0.7f, 1.8f, 7.6f)
+            .s(-4.6f, -7.9f, -4.6f, 9.2f, 0.5f, 9.2f)
+            // Zacken mit Kugel an der Spitze
+            .l(-4.5f, -10.8f, -4.5f, 1.2f, 1.4f, 0.7f).l(-0.6f, -11.4f, -4.5f, 1.2f, 2, 0.7f).l(3.3f, -10.8f, -4.5f, 1.2f, 1.4f, 0.7f)
+            .l(-4.5f, -10.8f, 3.8f, 1.2f, 1.4f, 0.7f).l(-0.6f, -11.4f, 3.8f, 1.2f, 2, 0.7f).l(3.3f, -10.8f, 3.8f, 1.2f, 1.4f, 0.7f)
+            .l(-4.5f, -10.8f, -0.6f, 0.7f, 1.4f, 1.2f).l(3.8f, -10.8f, -0.6f, 0.7f, 1.4f, 1.2f)
+            .p(-0.45f, -12.2f, -4.45f, 0.9f, 0.9f, 0.6f).p(-0.45f, -12.2f, 3.85f, 0.9f, 0.9f, 0.6f)
+            // Edelsteine
+            .glowC(0xE0245E, 1f, -0.7f, -9.1f, -4.75f, 1.4f, 1.1f, 0.3f)
+            .glowC(0x2F7DE1, 1f, -3.2f, -9, -4.7f, 0.9f, 0.9f, 0.2f)
+            .glowC(0x2BB673, 1f, 2.3f, -9, -4.7f, 0.9f, 0.9f, 0.2f)
+            .glowC(0xE0245E, 1f, -0.7f, -9.1f, 4.45f, 1.4f, 1.1f, 0.3f)
             .build();
 
-    public static final VoxelModel HAT_HALO = VoxelModel.builder()
-            .group("halo", 0, -11.5f, 0)
-                .glowP(0.95f, -3.5f, 0, -3.5f, 7, 0.6f, 1)
-                .glowP(0.95f, -3.5f, 0, 2.5f, 7, 0.6f, 1)
-                .glowP(0.95f, -3.5f, 0, -2.5f, 1, 0.6f, 5)
-                .glowP(0.95f, 2.5f, 0, -2.5f, 1, 0.6f, 5)
-            .end()
-            .build();
+    public static final VoxelModel HAT_HALO = halo();
 
     public static final VoxelModel HAT_HORNS = VoxelModel.builder()
             .group("horn_l", -2.6f, -8, -1, 0, 0, -20)
