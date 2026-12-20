@@ -87,7 +87,7 @@ public class BlitziConfig {
         public static final float MAX_SCALE = 4.0f;
 
         public boolean enabled = true;
-        /** Größe für alle Items (1.0 = normal). */
+        /** Alt: Größe für alle Items – wird einmalig nach item_sizes.json übernommen. */
         public float globalScale = 1.0f;
         /** Glow-Umriss für alle Items. */
         public boolean glowEnabled = false;
@@ -108,7 +108,8 @@ public class BlitziConfig {
     /** Regel für ein einzelnes Item. null bei glow/glowColor bedeutet "wie global". */
     public static class ItemRule {
         public String item = "minecraft:elytra";
-        public float scale = 1.5f;
+        /** Alt: Größe (wird nur noch einmalig nach item_sizes.json übernommen). */
+        public float scale = 1.0f;
         public Boolean glow = null;
         public Integer glowColor = null;
 

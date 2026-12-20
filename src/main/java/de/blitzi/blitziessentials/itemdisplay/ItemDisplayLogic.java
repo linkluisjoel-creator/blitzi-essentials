@@ -12,8 +12,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Berechnet für ein Item am Boden die Größe und den Glow-Umriss
- * (globale Einstellung oder eigene Regel pro Item).
+ * Berechnet für ein Item am Boden den Glow-Umriss (globale Einstellung oder eigene Regel pro Item).
+ * Die Größe macht jetzt die eigene Funktion "Item-Größe" ({@link de.blitzi.blitziessentials.itemsize.ItemSizes}).
  */
 public final class ItemDisplayLogic {
     private ItemDisplayLogic() {}
@@ -41,14 +41,6 @@ public final class ItemDisplayLogic {
     @Nullable
     private static BlitziConfig.ItemRule ruleFor(ItemStack stack) {
         return rules().get(stack.getItem());
-    }
-
-    /** Größe für dieses Item (1.0 = normal). */
-    public static float scale(ItemStack stack) {
-        BlitziConfig.ItemDisplay cfg = BlitziConfig.get().itemDisplay;
-        if (!cfg.enabled || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return 1f;
-        BlitziConfig.ItemRule rule = ruleFor(stack);
-        return rule != null ? rule.scale : cfg.globalScale;
     }
 
     /** Glow-Farbe als 0xRRGGBB oder -1 für "kein Glow". */

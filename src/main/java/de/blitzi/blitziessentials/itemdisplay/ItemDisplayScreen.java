@@ -8,7 +8,6 @@ import de.blitzi.blitziessentials.gui.ScrollState;
 import de.blitzi.blitziessentials.gui.Theme;
 import de.blitzi.blitziessentials.gui.widget.ColorPalette;
 import de.blitzi.blitziessentials.gui.widget.RoundedButton;
-import de.blitzi.blitziessentials.gui.widget.RoundedSlider;
 import de.blitzi.blitziessentials.gui.widget.ToggleSwitch;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -23,9 +22,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Untermenü "Item-Darstellung".
+ * Untermenü "Item Glow" (früher "Item-Darstellung"; die Größe hat jetzt eine eigene Kachel).
  * Links: Liste "Alle Items" + eigene Regeln pro Item (hinzufügen per ID oder Item in der Hand).
- * Rechts: Einstellungen für den ausgewählten Eintrag (Größe, Glow, Farbe).
+ * Rechts: Glow und Farbe für den ausgewählten Eintrag.
  */
 public class ItemDisplayScreen extends BlitziScreen {
 
@@ -118,16 +117,12 @@ public class ItemDisplayScreen extends BlitziScreen {
             addRenderableWidget(new ToggleSwitch(editX, y, editW, 18, Component.translatable("blitziessentials.itemdisplay.enabled"),
                     () -> cfg.enabled, v -> { cfg.enabled = v; changed(); }));
             y += 22;
-            addRenderableWidget(scaleSlider(y, cfg.globalScale, v -> cfg.globalScale = v));
-            y += 22;
             addRenderableWidget(new ToggleSwitch(editX, y, editW, 18, Component.translatable("blitziessentials.itemdisplay.glow"),
                     () -> cfg.glowEnabled, v -> { cfg.glowEnabled = v; changed(); }));
             y += 22;
             y = addColorEditor(y, () -> cfg.glowColor, c -> cfg.glowColor = c);
         } else {
             // Regel für ein Item
-            addRenderableWidget(scaleSlider(y, rule.scale, v -> rule.scale = v));
-            y += 22;
             addRenderableWidget(new RoundedButton(editX, y, editW, 18, glowLabel(rule), b -> {
                 // Standard → An → Aus → Standard
                 rule.glow = rule.glow == null ? Boolean.TRUE : (rule.glow ? Boolean.FALSE : null);
@@ -143,12 +138,6 @@ public class ItemDisplayScreen extends BlitziScreen {
                 changed();
             }));
         }
-    }
-
-    private RoundedSlider scaleSlider(int y, float current, java.util.function.Consumer<Float> setter) {
-        return new RoundedSlider(editX, y, editW, 18, BlitziConfig.ItemDisplay.MIN_SCALE, BlitziConfig.ItemDisplay.MAX_SCALE,
-                0.05, current, v -> Component.translatable("blitziessentials.itemdisplay.scale", String.format("%.2f", v)),
-                v -> { setter.accept((float) v); changed(); });
     }
 
     /** Farbpalette + Hex-Eingabe. Gibt die nächste freie y-Position zurück. */
@@ -239,10 +228,6 @@ public class ItemDisplayScreen extends BlitziScreen {
             }
             if (a > 0.5f) g.renderItem(icon, listX + 6, y + 1);
             g.drawString(font, RenderUtil.ellipsize(font, name, listW - 60), listX + 26, y + 5, col(sel ? Theme.ACCENT : Theme.TEXT), false);
-            if (index >= 0) {
-                String sc = String.format("%.2fx", cfg().rules.get(index).scale);
-                g.drawString(font, sc, listX + listW - 12 - font.width(sc), y + 5, col(Theme.TEXT_DIM), false);
-            }
         }
         g.disableScissor();
         scroll.renderBar(g, listX + listW - 6, listY + 2, a * 0.8f);
@@ -261,9 +246,9 @@ public class ItemDisplayScreen extends BlitziScreen {
             }
         }
         if (rule == null) {
-            g.drawString(font, Component.translatable("blitziessentials.itemdisplay.color"), editX, contentTop() + 4 + 14 + 66 + 1, col(Theme.TEXT_DIM), false);
-        } else {
             g.drawString(font, Component.translatable("blitziessentials.itemdisplay.color"), editX, contentTop() + 4 + 14 + 44 + 1, col(Theme.TEXT_DIM), false);
+        } else {
+            g.drawString(font, Component.translatable("blitziessentials.itemdisplay.color"), editX, contentTop() + 4 + 14 + 22 + 1, col(Theme.TEXT_DIM), false);
         }
 
         if (status != null) {

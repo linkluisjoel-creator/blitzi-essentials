@@ -30,11 +30,35 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 - **Ausnahme:** Im offenen Inventar mit der Maus über dem Item **zweimal schnell Q** drücken → wird doch gedroppt. Beim ersten Druck erscheint ein Hinweis.
 - Die Doppel-Q-Zeit stellst du per Schieberegler ein (150–1000 ms). Ein Schalter schaltet die ganze Funktion an oder aus.
 
-### Item-Darstellung
-- Größe von Items am Boden einstellbar (0,25× bis 4×): für **alle Items** oder **pro Item** (z. B. Elytra 3×).
-- **Glow-Umriss** an/aus mit Farbwahl (Farbpalette oder Hex-Code wie `#3DE0FF`).
+### Item-Größe
+- Größe jedes Items am Boden einstellbar, von **0,25×** bis **5×**. Nur optisch, das Aufheben bleibt gleich.
+- **Allgemein:** Hauptschalter, Größe für alle Items (Schieberegler + Feld für einen genauen Wert), Extra-Größe für
+  verzauberte Items, **Alles zurücksetzen**.
+- **Raster mit allen Items** (direkt aus der Item-Registry, also auch neue Items), Mausrad oder Scrollbalken.
+  Mit **Live-Suche** nach deutschem oder englischem Namen und nach ID, z. B. `perle`, `pearl` oder `ender_pearl`.
+- **Reiter:** Alle, Kampf, Werkzeuge, Rüstung, Blöcke, Essen, Tränke, Redstone, Sonstiges, Geändert.
+- **Klick auf ein Item:**
+  - Größe (Regler + genauer Wert)
+  - „Eigene Größe“ an/aus (aus = globale Größe)
+  - „Schweben“ an/aus (aus = Item liegt still und dreht sich nicht)
+  - Höhe über dem Boden
+  - „Zurücksetzen“
+  - **Live-Vorschau:** das Item auf einem Grasblock, drehend, neben einem normal großen Item.
+- Geänderte Items haben einen **gelben Rahmen** und ihre Größe (z. B. `2.5x`). **Rechtsklick** setzt ein Item zurück.
+- **Presets:**
+  - **PvP:** Totem 2×, Elytra 2,5×, End-Kristall 2×, Enderperle 1,8×, Goldapfel 1,8×, Seelenanker 1,5×, Netherit-Rüstung 1,5×.
+  - **Wertvoll:** Netherit- und Diamant-Items und verzauberte Items größer.
+  - **Klein:** alles 0,6×.
+  - **Eigene…:** aktuelle Größen unter einem Namen speichern, anwenden, als Code kopieren, löschen.
+  - **Code / Import:** alle Größen als Text-Code (`BLITZI-SIZE:…`) teilen.
+- Der Glow-Umriss wächst automatisch mit der Größe mit.
+- Gespeichert in `config/blitziessentials/item_sizes.json` (nur geänderte Items). Größen aus der alten
+  „Item-Darstellung“ werden beim ersten Start automatisch übernommen.
+
+### Item Glow
+- **Glow-Umriss** für Items am Boden an/aus, mit Farbwahl (Farbpalette oder Hex-Code wie `#3DE0FF`).
 - Pro-Item-Regeln: Item-ID eintippen (z. B. `elytra`) und **+** drücken, oder mit **Hand** das Item in deiner Hand übernehmen.
-  Pro Regel: Größe, Glow (*wie Standard / An / Aus*) und eigene Farbe.
+  Pro Regel: Glow (*wie Standard / An / Aus*) und eigene Farbe.
 
 ### Inventar-Kits
 - **„Aktuelles Inventar als Kit speichern“** mit Namensfeld. Gespeichert werden alle 41 Slots (Hotbar, Inventar, Rüstung, Zweithand) mit Item, Anzahl und allen Verzauberungen samt Stufe.
@@ -206,6 +230,7 @@ Die Versionsnummer muss immer **größer** sein als die vorige (1.2.0 → 1.2.1 
 |---|---|
 | `config/blitziessentials.json` | Alle Einstellungen (Menü, Slot Lock, Item-Darstellung, Kit-Anzeige, Effekte, Begleiter, Cosmetics) |
 | `config/blitziessentials/kits.json` | Alle gespeicherten Kits und das aktive Kit |
+| `config/blitziessentials/item_sizes.json` | Item-Größen (nur geänderte Items) und eigene Presets |
 | `config/blitziessentials/license.json` | Dein Key |
 | `config/blitziessentials/update/` | Bereitgelegtes Update (wird nach der Installation gelöscht) |
 
@@ -221,7 +246,8 @@ src/main/java/de/blitzi/blitziessentials/
   menu/                         MenuRegistry (Kacheln + feste Buttons), HubScreen, Platzhalter, Texteingabe
   gui/                          Design: Farben, Animationen, Scrollen, BlitziScreen (Basis aller Menüs), Widgets
   slotlock/                     Slot Lock
-  itemdisplay/                  Item-Darstellung
+  itemdisplay/                  Item Glow
+  itemsize/                     Item-Größe: Daten + Cache, Item-Liste mit Kategorien/Suche, Presets, Menü mit Vorschau
   kits/                         Inventar-Kits
   settings/                     Einstellungen
   render/                       VoxelModel (eigene 3D-Modelle aus Würfeln), ModelPartUtil (Kopf/Körper in Tiermodellen finden)
@@ -249,7 +275,7 @@ Lokal bauen (nur mit PC): `./gradlew build` → `build/libs/blitziessentials-<ve
 
 ## Stand: Was fertig ist und was man noch verbessern könnte
 
-**Fertig und im Spiel getestet:** Hauptmenü, Slot Lock, Item-Darstellung, Inventar-Kits, Effekte (Mace, Totem, Kill),
+**Fertig und im Spiel getestet:** Hauptmenü, Slot Lock, Item-Größe, Item Glow, Inventar-Kits, Effekte (Mace, Totem, Kill),
 Begleiter (27 Arten), Cosmetics (11 Rücken-Items), Key-System (Eingabe, Ablehnung, Freischaltung),
 Auto-Update (gefundenes Update, falsche Prüfsumme wird abgelehnt, Download + Signaturprüfung, Austausch der Datei unter Linux).
 
