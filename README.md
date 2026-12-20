@@ -8,6 +8,9 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 - [Funktionen](#funktionen)
 - [Die .jar über GitHub Actions herunterladen (ohne PC)](#die-jar-über-github-actions-herunterladen-ohne-pc)
 - [Installieren](#installieren)
+- [Key-System](#key-system)
+- [Auto-Update und neue Versionen veröffentlichen](#auto-update-und-neue-versionen-veröffentlichen)
+- [Ablauf für neue Nutzer](#ablauf-für-neue-nutzer)
 - [Konfigurationsdateien](#konfigurationsdateien)
 - [Projektaufbau für Entwickler](#projektaufbau-für-entwickler)
 
@@ -68,17 +71,14 @@ Rechts kannst du jeden Bestandteil einzeln an- und ausschalten. Alles sind nur P
 - Der Begleiter ist kein echtes Wesen. Er wird nur bei dir gezeichnet, andere Spieler sehen ihn nicht.
 
 ### Cosmetics (Button unten links)
-- Drei Reiter: **Flügel**, **Kopf**, **Rücken**. Links eine große, drehbare 3D-Vorschau deines Skins, die sich sofort aktualisiert.
-- **Flügel** schlagen und schlagen stärker beim Laufen oder Fliegen: Engel, Dämon, Drache, Schmetterling, Feuer (mit Flammen),
-  Kristall, Elektro (mit Funken).
-- **Kopf:** Samurai-Helm, Krone, Heiligenschein, Teufelshörner, Katzenohren, Hexenhut, Zylinder, Wikingerhelm, Cap, schwebender Kristall.
-- **Rücken:** Katana-Scheide, zwei gekreuzte Schwerter, Umhang mit Physik, Rucksack, Köcher, Gitarre, Jetpack mit Flammen, Schild.
-- Pro Kategorie ist ein Gegenstand aktiv, jeweils mit eigener Farbe.
-- Optional: Flügel bei angezogener **Elytra** ausblenden und Kopfbedeckung bei **Helm** ausblenden.
-- Nur du siehst deine Cosmetics (sie werden als Ebene auf dein eigenes Spielermodell gezeichnet).
+- Nur **Rücken-Items**: Katana, Rucksack, gekreuzte Schwerter, Bogen, Köcher, Dreizack, Streitaxt, Schild,
+  Umhang (mit Physik), Gitarre und Jetpack (mit Flammen).
+- Links eine große, drehbare 3D-Vorschau deines Skins, die sich sofort aktualisiert. Rechts die Items als Karten und eine Farbauswahl.
+- Ein Klick auf das aktive Item legt es wieder ab.
+- Nur du siehst dein Cosmetic (es wird als Ebene auf dein eigenes Spielermodell gezeichnet).
 
 ### Einstellungen
-- Animationen an/aus, Deckkraft des Menü-Hintergrunds, Config neu laden.
+- Animationen an/aus, Deckkraft des Menü-Hintergrunds, Config neu laden, **Automatisch aktualisieren**.
 - Kits: Geister-Items, Kit-Anzeige oben und Kit-Tooltips jeweils an/aus.
 
 ## Die .jar über GitHub Actions herunterladen (ohne PC)
@@ -101,12 +101,113 @@ Bei jedem Push baut GitHub die Mod automatisch (Workflow `.github/workflows/buil
 3. Beide `.jar`-Dateien in den Ordner `mods` deiner Minecraft-Instanz legen.
 4. Minecraft mit dem Fabric-Profil starten und **M** drücken.
 
+## Key-System
+
+Ohne gültigen Key bleiben Menü, Slot Lock, Item-Darstellung, Kits, Effekte, Begleiter und Cosmetics gesperrt.
+Nach dem Betreten einer Welt (oder beim Drücken von **M**) erscheint das Fenster
+„Bitte gib deinen Blitzi-Essentials-Key ein“.
+
+- Ein Key gehört zu **einem Minecraft-Namen** (Groß-/Kleinschreibung egal) und gilt für immer.
+- Die Prüfung läuft **offline** in der Mod: Der Key ist eine Ed25519-Signatur des Namens.
+  In der Mod steckt nur der **öffentliche** Schlüssel, mit dem man Keys prüfen, aber nicht erzeugen kann.
+- Der **private** Schlüssel liegt nur im GitHub-Secret `BLITZI_PRIVATE_KEY` und kommt **niemals** ins Repository.
+- Gespeichert wird der Key in `config/blitziessentials/license.json`.
+- Solange noch kein öffentlicher Schlüssel eingebaut ist, ist alles frei (praktisch zum Testen).
+
+### Einmalig: Schlüsselpaar erzeugen (am Handy)
+
+Am sichersten ist Weg A: Der private Schlüssel wird dabei nie angezeigt.
+
+**Weg A – mit Admin-Token (empfohlen, auch für öffentliche Repositories):**
+1. Im Handy-Browser (Desktop-Ansicht) auf GitHub: Profilbild → **Settings → Developer settings →
+   Personal access tokens → Fine-grained tokens → Generate new token**.
+2. Name z. B. `blitzi-admin`, Ablauf 7 Tage. Bei **Repository access** „Only select repositories“ und dein Mod-Repository wählen.
+3. Bei **Permissions → Repository permissions** „**Secrets**: Read and write“ einstellen. → **Generate token**. Den Token kopieren.
+4. In deinem Repository: **Settings → Secrets and variables → Actions → New repository secret**.
+   Name: `BLITZI_ADMIN_TOKEN`, Secret: einfügen → **Add secret**.
+5. **Actions → „Schlüsselpaar erzeugen“ → Run workflow → Run workflow**.
+6. Fertig: Der private Schlüssel steht jetzt als Secret `BLITZI_PRIVATE_KEY` da, der öffentliche wurde automatisch in die Mod eingetragen
+   (`src/main/resources/assets/blitziessentials/license/public_key.txt`). Das Secret `BLITZI_ADMIN_TOKEN` kannst du danach löschen.
+
+**Weg B – ohne Token (nur bei PRIVATEM Repository):**
+1. **Actions → „Schlüsselpaar erzeugen“ → Run workflow**.
+2. Den Lauf öffnen. In der **Zusammenfassung** steht der private Schlüssel genau einmal. Lange darauf tippen → Kopieren.
+3. **Settings → Secrets and variables → Actions → New repository secret**, Name `BLITZI_PRIVATE_KEY`, einfügen → **Add secret**.
+4. Den Lauf löschen: **Actions → den Lauf öffnen → ⋯ → Delete workflow run**.
+
+> Den Workflow nur **einmal** benutzen! Ein neues Schlüsselpaar macht alle bisher verteilten Keys ungültig
+> (darum muss man zum Ersetzen extra „ueberschreiben“ anhaken).
+
+### Key für einen Spieler erstellen
+1. **Actions → „Key erstellen“ → Run workflow**.
+2. Bei **IGN** den Minecraft-Namen eintragen → **Run workflow**.
+3. Nach ca. 20 Sekunden den Lauf öffnen. Der Key (`BLITZI-XXXXX-…`) steht in der **Zusammenfassung**. Kopieren und dem Spieler schicken.
+
+Am PC geht es auch lokal: `BLITZI_PRIVATE_KEY=… python3 tools/blitzi_keys.py sign <IGN>` (braucht `pip install cryptography`).
+
+> Ehrlicher Hinweis: Jede Mod-Datei kann man auseinandernehmen. Das Key-System hält normale Nutzer ab,
+> aber jemand mit Java-Kenntnissen könnte die Prüfung aus der .jar entfernen. Keys selbst kann ohne
+> den privaten Schlüssel niemand fälschen.
+
+## Auto-Update und neue Versionen veröffentlichen
+
+Beim Start fragt die Mod bei GitHub nach der neuesten Version (`releases/latest`). Ist sie neuer, erscheint im
+Hauptmenü **„Update verfügbar: vX.Y“** mit dem Button **„Jetzt aktualisieren“**. Ist **„Automatisch aktualisieren“** an
+(Standard), lädt sie das Update gleich im Hintergrund.
+
+- Geprüft wird die **SHA-256-Prüfsumme** und, sobald ein öffentlicher Schlüssel eingebaut ist, auch die **Signatur**
+  (nur wer `BLITZI_PRIVATE_KEY` hat, kann gültige Updates veröffentlichen). Passt etwas nicht, wird das Update verworfen.
+- Die geprüfte Datei wird in `config/blitziessentials/update/` bereitgelegt und **beim Beenden** von Minecraft gegen die alte .jar
+  im `mods`-Ordner getauscht. Beim nächsten Start läuft die neue Version.
+  - Linux, macOS und **PojavLauncher/Android**: direkt beim Beenden.
+  - **Windows**: Dort ist die laufende .jar gesperrt. Ein kleines Hilfsskript wartet, bis Minecraft zu ist, und tauscht dann aus.
+  - Es liegen nie zwei Blitzi-Jars gleichzeitig im `mods`-Ordner.
+- Auto-Update funktioniert nur mit Jars aus dem Release-Workflow, denn nur dort ist das Release-Repository eingetragen.
+  Jars aus dem normalen **Build**-Workflow prüfen nicht auf Updates.
+
+### Muss das Repository öffentlich sein?
+Die Mod fragt GitHub **ohne Anmeldung** ab. Bei einem **privaten** Repository bekommt sie keine Antwort und findet keine Updates.
+Du hast zwei Möglichkeiten:
+
+1. **Code-Repository öffentlich machen.** Das ist am einfachsten, und der private Schlüssel bleibt trotzdem geheim (er ist ein Secret).
+   Dann musst du nichts weiter einstellen.
+2. **Code privat lassen und ein zweites, öffentliches Repository nur für Releases anlegen** (empfohlen, wenn der Code privat bleiben soll):
+   1. Neues **öffentliches** Repository anlegen, z. B. `blitziessentials-releases`, mit Haken bei „Add a README file“
+      (es braucht mindestens einen Commit).
+   2. Token erstellen (wie oben bei Weg A): Zugriff nur auf `blitziessentials-releases`, Berechtigung „**Contents**: Read and write“.
+   3. Im **Code-Repository**: **Settings → Secrets and variables → Actions**
+      - Reiter **Secrets** → New repository secret: `RELEASE_TOKEN` = der Token
+      - Reiter **Variables** → New repository variable: `UPDATE_REPO` = `deinname/blitziessentials-releases`
+   4. Ab jetzt landen alle Releases im öffentlichen Repository, der Code bleibt privat.
+
+### Neue Version veröffentlichen
+**Am Handy:** **Actions → „Release veröffentlichen“ → Run workflow** → bei *version* z. B. `1.2.0` eintragen → **Run workflow**.
+**Am PC:** `git tag v1.2.0 && git push origin v1.2.0`.
+
+Der Workflow baut die Mod mit dieser Versionsnummer und erstellt das Release `v1.2.0` mit drei Dateien:
+- `blitziessentials-1.2.0.jar`
+- `blitziessentials-1.2.0.jar.sha256` (Prüfsumme)
+- `blitziessentials-1.2.0.jar.sig` (Signatur)
+
+Die Versionsnummer muss immer **größer** sein als die vorige (1.2.0 → 1.2.1 → 1.3.0 …).
+
+## Ablauf für neue Nutzer
+
+1. Fabric Loader 1.21.11 und Fabric API installieren (siehe [Installieren](#installieren)).
+2. Die neueste `blitziessentials-x.y.z.jar` aus den **Releases** herunterladen (GitHub → Releases → Assets) und in `mods` legen.
+3. Minecraft starten, eine Welt oder einen Server betreten. Das Key-Fenster erscheint.
+4. Dir (dem Besitzer) den **Minecraft-Namen** schicken. Du erstellst mit „Key erstellen“ den Key und schickst ihn zurück.
+5. Key kopieren → im Fenster **Einfügen → Aktivieren**. Es erscheint „Aktiviert für <Name>“ und das Hauptmenü öffnet sich.
+6. Ab jetzt kommen Updates automatisch: Sie werden heruntergeladen, geprüft und beim nächsten Beenden installiert.
+
 ## Konfigurationsdateien
 
 | Datei | Inhalt |
 |---|---|
 | `config/blitziessentials.json` | Alle Einstellungen (Menü, Slot Lock, Item-Darstellung, Kit-Anzeige, Effekte, Begleiter, Cosmetics) |
 | `config/blitziessentials/kits.json` | Alle gespeicherten Kits und das aktive Kit |
+| `config/blitziessentials/license.json` | Dein Key |
+| `config/blitziessentials/update/` | Bereitgelegtes Update (wird nach der Installation gelöscht) |
 
 Ältere Config-Dateien der ersten Version werden automatisch übernommen.
 
@@ -127,11 +228,15 @@ src/main/java/de/blitzi/blitziessentials/
   fx/                           Welt-Effekte: Ringe, Blitze, Bodenriss, 3D-Text, Würfel, Kopf, Flash/Kamerawackeln
   effects/                      Mace-, Totem- und Kill-Effekte, Kill-Erkennung, Effekte-Menü
   companions/                   Begleiter: Arten, Modelle (Kabuto, Katana, Drache, Samurai), Steuerung, Menüs
-  cosmetics/                    Cosmetics: Modelle, Spieler-Ebene, Partikel, Menü
+  cosmetics/                    Cosmetics (Rücken-Items): Modelle, Spieler-Ebene, Partikel, Menü
+  license/                      Key-System: Prüfung (Ed25519), Speicherung, Key-Fenster
+  update/                       Auto-Update: Prüfung, Download + Verifikation, Austausch beim Beenden, Banner
+tools/blitzi_keys.py            Schlüsselpaar erzeugen, Keys und Update-Signaturen erstellen
+.github/workflows/              build (Artifact), keypair (Schlüsselpaar), key (Key erstellen), release (Release veröffentlichen)
   mixin/                        Mixins (Droppen, Items am Boden, Kit-Anzeige, Angriffe, Totem-Pakete, Kamera, Tier-Einfärbung)
 ```
 
-**Neue Funktion hinzufügen** (z. B. Key-System, Auto-Update):
+**Neue Funktion hinzufügen:**
 1. Klasse anlegen, die `BlitziFeature` implementiert, und in `FeatureManager.registerAll()` eintragen.
 2. In `init()` eine Kachel mit `MenuRegistry.registerTile(...)` anmelden. Für die festen Buttons gibt es `MenuRegistry.setCosmeticsFactory(...)` bzw. `setCompanionsFactory(...)`.
 3. Das Menü erbt von `BlitziScreen`. Damit sind Design, Animationen und die feste Leiste automatisch dabei.
@@ -145,7 +250,8 @@ Lokal bauen (nur mit PC): `./gradlew build` → `build/libs/blitziessentials-<ve
 ## Stand: Was fertig ist und was man noch verbessern könnte
 
 **Fertig und im Spiel getestet:** Hauptmenü, Slot Lock, Item-Darstellung, Inventar-Kits, Effekte (Mace, Totem, Kill),
-Begleiter (27 Arten), Cosmetics (7 Flügel, 10 Kopfbedeckungen, 8 Rücken-Items).
+Begleiter (27 Arten), Cosmetics (11 Rücken-Items), Key-System (Eingabe, Ablehnung, Freischaltung),
+Auto-Update (gefundenes Update, falsche Prüfsumme wird abgelehnt, Download + Signaturprüfung, Austausch der Datei unter Linux).
 
 **Ideen zum Verbessern:**
 - Kill-Effekte wurden nur mit der Vorschau getestet (ein zweiter echter Spieler fehlte im Test). Die Erkennung nutzt das Todes-Ereignis des Servers und die Lebenspunkte.
@@ -153,4 +259,6 @@ Begleiter (27 Arten), Cosmetics (7 Flügel, 10 Kopfbedeckungen, 8 Rücken-Items)
 - Begleiter laufen nicht um Hindernisse herum (sie gleiten zur Zielposition und springen bei großer Entfernung hinterher).
 - Begleiter-Tiere benutzen ihre Laufanimation. Spezielle Tier-Animationen (z. B. Sniffer schnüffeln) laufen nicht.
 - Eigene Sounds für Begleiter und Cosmetics (zurzeit nur Partikel).
-- Mehr Cosmetics-Animationen (z. B. Hut wackelt beim Springen) und eigene Texturen statt einfarbiger Würfel.
+- Mehr Cosmetics-Animationen (z. B. Rücken-Item wackelt beim Springen) und eigene Texturen statt einfarbiger Würfel.
+- Der Austausch unter Windows (Hilfsskript) und macOS konnte hier nicht getestet werden.
+- Release-Notizen im Update-Banner anzeigen.
