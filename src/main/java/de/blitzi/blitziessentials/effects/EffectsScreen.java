@@ -1,0 +1,156 @@
+package de.blitzi.blitziessentials.effects;
+
+import de.blitzi.blitziessentials.config.BlitziConfig;
+import de.blitzi.blitziessentials.gui.BlitziScreen;
+import de.blitzi.blitziessentials.gui.RenderUtil;
+import de.blitzi.blitziessentials.gui.Theme;
+import de.blitzi.blitziessentials.gui.widget.ColorPalette;
+import de.blitzi.blitziessentials.gui.widget.RoundedButton;
+import de.blitzi.blitziessentials.gui.widget.RoundedSlider;
+import de.blitzi.blitziessentials.gui.widget.ToggleSwitch;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Supplier;
+
+/**
+ * Menü "Effekte": oben drei Reiter (Mace, Totem, Kill).
+ * Links: An/Aus, Lautstärke, Farbe, Vorschau. Rechts: die einzelnen Bestandteile des Effekts.
+ */
+public class EffectsScreen extends BlitziScreen {
+
+    /** Welche Effekt-Art gerade angezeigt wird. */
+    private enum Kind {
+        MACE("mace", () -> new ItemStack(Items.MACE)),
+        TOTEM("totem", () -> new ItemStack(Items.TOTEM_OF_UNDYING)),
+        KILL("kill", () -> new ItemStack(Items.NETHERITE_SWORD));
+
+        final String id;
+        final Supplier<ItemStack> icon;
+
+        Kind(String id, Supplier<ItemStack> icon) {
+            this.id = id;
+            this.icon = icon;
+        }
+
+        BlitziConfig.EffectSettings settings() {
+            BlitziConfig.Effects e = BlitziConfig.get().effects;
+            return switch (this) {
+                case MACE -> e.mace;
+                case TOTEM -> e.totem;
+                case KILL -> e.kill;
+            };
+        }
+    }
+
+    /** Bleibt gemerkt, solange das Spiel läuft. */
+    private static Kind selected = Kind.MACE;
+
+    private int panelX, panelY, panelW, panelH;
+
+    public EffectsScreen(@Nullable Screen parent) {
+        super(Component.translatable("blitziessentials.tile.effects"), parent);
+    }
+
+    @Override
+    protected void initContent() {
+        BlitziConfig cfg = BlitziConfig.get();
+        BlitziConfig.EffectSettings s = selected.settings();
+
+        panelW = Math.min(420, width - 24);
+        panelX = (width - panelW) / 2;
+        int y = contentTop();
+
+        // Reiter
+        int tabW = (panelW - 8) / 3;
+        for (Kind k : Kind.values()) {
+            addRenderableWidget(new RoundedButton(panelX + k.ordinal() * (tabW + 4), y, tabW, 20,
+                    Component.translatable("blitziessentials.effects." + k.id), b -> {
+                selected = k;
+                refresh();
+            }).icon(k.icon).accent(Theme.PURPLE).selected(k == selected));
+        }
+
+        panelY = y + 26;
+        panelH = contentBottom() - panelY - 2;
+        int colW = (panelW - 24) / 2;
+        int lx = panelX + 8, rx = panelX + 16 + colW;
+        int step = 20, h = 17;
+        int ly = panelY + 18;
+
+        // ---- Linke Spalte ----
+        addRenderableWidget(new ToggleSwitch(lx, ly, colW, h, Component.translatable("blitziessentials.effects.enabled"),
+                () -> s.enabled, v -> { s.enabled = v; BlitziConfig.save(); }));
+        ly += step;
+        addRenderableWidget(new RoundedSlider(lx, ly, colW, h, 0, 1, 0.05, s.volume,
+                v -> Component.translatable("blitziessentials.effects.volume", Math.round(v * 100)),
+                v -> { s.volume = (float) v; BlitziConfig.save(); }));
+        ly += step + 2;
+        int palW = Math.min(colW, 128);
+        addRenderableWidget(new ColorPalette(lx, ly, palW, () -> s.color, c -> { s.color = c; BlitziConfig.save(); }));
+        ly += ColorPalette.rowsHeight(palW) + 4;
+        addRenderableWidget(new RoundedButton(lx, ly, colW, 18, Component.translatable("blitziessentials.effects.preview"), b -> preview())
+                .accent(Theme.ACCENT).icon(() -> new ItemStack(Items.ENDER_EYE)));
+        ly += step + 2;
+
+        // Zusatz-Option je Effekt
+        switch (selected) {
+            case MACE -> addRenderableWidget(new RoundedSlider(lx, ly, colW, h, 0, 1, 0.05, cfg.effects.maceShake,
+                    v -> Component.translatable("blitziessentials.effects.shake", Math.round(v * 100)),
+                    v -> { cfg.effects.maceShake = (float) v; BlitziConfig.save(); }));
+            case TOTEM -> addRenderableWidget(new ToggleSwitch(lx, ly, colW, h, Component.translatable("blitziessentials.effects.totem_others"),
+                    () -> cfg.effects.totemOthers, v -> { cfg.effects.totemOthers = v; BlitziConfig.save(); }));
+            case KILL -> addRenderableWidget(new ToggleSwitch(lx, ly, colW, h, Component.translatable("blitziessentials.effects.kill_random"),
+                    () -> cfg.effects.killRandom, v -> { cfg.effects.killRandom = v; BlitziConfig.save(); }));
+        }
+
+        // ---- Rechte Spalte: Bestandteile ----
+        int ry = panelY + 18;
+        int partStep = Math.max(18, Math.min(20, (panelY + panelH - ry - 4) / Math.max(1, s.parts.size())));
+        for (String part : s.parts.keySet()) {
+            addRenderableWidget(new ToggleSwitch(rx, ry, colW, Math.min(h, partStep - 2),
+                    Component.translatable("blitziessentials.effects.part." + selected.id + "." + part),
+                    () -> s.parts.getOrDefault(part, true), v -> { s.parts.put(part, v); BlitziConfig.save(); }));
+            ry += partStep;
+        }
+    }
+
+    /** Menü schließen und den Effekt vor mir abspielen. */
+    private void preview() {
+        if (minecraft == null || minecraft.player == null) return;
+        Kind kind = selected;
+        minecraft.setScreen(null);
+        playPreview(kind.id);
+    }
+
+    /** Spielt die Vorschau eines Effekts ab ("mace", "totem", "kill"). Auch für Tests nutzbar. */
+    public static void playPreview(String id) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null) return;
+        switch (id) {
+            case "mace" -> MaceEffect.play(EffectUtil.previewPos(), true);
+            case "totem" -> TotemEffect.play(mc.player, true);
+            case "kill" -> KillEffect.play(EffectUtil.previewPos(), mc.player.getSkin().body().texturePath(), true);
+            default -> {
+            }
+        }
+    }
+
+    @Override
+    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        float a = alpha();
+        RenderUtil.roundedBox(g, panelX, panelY, panelW, panelH, 6,
+                RenderUtil.withAlpha(Theme.TILE, a), RenderUtil.withAlpha(Theme.BUTTON_BORDER, a));
+        int colW = (panelW - 24) / 2;
+        g.drawString(font, Component.translatable("blitziessentials.effects.general"), panelX + 8, panelY + 6, col(Theme.ACCENT), false);
+        g.drawString(font, Component.translatable("blitziessentials.effects.parts"), panelX + 16 + colW, panelY + 6, col(Theme.ACCENT), false);
+        if (!selected.settings().enabled) {
+            g.drawString(font, Component.translatable("blitziessentials.effects.disabled_hint"), panelX + 16 + colW,
+                    panelY + panelH - 12, col(Theme.TEXT_DIM), false);
+        }
+    }
+}

@@ -16,7 +16,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 
 /**
@@ -45,6 +47,7 @@ public class BlitziConfig {
     public SlotLock slotLock = new SlotLock();
     public ItemDisplay itemDisplay = new ItemDisplay();
     public Kits kits = new Kits();
+    public Effects effects = new Effects();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -119,6 +122,61 @@ public class BlitziConfig {
         public boolean tooltips = true;
     }
 
+    /**
+     * Einstellungen eines einzelnen Effekts (Mace, Totem, Kill).
+     * "parts" sind die einzelnen Bestandteile (Schockwelle, Blitz, ...), die man einzeln an/aus schalten kann.
+     */
+    public static class EffectSettings {
+        public boolean enabled = true;
+        public int color;
+        public float volume = 0.8f;
+        public LinkedHashMap<String, Boolean> parts = new LinkedHashMap<>();
+
+        public EffectSettings() {}
+
+        EffectSettings(int color) {
+            this.color = color;
+        }
+
+        public boolean part(String id) {
+            return enabled && parts.getOrDefault(id, Boolean.TRUE);
+        }
+
+        /** Fügt fehlende Bestandteile mit Standardwert hinzu und entfernt unbekannte. */
+        void ensureParts(Map<String, Boolean> defaults) {
+            if (parts == null) parts = new LinkedHashMap<>();
+            LinkedHashMap<String, Boolean> fixed = new LinkedHashMap<>();
+            defaults.forEach((k, v) -> fixed.put(k, parts.getOrDefault(k, v)));
+            parts = fixed;
+            volume = clamp(volume, 0f, 1f);
+        }
+    }
+
+    /** Alle Effekte (nur Partikel, Sound und Grafik – nur ich sehe sie). */
+    public static class Effects {
+        public EffectSettings mace = new EffectSettings(0x7A5CFF);
+        public EffectSettings totem = new EffectSettings(0xFFC21A);
+        public EffectSettings kill = new EffectSettings(0xFF5555);
+        /** Stärke des Kamerawackelns beim Mace-Einschlag (0 = aus, 1 = stark). */
+        public float maceShake = 0.5f;
+        /** Totem-Effekte auch bei anderen Spielern anzeigen. */
+        public boolean totemOthers = true;
+        /** Kill-Effekte: zufällig einen Bestandteil statt aller aktiven zeigen. */
+        public boolean killRandom = false;
+        /** Pop-Zähler pro Spieler (nicht gespeichert). */
+        public transient Map<java.util.UUID, Integer> popCounts = new java.util.HashMap<>();
+
+        public static final Map<String, Boolean> MACE_PARTS = ordered("shockwave", "crack", "lightning", "flash");
+        public static final Map<String, Boolean> TOTEM_PARTS = ordered("vanilla", "sparks", "spiral", "shockwave", "hearts", "counter");
+        public static final Map<String, Boolean> KILL_PARTS = ordered("shockwave", "text67", "lightning", "firework", "souls", "decay", "head");
+
+        private static Map<String, Boolean> ordered(String... ids) {
+            LinkedHashMap<String, Boolean> m = new LinkedHashMap<>();
+            for (String id : ids) m.put(id, Boolean.TRUE);
+            return java.util.Collections.unmodifiableMap(m);
+        }
+    }
+
     // ===================== Laden / Speichern =====================
 
     public static BlitziConfig get() {
@@ -176,6 +234,15 @@ public class BlitziConfig {
         if (slotLock == null) slotLock = new SlotLock();
         if (itemDisplay == null) itemDisplay = new ItemDisplay();
         if (kits == null) kits = new Kits();
+        if (effects == null) effects = new Effects();
+        if (effects.mace == null) effects.mace = new EffectSettings(0x7A5CFF);
+        if (effects.totem == null) effects.totem = new EffectSettings(0xFFC21A);
+        if (effects.kill == null) effects.kill = new EffectSettings(0xFF5555);
+        if (effects.popCounts == null) effects.popCounts = new java.util.HashMap<>();
+        effects.mace.ensureParts(Effects.MACE_PARTS);
+        effects.totem.ensureParts(Effects.TOTEM_PARTS);
+        effects.kill.ensureParts(Effects.KILL_PARTS);
+        effects.maceShake = clamp(effects.maceShake, 0f, 1f);
 
         general.backgroundOpacity = clamp(general.backgroundOpacity, 0.3f, 1.0f);
 

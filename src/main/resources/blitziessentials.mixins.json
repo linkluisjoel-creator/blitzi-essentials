@@ -7,9 +7,13 @@
     "AbstractContainerScreenAccessor",
     "AbstractContainerScreenKitMixin",
     "AbstractContainerScreenMixin",
+    "CameraMixin",
+    "ClientPacketListenerMixin",
     "CreativeModeInventoryScreenMixin",
     "ItemEntityRendererMixin",
     "LocalPlayerMixin",
+    "ModelPartAccessor",
+    "MultiPlayerGameModeMixin",
     "SlotWrapperAccessor"
   ],
   "injectors": {
