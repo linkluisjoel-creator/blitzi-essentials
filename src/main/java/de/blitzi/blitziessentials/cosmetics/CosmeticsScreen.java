@@ -1,0 +1,156 @@
+package de.blitzi.blitziessentials.cosmetics;
+
+import de.blitzi.blitziessentials.config.BlitziConfig;
+import de.blitzi.blitziessentials.gui.BlitziScreen;
+import de.blitzi.blitziessentials.gui.RenderUtil;
+import de.blitzi.blitziessentials.gui.Theme;
+import de.blitzi.blitziessentials.gui.widget.ColorPalette;
+import de.blitzi.blitziessentials.gui.widget.RoundedButton;
+import de.blitzi.blitziessentials.gui.widget.ToggleSwitch;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.List;
+
+/**
+ * Cosmetics-Menü: links eine große, drehbare 3D-Vorschau meines Skins (aktualisiert sich sofort),
+ * rechts drei Reiter (Flügel, Kopf, Rücken) mit Auswahl, Farbe und Ausblend-Option.
+ */
+public class CosmeticsScreen extends BlitziScreen {
+
+    private static CosmeticItem.Category tab = CosmeticItem.Category.WINGS;
+    private static float yaw = 150f; // leicht von hinten, damit man Flügel/Rücken sieht
+
+    private int previewX, previewW, panelX, panelW;
+    private boolean dragging;
+
+    public CosmeticsScreen(@Nullable Screen parent) {
+        super(Component.translatable("blitziessentials.cosmetics.title"), parent);
+    }
+
+    @Override
+    protected String footerId() {
+        return "cosmetics";
+    }
+
+    @Override
+    protected void initContent() {
+        BlitziConfig.Cosmetics cfg = BlitziConfig.get().cosmetics;
+        int top = contentTop();
+        previewW = Math.max(110, Math.min(170, width * 2 / 5));
+        previewX = 10;
+        panelX = previewX + previewW + 8;
+        panelW = width - panelX - 10;
+
+        // Reiter
+        CosmeticItem.Category[] cats = CosmeticItem.Category.values();
+        int tabW = (panelW - 2 * 4) / 3;
+        for (int i = 0; i < cats.length; i++) {
+            CosmeticItem.Category c = cats[i];
+            addRenderableWidget(new RoundedButton(panelX + i * (tabW + 4), top, tabW, 18, c.label(), b -> {
+                tab = c;
+                refresh();
+            }).accent(Theme.PINK).selected(c == tab));
+        }
+
+        // Gegenstände ("Keine" + alle der Kategorie)
+        List<CosmeticItem> items = CosmeticItem.of(tab);
+        int cols = panelW >= 240 ? 3 : 2;
+        int bw = (panelW - (cols - 1) * 4) / cols;
+        int y = top + 24;
+        CosmeticItem current = CosmeticSelection.selected(tab);
+        for (int i = 0; i <= items.size(); i++) {
+            CosmeticItem item = i == 0 ? null : items.get(i - 1);
+            int x = panelX + (i % cols) * (bw + 4);
+            int yy = y + (i / cols) * 19;
+            Component label = item == null ? Component.translatable("blitziessentials.cosmetics.none") : item.displayName();
+            addRenderableWidget(new RoundedButton(x, yy, bw, 17, label, b -> {
+                CosmeticSelection.select(tab, item);
+                refresh();
+            }).accent(Theme.PINK).selected(item == current));
+        }
+        int rows = (items.size() + 1 + cols - 1) / cols;
+        y += rows * 19 + 4;
+
+        // Farbe
+        int palW = Math.min(panelW, 128);
+        addRenderableWidget(new ColorPalette(panelX, y, palW, () -> CosmeticSelection.color(tab), c -> CosmeticSelection.setColor(tab, c)));
+
+        // Ausblend-Option
+        int optX = panelX + palW + 6;
+        int optW = panelW - palW - 6;
+        if (optW >= 90) {
+            if (tab == CosmeticItem.Category.WINGS) {
+                addRenderableWidget(new ToggleSwitch(optX, y, optW, 17, Component.translatable("blitziessentials.cosmetics.hide_elytra"),
+                        () -> cfg.hideWingsWithElytra, v -> { cfg.hideWingsWithElytra = v; BlitziConfig.save(); }));
+            } else if (tab == CosmeticItem.Category.HAT) {
+                addRenderableWidget(new ToggleSwitch(optX, y, optW, 17, Component.translatable("blitziessentials.cosmetics.hide_helmet"),
+                        () -> cfg.hideHatWithHelmet, v -> { cfg.hideHatWithHelmet = v; BlitziConfig.save(); }));
+            }
+        }
+    }
+
+    @Override
+    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        float a = alpha();
+        int top = contentTop();
+        int bottom = contentBottom() - 2;
+        RenderUtil.roundedBox(g, previewX, top, previewW, bottom - top, 6, col(Theme.PANEL), col(Theme.PANEL_BORDER));
+        if (!dragging) yaw += 0.25f;
+        if (a > 0.3f) renderPlayer(g, previewX + 4, top + 4, previewX + previewW - 4, bottom - 14);
+        g.drawCenteredString(font, Component.translatable("blitziessentials.companions.drag_hint"), previewX + previewW / 2, bottom - 11, col(Theme.TEXT_DIM));
+    }
+
+    /** Zeichnet meinen eigenen Spieler (mit allen Cosmetics) drehbar ins Rechteck. */
+    private static void renderPlayer(GuiGraphics g, int x1, int y1, int x2, int y2) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        EntityRenderState state = mc.getEntityRenderDispatcher().getRenderer(mc.player).createRenderState(mc.player, 1f);
+        if (!(state instanceof LivingEntityRenderState ls)) return;
+        state.lightCoords = LightTexture.FULL_BRIGHT;
+        state.shadowPieces.clear();
+        state.outlineColor = 0;
+        state.nameTag = null;
+        ls.bodyRot = 180f + yaw;
+        ls.yRot = 0;
+        ls.xRot = 0;
+        float h = 2.4f; // Spieler + Hut/Flügel
+        float size = Math.min((y2 - y1) * 0.92f / h, (x2 - x1) * 0.9f / 1.8f);
+        Quaternionf pitch = new Quaternionf().rotateX(10f * (float) Math.PI / 180f);
+        Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(pitch);
+        g.submitEntityRenderState(state, size, new Vector3f(0, 1.05f, 0), rotation, pitch.conjugate(new Quaternionf()), x1, y1, x2, y2);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.x() >= previewX && event.x() < previewX + previewW && event.y() >= contentTop() && event.y() < contentBottom()) {
+            dragging = true;
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (dragging) {
+            yaw += (float) dx * 2.5f;
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        dragging = false;
+        return super.mouseReleased(event);
+    }
+}

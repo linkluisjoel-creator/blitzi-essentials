@@ -49,6 +49,7 @@ public class BlitziConfig {
     public Kits kits = new Kits();
     public Effects effects = new Effects();
     public Companions companions = new Companions();
+    public Cosmetics cosmetics = new Cosmetics();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -193,6 +194,20 @@ public class BlitziConfig {
         public boolean trail = true;
     }
 
+    /** Cosmetics an meinem Spielermodell (nur ich sehe sie). Leerer Text = nichts ausgewählt. */
+    public static class Cosmetics {
+        public String wings = "";
+        public String hat = "";
+        public String back = "";
+        public int wingsColor = 0xF5F5F5;
+        public int hatColor = 0xC0392B;
+        public int backColor = 0xC0392B;
+        /** Flügel ausblenden, wenn ich eine Elytra trage. */
+        public boolean hideWingsWithElytra = true;
+        /** Kopfbedeckung ausblenden, wenn ich einen Helm trage. */
+        public boolean hideHatWithHelmet = true;
+    }
+
     // ===================== Laden / Speichern =====================
 
     public static BlitziConfig get() {
@@ -252,6 +267,10 @@ public class BlitziConfig {
         if (kits == null) kits = new Kits();
         if (effects == null) effects = new Effects();
         if (companions == null) companions = new Companions();
+        if (cosmetics == null) cosmetics = new Cosmetics();
+        if (cosmetics.wings == null) cosmetics.wings = "";
+        if (cosmetics.hat == null) cosmetics.hat = "";
+        if (cosmetics.back == null) cosmetics.back = "";
         companions.size = clamp(companions.size, Companions.MIN_SIZE, Companions.MAX_SIZE);
         if (companions.name == null) companions.name = "";
         if (companions.species == null) companions.species = "samurai";
