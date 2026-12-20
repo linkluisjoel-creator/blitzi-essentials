@@ -1,0 +1,30 @@
+{
+  "key.category.blitziessentials.main": "Blitzi Essentials",
+  "key.blitziessentials.open_menu": "Open main menu",
+
+  "blitziessentials.hub.title": "Blitzi Essentials",
+  "blitziessentials.hub.subtitle": "Choose a feature",
+  "blitziessentials.hub.close": "Close",
+
+  "blitziessentials.common.back": "Back",
+  "blitziessentials.common.on": "ON",
+  "blitziessentials.common.off": "OFF",
+
+  "blitziessentials.category.slot_lock": "Slot Lock",
+  "blitziessentials.category.slot_lock.desc": "Protect slots from dropping",
+
+  "blitziessentials.slotlock.title": "Slot Lock",
+  "blitziessentials.slotlock.toggle": "Slot Lock: %s",
+  "blitziessentials.slotlock.window": "Double-Q time: %s ms",
+  "blitziessentials.slotlock.unlock_all": "Unlock all",
+  "blitziessentials.slotlock.help": "Click = lock/unlock",
+  "blitziessentials.slotlock.inventory": "Inventory",
+  "blitziessentials.slotlock.hotbar": "Hotbar",
+  "blitziessentials.slotlock.slot_hotbar": "Hotbar slot %s",
+  "blitziessentials.slotlock.slot_main": "Inventory slot %s",
+  "blitziessentials.slotlock.locked": "Locked",
+  "blitziessentials.slotlock.unlocked": "Not locked",
+  "blitziessentials.slotlock.press_again": "Press %s again to drop",
+  "blitziessentials.slotlock.blocked": "This slot is locked – item will not be dropped",
+  "blitziessentials.slotlock.blocked_carried": "Locked item – cannot be dropped"
+}

@@ -1,0 +1,39 @@
+# Baut die Mod bei jedem Push und lädt die .jar als Artifact hoch.
+# Herunterladen: GitHub → Reiter "Actions" → neuester Durchlauf → unten bei "Artifacts".
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Java 21 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Gradle einrichten (mit Cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Mod bauen
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --no-daemon
+
+      - name: .jar als Artifact hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: blitziessentials-jar
+          # Nur die eigentliche Mod-Datei (ohne -sources.jar)
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error

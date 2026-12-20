@@ -1,0 +1,44 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    // Fabric Loom fügt die nötigen Repositories (Mojang, Fabric) automatisch hinzu.
+}
+
+dependencies {
+    // Minecraft selbst
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Offizielle Mojang-Namen für Klassen/Methoden (z. B. LocalPlayer, AbstractContainerScreen)
+    mappings loom.officialMojangMappings()
+
+    // Fabric Loader und Fabric API
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+processResources {
+    // Trägt die Versionsnummer automatisch in fabric.mod.json ein
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": inputs.properties.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // Minecraft 1.21.11 braucht Java 21
+    it.options.release = 21
+    it.options.encoding = "UTF-8"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}

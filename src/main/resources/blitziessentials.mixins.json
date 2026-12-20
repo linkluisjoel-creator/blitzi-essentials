@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "de.blitzi.blitziessentials.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractContainerScreenMixin",
+    "CreativeModeInventoryScreenMixin",
+    "LocalPlayerMixin",
+    "SlotWrapperAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "key.category.blitziessentials.main": "Blitzi Essentials",
+  "key.blitziessentials.open_menu": "Hauptmenü öffnen",
+
+  "blitziessentials.hub.title": "Blitzi Essentials",
+  "blitziessentials.hub.subtitle": "Wähle eine Funktion",
+  "blitziessentials.hub.close": "Schließen",
+
+  "blitziessentials.common.back": "Zurück",
+  "blitziessentials.common.on": "AN",
+  "blitziessentials.common.off": "AUS",
+
+  "blitziessentials.category.slot_lock": "Slot Lock",
+  "blitziessentials.category.slot_lock.desc": "Slots vor dem Droppen schützen",
+
+  "blitziessentials.slotlock.title": "Slot Lock",
+  "blitziessentials.slotlock.toggle": "Slot Lock: %s",
+  "blitziessentials.slotlock.window": "Doppel-Q-Zeit: %s ms",
+  "blitziessentials.slotlock.unlock_all": "Alle entsperren",
+  "blitziessentials.slotlock.help": "Klick = sperren/entsperren",
+  "blitziessentials.slotlock.inventory": "Inventar",
+  "blitziessentials.slotlock.hotbar": "Hotbar",
+  "blitziessentials.slotlock.slot_hotbar": "Hotbar-Slot %s",
+  "blitziessentials.slotlock.slot_main": "Inventar-Slot %s",
+  "blitziessentials.slotlock.locked": "Gesperrt",
+  "blitziessentials.slotlock.unlocked": "Nicht gesperrt",
+  "blitziessentials.slotlock.press_again": "Nochmal %s drücken zum Droppen",
+  "blitziessentials.slotlock.blocked": "Dieser Slot ist gesperrt – Item wird nicht gedroppt",
+  "blitziessentials.slotlock.blocked_carried": "Gesperrtes Item – kann nicht gedroppt werden"
+}

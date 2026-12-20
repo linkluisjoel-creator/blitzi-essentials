@@ -1,0 +1,13 @@
+// Woher Gradle die Plugins (u. a. Fabric Loom) lädt
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'blitziessentials'

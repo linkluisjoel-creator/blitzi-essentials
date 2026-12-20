@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "blitziessentials",
+  "version": "${version}",
+  "name": "Blitzi Essentials",
+  "description": "Clientseitige Komfort-Funktionen mit eigenem Hauptmenü (Taste M). Erste Funktion: Slot Lock.",
+  "authors": ["Blitzi"],
+  "license": "MIT",
+  "icon": "assets/blitziessentials/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.blitzi.blitziessentials.BlitziEssentialsClient"]
+  },
+  "mixins": [
+    {
+      "config": "blitziessentials.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
