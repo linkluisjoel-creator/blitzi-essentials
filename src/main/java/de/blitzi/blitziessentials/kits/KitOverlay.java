@@ -35,9 +35,14 @@ public final class KitOverlay {
     /** Hintergrundfarbe eines Vanilla-Slots, halbdurchsichtig → lässt Items "geisterhaft" wirken. */
     private static final int GHOST_FADE = 0xA08B8B8B;
 
+    /** Aktives Kit für die Anzeige im Inventar (ohne gültigen Key: keins). */
+    private static Kit activeKit() {
+        return de.blitzi.blitziessentials.license.LicenseManager.unlocked() ? KitManager.active() : null;
+    }
+
     /** Wird nach dem Zeichnen jedes Slots aufgerufen (Koordinaten relativ zum Fenster). */
     public static void renderSlot(GuiGraphics g, Slot slot) {
-        Kit kit = KitManager.active();
+        Kit kit = activeKit();
         if (kit == null) return;
         int index = SlotLockHandler.playerInventoryIndex(slot);
         if (index < 0 || index >= Kit.SLOT_COUNT) return;
@@ -75,7 +80,7 @@ public final class KitOverlay {
      */
     public static boolean renderTooltip(AbstractContainerScreen<?> screen, GuiGraphics g, int mouseX, int mouseY) {
         if (!BlitziConfig.get().kits.tooltips) return false;
-        Kit kit = KitManager.active();
+        Kit kit = activeKit();
         Slot slot = ((AbstractContainerScreenAccessor) screen).blitzi$getHoveredSlot();
         if (kit == null || slot == null || !screen.getMenu().getCarried().isEmpty()) return false;
         int index = SlotLockHandler.playerInventoryIndex(slot);
@@ -140,7 +145,7 @@ public final class KitOverlay {
     /** Anzeige oben über dem Inventar: "Kit: <Name> – 31/36 richtig". */
     public static void renderHeader(Screen screen, GuiGraphics g) {
         if (!(screen instanceof AbstractContainerScreen<?> container)) return;
-        Kit kit = KitManager.active();
+        Kit kit = activeKit();
         Minecraft mc = Minecraft.getInstance();
         if (kit == null || mc.player == null || !BlitziConfig.get().kits.header) return;
 

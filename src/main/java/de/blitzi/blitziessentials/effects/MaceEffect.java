@@ -31,7 +31,7 @@ public final class MaceEffect {
      */
     public static void play(Vec3 target, boolean force) {
         BlitziConfig.EffectSettings s = settings();
-        if (!s.enabled && !force) return;
+        if (!force && (!s.enabled || !de.blitzi.blitziessentials.license.LicenseManager.unlocked())) return;
         ClientLevel level = EffectUtil.level();
         if (level == null) return;
         Vec3 ground = findGround(level, target);

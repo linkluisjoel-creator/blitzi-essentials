@@ -92,7 +92,7 @@ public final class CompanionController {
     private static void tick(Minecraft mc) {
         BlitziConfig.Companions cfg = BlitziConfig.get().companions;
         LocalPlayer player = mc.player;
-        Species wanted = cfg.enabled ? Species.byId(cfg.species) : null;
+        Species wanted = cfg.enabled && de.blitzi.blitziessentials.license.LicenseManager.unlocked() ? Species.byId(cfg.species) : null;
         if (player == null || mc.level == null || wanted == null) {
             entity = null;
             return;

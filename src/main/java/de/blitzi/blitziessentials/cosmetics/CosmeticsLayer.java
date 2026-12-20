@@ -29,7 +29,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
-        if (!isMe(state) || state.isInvisible) return;
+        if (!isMe(state) || state.isInvisible || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return;
         PlayerModel model = getParentModel();
         float t = state.ageInTicks;
 

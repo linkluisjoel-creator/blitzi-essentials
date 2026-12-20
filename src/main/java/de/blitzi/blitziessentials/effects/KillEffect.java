@@ -35,7 +35,7 @@ public final class KillEffect {
     public static void onKill(Player victim) {
         EffectEvents.fireKill(victim);
         TotemEffect.resetCounter(victim);
-        if (!settings().enabled) return;
+        if (!settings().enabled || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return;
         play(victim.position(), victim instanceof AbstractClientPlayer acp ? acp.getSkin().body().texturePath() : null, false);
     }
 

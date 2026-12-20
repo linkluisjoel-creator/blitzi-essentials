@@ -1,0 +1,95 @@
+# Erzeugt EINMALIG das Ed25519-Schlüsselpaar für das Key-System.
+# - Der öffentliche Schlüssel wird automatisch in die Mod eingetragen (Commit).
+# - Der private Schlüssel kommt NIE ins Repository:
+#     a) Gibt es das Secret BLITZI_ADMIN_TOKEN, wird er automatisch als Secret BLITZI_PRIVATE_KEY gespeichert
+#        (der Schlüssel wird dabei nirgends angezeigt – am sichersten).
+#     b) Sonst (nur bei PRIVATEM Repository!) wird er einmal in der Zusammenfassung des Laufs angezeigt,
+#        damit du ihn per Handy als Secret einträgst. Danach den Lauf löschen.
+# Start: Actions → "Schlüsselpaar erzeugen" → "Run workflow".
+name: Schlüsselpaar erzeugen
+
+on:
+  workflow_dispatch:
+    inputs:
+      ueberschreiben:
+        description: "Vorhandenen Schlüssel ersetzen? ACHTUNG: alle bisherigen Keys werden ungültig!"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  keypair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bibliothek installieren
+        run: pip install --quiet cryptography
+
+      - name: Schlüsselpaar erzeugen und sicher ablegen
+        env:
+          HAS_KEY: ${{ secrets.BLITZI_PRIVATE_KEY != '' }}
+          OVERWRITE: ${{ inputs.ueberschreiben }}
+          ADMIN_TOKEN: ${{ secrets.BLITZI_ADMIN_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_KEY" = "true" ] && [ "$OVERWRITE" != "true" ]; then
+            echo "::error::Es gibt schon ein Secret BLITZI_PRIVATE_KEY. Zum Ersetzen 'ueberschreiben' anhaken (alte Keys werden ungültig)."
+            exit 1
+          fi
+          PRIVATE_REPO=$(jq -r '.repository.private' "$GITHUB_EVENT_PATH")
+          if [ -z "$ADMIN_TOKEN" ] && [ "$PRIVATE_REPO" != "true" ]; then
+            echo "::error::Das Repository ist öffentlich. Lege zuerst das Secret BLITZI_ADMIN_TOKEN an (siehe README) – sonst wäre der private Schlüssel für alle sichtbar."
+            exit 1
+          fi
+
+          OUT=$(python3 tools/blitzi_keys.py generate)
+          PUB=$(echo "$OUT" | grep '^PUBLIC=' | cut -d= -f2-)
+          PRIV=$(echo "$OUT" | grep '^PRIVATE=' | cut -d= -f2-)
+
+          # 1) Privaten Schlüssel ablegen
+          if [ -n "$ADMIN_TOKEN" ]; then
+            echo "::add-mask::$PRIV"
+            GH_TOKEN="$ADMIN_TOKEN" gh secret set BLITZI_PRIVATE_KEY --repo "$GITHUB_REPOSITORY" --body "$PRIV"
+            {
+              echo "## ✅ Schlüsselpaar erzeugt"
+              echo "Der private Schlüssel wurde **automatisch** als Secret \`BLITZI_PRIVATE_KEY\` gespeichert."
+              echo "Du musst nichts weiter tun. Du kannst das Secret \`BLITZI_ADMIN_TOKEN\` jetzt wieder löschen."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## 🔑 Privater Schlüssel – NUR EINMAL SICHTBAR"
+              echo "1. Lange auf die Zeile unten tippen → **Kopieren**."
+              echo "2. Repository → **Settings → Secrets and variables → Actions → New repository secret**"
+              echo "3. Name: \`BLITZI_PRIVATE_KEY\`, Secret: einfügen → **Add secret**."
+              echo "4. Danach diesen Lauf löschen: Actions → dieser Lauf → **⋯ → Delete workflow run**."
+              echo ""
+              echo '```'
+              echo "$PRIV"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          # 2) Öffentlichen Schlüssel in die Mod eintragen (der darf öffentlich sein)
+          FILE=src/main/resources/assets/blitziessentials/license/public_key.txt
+          mkdir -p "$(dirname "$FILE")"
+          {
+            echo "# Öffentlicher Ed25519-Schlüssel für das Blitzi-Key-System (automatisch erzeugt)."
+            echo "# Darf öffentlich sein. Der private Schlüssel liegt nur im GitHub-Secret BLITZI_PRIVATE_KEY."
+            echo "$PUB"
+          } > "$FILE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FILE"
+          git commit -m "Key-System: öffentlichen Schlüssel eintragen"
+          git push
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Öffentlicher Schlüssel wurde in die Mod eingetragen: \`$PUB\`" >> "$GITHUB_STEP_SUMMARY"

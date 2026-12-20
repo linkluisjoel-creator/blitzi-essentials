@@ -25,7 +25,7 @@ public final class TotemEffect {
     /** Soll der Vanilla-Totem-Effekt für dieses Wesen angezeigt werden? */
     public static boolean showVanilla(Entity entity) {
         BlitziConfig.EffectSettings s = settings();
-        if (!s.enabled || !appliesTo(entity)) return true; // unsere Effekte aus → Vanilla bleibt
+        if (!s.enabled || !appliesTo(entity) || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return true; // unsere Effekte aus → Vanilla bleibt
         return s.parts.getOrDefault("vanilla", true);
     }
 
@@ -36,7 +36,7 @@ public final class TotemEffect {
     /** Wird aufgerufen, wenn ein Totem bei diesem Wesen ausgelöst wurde. */
     public static void onTotem(Entity entity) {
         EffectEvents.fireTotem(entity);
-        if (!settings().enabled || !appliesTo(entity)) return;
+        if (!settings().enabled || !appliesTo(entity) || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return;
         play(entity, false);
     }
 

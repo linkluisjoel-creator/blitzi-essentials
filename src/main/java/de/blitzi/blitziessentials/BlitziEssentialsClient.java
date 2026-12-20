@@ -3,6 +3,8 @@ package de.blitzi.blitziessentials;
 import com.mojang.blaze3d.platform.InputConstants;
 import de.blitzi.blitziessentials.config.BlitziConfig;
 import de.blitzi.blitziessentials.core.FeatureManager;
+import de.blitzi.blitziessentials.license.LicenseManager;
+import de.blitzi.blitziessentials.license.LicenseScreen;
 import de.blitzi.blitziessentials.menu.HubScreen;
 import de.blitzi.blitziessentials.slotlock.SlotLockHandler;
 import de.blitzi.blitziessentials.slotlock.SlotLockHintRenderer;
@@ -33,6 +35,9 @@ public class BlitziEssentialsClient implements ClientModInitializer {
     /** Taste zum Öffnen des Hauptmenüs – Standard: M. */
     public static KeyMapping openMenuKey;
 
+    /** Wurde in dieser Sitzung schon nach dem Key gefragt? */
+    private static boolean askedForKey;
+
     @Override
     public void onInitializeClient() {
         BlitziConfig.load();
@@ -46,8 +51,14 @@ public class BlitziEssentialsClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.consumeClick()) {
                 if (client.screen == null) {
-                    client.setScreen(new HubScreen(null));
+                    // Ohne gültigen Key erscheint statt des Menüs das Key-Fenster
+                    client.setScreen(LicenseManager.unlocked() ? new HubScreen(null) : new LicenseScreen(null));
                 }
+            }
+            // Einmal pro Spielstart nach dem Betreten einer Welt nach dem Key fragen
+            if (!askedForKey && client.player != null && client.screen == null && client.player.tickCount > 40) {
+                askedForKey = true;
+                if (!LicenseManager.unlocked()) client.setScreen(new LicenseScreen(null));
             }
         });
 

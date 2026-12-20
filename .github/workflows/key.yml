@@ -1,0 +1,58 @@
+# Erstellt einen Key für einen Minecraft-Namen.
+# Start: Actions → "Key erstellen" → "Run workflow" → IGN eintragen → grüner Button.
+# Der fertige Key steht danach in der Zusammenfassung des Laufs.
+name: Key erstellen
+
+on:
+  workflow_dispatch:
+    inputs:
+      ign:
+        description: "Minecraft-Name (IGN) des Spielers"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bibliothek installieren
+        run: pip install --quiet cryptography
+
+      - name: Key erzeugen
+        env:
+          BLITZI_PRIVATE_KEY: ${{ secrets.BLITZI_PRIVATE_KEY }}
+          IGN: ${{ inputs.ign }}
+        run: |
+          set -euo pipefail
+          IGN=$(echo "$IGN" | tr -d '[:space:]')
+          KEY=$(python3 tools/blitzi_keys.py sign "$IGN")
+          # Passt der private Schlüssel zum öffentlichen Schlüssel in der Mod?
+          FILE=src/main/resources/assets/blitziessentials/license/public_key.txt
+          WARN=""
+          if [ -f "$FILE" ]; then
+            BUILT=$(grep -v '^#' "$FILE" | tr -d '[:space:]')
+            MINE=$(python3 tools/blitzi_keys.py public)
+            [ "$BUILT" = "$MINE" ] || WARN="⚠️ Der private Schlüssel passt NICHT zum öffentlichen Schlüssel in der Mod. Keys würden abgelehnt!"
+          else
+            WARN="⚠️ In der Mod ist noch kein öffentlicher Schlüssel eingetragen (Workflow 'Schlüsselpaar erzeugen' ausführen)."
+          fi
+          {
+            echo "## 🔑 Key für \`$IGN\`"
+            echo '```'
+            echo "$KEY"
+            echo '```'
+            echo "Gilt für immer, aber nur für den Minecraft-Namen **$IGN** (Groß-/Kleinschreibung egal)."
+            [ -z "$WARN" ] || echo "$WARN"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Key erstellt für $IGN"

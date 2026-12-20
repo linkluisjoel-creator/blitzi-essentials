@@ -34,7 +34,7 @@ public final class SlotLockHandler {
     /** @return true, wenn das Droppen des ausgewählten Hotbar-Items verhindert werden soll. */
     public static boolean shouldBlockWorldDrop(Inventory inventory) {
         BlitziConfig.SlotLock config = BlitziConfig.get().slotLock;
-        if (!config.enabled) return false;
+        if (!config.enabled || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return false;
 
         int selected = inventory.getSelectedSlot();
         if (config.isLocked(selected) && !inventory.getItem(selected).isEmpty()) {
@@ -54,6 +54,7 @@ public final class SlotLockHandler {
      * @return true = Klick abbrechen (Item wird nicht gedroppt)
      */
     public static boolean beforeSlotClick(AbstractContainerMenu menu, @Nullable Slot slot, ClickType type) {
+        if (!de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return false; // ohne gültigen Key gesperrt
         ItemStack carried = menu.getCarried();
         if (carried.isEmpty()) {
             carriedFromLocked = false;

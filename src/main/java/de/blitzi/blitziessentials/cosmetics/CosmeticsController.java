@@ -22,7 +22,7 @@ public final class CosmeticsController {
 
     private static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (p == null || mc.level == null || mc.isPaused() || p.isInvisible() || p.isSpectator()) return;
+        if (p == null || mc.level == null || mc.isPaused() || p.isInvisible() || p.isSpectator() || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return;
         time++;
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         float yaw = p.yBodyRot * Mth.DEG_TO_RAD;

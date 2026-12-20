@@ -46,7 +46,7 @@ public final class ItemDisplayLogic {
     /** Größe für dieses Item (1.0 = normal). */
     public static float scale(ItemStack stack) {
         BlitziConfig.ItemDisplay cfg = BlitziConfig.get().itemDisplay;
-        if (!cfg.enabled) return 1f;
+        if (!cfg.enabled || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return 1f;
         BlitziConfig.ItemRule rule = ruleFor(stack);
         return rule != null ? rule.scale : cfg.globalScale;
     }
@@ -54,7 +54,7 @@ public final class ItemDisplayLogic {
     /** Glow-Farbe als 0xRRGGBB oder -1 für "kein Glow". */
     public static int glowColor(ItemStack stack) {
         BlitziConfig.ItemDisplay cfg = BlitziConfig.get().itemDisplay;
-        if (!cfg.enabled) return -1;
+        if (!cfg.enabled || !de.blitzi.blitziessentials.license.LicenseManager.unlocked()) return -1;
         BlitziConfig.ItemRule rule = ruleFor(stack);
         boolean glow = rule != null && rule.glow != null ? rule.glow : cfg.glowEnabled;
         if (!glow) return -1;
