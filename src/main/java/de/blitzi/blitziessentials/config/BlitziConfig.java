@@ -52,6 +52,7 @@ public class BlitziConfig {
     public Cosmetics cosmetics = new Cosmetics();
     public Zoom zoom = new Zoom();
     public HitColor hitColor = new HitColor();
+    public HitSounds hitSounds = new HitSounds();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -255,6 +256,43 @@ public class BlitziConfig {
         }
     }
 
+    /** Treffer-Sounds: eigene Sounds für Treffer, Crits, Kills, Totems usw. */
+    public static class HitSounds {
+        public static final List<String> EVENTS = List.of("hit", "crit", "kill", "enemy_totem", "own_totem", "shield_break", "hurt");
+
+        public boolean enabled = false;
+        /** Den normalen Schlag-Sound von Minecraft stummschalten. */
+        public boolean muteVanillaHit = false;
+        /** Mindestabstand zwischen zwei Sounds in ms (gegen Sound-Spam). */
+        public int minGapMs = 60;
+        /** Ereignis → Einstellung. */
+        public LinkedHashMap<String, SoundSetting> events = new LinkedHashMap<>();
+
+        public SoundSetting get(String event) {
+            return events.computeIfAbsent(event, SoundSetting::defaultFor);
+        }
+    }
+
+    /** Sound für ein Ereignis: "off", eingebauter Name (ding, pling …), "vanilla" oder "file:name.ogg". */
+    public static class SoundSetting {
+        public String sound = "ding";
+        public float volume = 0.8f;
+        public float pitch = 1.0f;
+
+        static SoundSetting defaultFor(String event) {
+            SoundSetting s = new SoundSetting();
+            s.sound = switch (event) {
+                case "hit" -> "ding";
+                case "crit" -> "pling";
+                case "kill" -> "bell";
+                case "enemy_totem" -> "coin";
+                case "shield_break" -> "bass";
+                default -> "off";
+            };
+            return s;
+        }
+    }
+
     // ===================== Laden / Speichern =====================
 
     public static BlitziConfig get() {
@@ -316,6 +354,15 @@ public class BlitziConfig {
         if (companions == null) companions = new Companions();
         if (cosmetics == null) cosmetics = new Cosmetics();
         if (zoom == null) zoom = new Zoom();
+        if (hitSounds == null) hitSounds = new HitSounds();
+        if (hitSounds.events == null) hitSounds.events = new LinkedHashMap<>();
+        for (String e : HitSounds.EVENTS) {
+            SoundSetting st = hitSounds.get(e);
+            if (st.sound == null) st.sound = "off";
+            st.volume = clamp(st.volume, 0f, 1f);
+            st.pitch = clamp(st.pitch, 0.5f, 2f);
+        }
+        hitSounds.minGapMs = Math.max(0, Math.min(1000, hitSounds.minGapMs));
         if (hitColor == null) hitColor = new HitColor();
         if (hitColor.others == null) hitColor.others = new HitTarget(0x3DE0FF);
         if (hitColor.me == null) hitColor.me = new HitTarget(0xB46CFF);

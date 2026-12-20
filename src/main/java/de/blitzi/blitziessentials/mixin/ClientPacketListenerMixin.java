@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Reagiert auf Entity-Ereignisse vom Server:
- * 35 = Totem ausgelöst, 3 = gestorben.
+ * 35 = Totem ausgelöst, 3 = gestorben, 30 = Schild ausgeschaltet.
  * Wir greifen erst NACH dem Thread-Wechsel ein (läuft dann sicher im Spiel-Thread).
  */
 @Mixin(ClientPacketListener.class)
@@ -36,6 +36,9 @@ public class ClientPacketListenerMixin {
             if (!TotemEffect.showVanilla(entity)) ci.cancel(); // Vanilla-Totem-Effekt ausgeschaltet
         } else if (id == 3) {
             KillTracker.onDeath(entity);
+        } else if (id == 30) {
+            // 30 = Schild wurde durch eine Axt ausgeschaltet
+            de.blitzi.blitziessentials.hitsounds.HitSoundEvents.onShieldBreak(entity);
         }
     }
 }

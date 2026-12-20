@@ -22,7 +22,9 @@
     "MultiPlayerGameModeMixin",
     "OverlayTextureAccessor",
     "ParrotInvoker",
-    "SlotWrapperAccessor"
+    "SlotWrapperAccessor",
+    "SoundBufferLibraryMixin",
+    "SoundManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
