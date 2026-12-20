@@ -27,8 +27,14 @@ dependencies {
 processResources {
     // Trägt die Versionsnummer automatisch in fabric.mod.json ein
     inputs.property "version", project.version
+    // GitHub-Repository mit den Releases für das Auto-Update (z. B. "blitzi/blitziessentials-releases").
+    // Leer = Auto-Update aus. Wird vom Release-Workflow mit -Pupdate_repo=... gesetzt.
+    inputs.property "update_repo", project.findProperty("update_repo") ?: ""
     filesMatching("fabric.mod.json") {
         expand "version": inputs.properties.version
+    }
+    filesMatching("assets/blitziessentials/update.properties") {
+        expand "update_repo": inputs.properties.update_repo
     }
 }
 

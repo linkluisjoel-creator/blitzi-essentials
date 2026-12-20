@@ -1,0 +1,105 @@
+# Veröffentlicht eine neue Version für das Auto-Update.
+#
+# Start (zwei Wege):
+#   a) Tag pushen, z. B. v1.2.0  → läuft automatisch
+#   b) Handy: Actions → "Release veröffentlichen" → "Run workflow" → Version eintragen (z. B. 1.2.0)
+#
+# Ergebnis: GitHub-Release "v1.2.0" mit
+#   blitziessentials-1.2.0.jar          (die Mod)
+#   blitziessentials-1.2.0.jar.sha256   (Prüfsumme)
+#   blitziessentials-1.2.0.jar.sig      (Signatur mit deinem privaten Schlüssel, falls BLITZI_PRIVATE_KEY existiert)
+#
+# Wohin? Standard: dieses Repository (muss dann ÖFFENTLICH sein, sonst findet die Mod die Releases nicht).
+# Empfohlen bei privatem Code: separates öffentliches Repository nur für Releases:
+#   - Variable UPDATE_REPO = "deinname/blitziessentials-releases"   (Settings → Secrets and variables → Actions → Variables)
+#   - Secret RELEASE_TOKEN = Fine-grained Token mit "Contents: Read and write" für dieses Release-Repository
+name: Release veröffentlichen
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versionsnummer ohne v (z. B. 1.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Version und Ziel bestimmen
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          UPDATE_REPO: ${{ vars.UPDATE_REPO }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then V="${GITHUB_REF_NAME#v}"; else V="${INPUT_VERSION#v}"; fi
+          if ! echo "$V" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9.]+)?$'; then
+            echo "::error::Ungültige Version '$V' (Beispiel: 1.2.0)"; exit 1
+          fi
+          REPO="${UPDATE_REPO:-$GITHUB_REPOSITORY}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "repo=$REPO" >> "$GITHUB_OUTPUT"
+          echo "Version $V → Releases in $REPO"
+
+      - name: Java 21 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Gradle einrichten (mit Cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Mod bauen
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --no-daemon -Pmod_version=${{ steps.meta.outputs.version }} -Pupdate_repo=${{ steps.meta.outputs.repo }}
+
+      - name: Prüfsumme und Signatur erzeugen
+        id: files
+        env:
+          BLITZI_PRIVATE_KEY: ${{ secrets.BLITZI_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          JAR="build/libs/blitziessentials-${{ steps.meta.outputs.version }}.jar"
+          test -f "$JAR"
+          ( cd build/libs && sha256sum "$(basename "$JAR")" > "$(basename "$JAR").sha256" )
+          FILES="$JAR $JAR.sha256"
+          if [ -n "$BLITZI_PRIVATE_KEY" ]; then
+            pip install --quiet cryptography
+            python3 tools/blitzi_keys.py sign-update "$(cut -d' ' -f1 "$JAR.sha256")" > "$JAR.sig"
+            FILES="$FILES $JAR.sig"
+          else
+            echo "::warning::Kein Secret BLITZI_PRIVATE_KEY – Release wird NICHT signiert. Mods mit eingebautem Schlüssel lehnen es ab."
+          fi
+          echo "files=$FILES" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub-Release erstellen
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          TAG="v${{ steps.meta.outputs.version }}"
+          REPO="${{ steps.meta.outputs.repo }}"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" ${{ steps.files.outputs.files }} --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" ${{ steps.files.outputs.files }} --repo "$REPO" \
+              --title "Blitzi Essentials $TAG" --notes "Neue Version $TAG – wird von der Mod automatisch gefunden."
+          fi
+          {
+            echo "## ✅ Release $TAG veröffentlicht"
+            echo "Repository: \`$REPO\`"
+            echo "Die Mod findet das Update beim nächsten Start automatisch."
+          } >> "$GITHUB_STEP_SUMMARY"

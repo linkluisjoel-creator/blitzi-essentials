@@ -62,6 +62,11 @@ public class HubScreen extends BlitziScreen {
         return addRenderableWidget(widget);
     }
 
+    /** Baut das Menü neu auf (z. B. wenn ein Banner erscheint oder verschwindet). */
+    public void relayout() {
+        refresh();
+    }
+
     private int bannerHeight() {
         int h = 0;
         for (HubBanner b : BANNERS) {

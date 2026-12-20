@@ -8,6 +8,7 @@ import de.blitzi.blitziessentials.license.LicenseScreen;
 import de.blitzi.blitziessentials.menu.HubScreen;
 import de.blitzi.blitziessentials.slotlock.SlotLockHandler;
 import de.blitzi.blitziessentials.slotlock.SlotLockHintRenderer;
+import de.blitzi.blitziessentials.update.UpdateManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -44,6 +45,9 @@ public class BlitziEssentialsClient implements ClientModInitializer {
 
         FeatureManager.registerAll();
         FeatureManager.initAll();
+
+        // Auto-Update (GitHub Releases)
+        UpdateManager.init();
 
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.blitziessentials.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, KEY_CATEGORY));
