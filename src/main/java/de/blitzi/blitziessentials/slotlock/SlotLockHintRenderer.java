@@ -51,6 +51,10 @@ public final class SlotLockHintRenderer {
         int h = 18;
         int x = (screen.width - w) / 2;
         int y = 8;
+        if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
+            // über der Kit-Anzeige, aber nicht über den Bildschirmrand hinaus
+            y = Math.max(2, ((de.blitzi.blitziessentials.mixin.AbstractContainerScreenAccessor) c).blitzi$getTopPos() - 40);
+        }
 
         g.nextStratum(); // über allem anderen zeichnen
         RenderUtil.roundedRect(g, x - 1, y - 1, w + 2, h + 2, 7, RenderUtil.withAlpha(color, alpha * 0.9f));

@@ -59,6 +59,12 @@ public class TextInputScreen extends BlitziScreen {
         box.setValue(value);
     }
 
+    /** Setzt eine Meldung, die beim Öffnen angezeigt wird. */
+    public TextInputScreen setStatusLater(Component text, int color) {
+        setStatus(text, color);
+        return this;
+    }
+
     public void setStatus(Component text, int color) {
         status = text;
         statusColor = color;
