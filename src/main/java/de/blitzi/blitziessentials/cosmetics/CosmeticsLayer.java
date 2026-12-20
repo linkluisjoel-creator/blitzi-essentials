@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
 
 /**
- * Zeichnet Flügel, Kopfbedeckung und Rücken-Item auf MEIN Spielermodell
+ * Zeichnet das Rücken-Item auf MEIN Spielermodell
  * (nur mein eigener Spieler – andere sehen davon nichts).
  */
 public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
@@ -33,26 +33,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         PlayerModel model = getParentModel();
         float t = state.ageInTicks;
 
-        // ---- Flügel ----
-        CosmeticItem wings = CosmeticSelection.selected(CosmeticItem.Category.WINGS);
-        if (wings != null && !CosmeticSelection.hideWings(state.chestEquipment)) {
-            pose.pushPose();
-            model.body.translateAndRotate(pose);
-            renderWings(pose, collector, light, wings, state, t);
-            pose.popPose();
-        }
-
-        // ---- Kopfbedeckung ----
-        CosmeticItem hat = CosmeticSelection.selected(CosmeticItem.Category.HAT);
-        if (hat != null && !CosmeticSelection.hideHat(state.headEquipment)) {
-            pose.pushPose();
-            model.head.translateAndRotate(pose);
-            renderHat(pose, collector, light, hat, t);
-            pose.popPose();
-        }
-
         // ---- Rücken ----
-        CosmeticItem back = CosmeticSelection.selected(CosmeticItem.Category.BACK);
+        CosmeticItem back = CosmeticSelection.selected();
         if (back != null) {
             pose.pushPose();
             model.body.translateAndRotate(pose);
@@ -69,52 +51,10 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         return Math.min(1f, state.walkAnimationSpeed * 1.5f);
     }
 
-    private static void renderWings(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticItem item, AvatarRenderState state, float t) {
-        float act = activity(state);
-        // Flügelschlag: schneller und kräftiger beim Laufen/Fliegen
-        float speed = 0.12f + act * 0.2f;
-        float amp = 6f + act * 14f;
-        float flap = Mth.sin(t * speed) * amp;
-        VoxelModel.Colors colors = VoxelModel.Colors.of(CosmeticSelection.color(CosmeticItem.Category.WINGS));
-        float alpha = 1f;
-        if (item.id().equals("electric")) alpha = 0.75f + Mth.sin(t * 1.7f) * 0.25f; // Flackern
-        for (int side = -1; side <= 1; side += 2) {
-            pose.pushPose();
-            pose.translate(side * 1.2f / 16f, 2.5f / 16f, 2.2f / 16f);
-            if (side < 0) pose.scale(-1, 1, 1); // rechter Flügel = gespiegelter linker
-            pose.mulPose(Axis.YP.rotationDegrees(-(28f + flap)));
-            pose.mulPose(Axis.ZP.rotationDegrees(-24f - act * 6f)); // Flügelspitzen nach oben
-            item.model().render(pose, collector, light, colors, alpha);
-            pose.popPose();
-        }
-    }
-
-    private static void renderHat(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticItem item, float t) {
-        VoxelModel m = item.model();
-        m.reset();
-        VoxelModel.Colors colors = VoxelModel.Colors.of(CosmeticSelection.color(CosmeticItem.Category.HAT));
-        switch (item.id()) {
-            case "samurai_helmet" -> {
-                // Kabuto: Ursprung = Mitte der Kopf-Oberseite, etwas größer für den Spielerkopf
-                pose.translate(0, -8f / 16f, 0);
-                pose.scale(1.05f, 1.05f, 1.05f);
-            }
-            case "halo" -> m.group("halo").y = -11.5f + Mth.sin(t * 0.1f) * 0.5f;
-            case "floating_crystal" -> {
-                VoxelModel.Group c = m.group("crystal");
-                c.y = -13 + Mth.sin(t * 0.12f) * 0.7f;
-                c.yRot = t * 0.05f;
-            }
-            default -> {
-            }
-        }
-        m.render(pose, collector, light, colors, 1f);
-    }
-
     private static void renderBack(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticItem item, AvatarRenderState state, float t) {
         VoxelModel m = item.model();
         m.reset();
-        VoxelModel.Colors colors = VoxelModel.Colors.of(CosmeticSelection.color(CosmeticItem.Category.BACK));
+        VoxelModel.Colors colors = VoxelModel.Colors.of(CosmeticSelection.color());
         switch (item.id()) {
             case "katana_sheath" -> {
                 m.group("sheath").visible = true;

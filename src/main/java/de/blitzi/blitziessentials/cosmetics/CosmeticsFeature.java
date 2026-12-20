@@ -5,7 +5,7 @@ import de.blitzi.blitziessentials.menu.MenuRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 
-/** Funktion "Cosmetics": Flügel, Kopfbedeckungen und Rücken-Items (fester Button unten links). */
+/** Funktion "Cosmetics": Rücken-Items wie Katana und Rucksack (fester Button unten links). */
 public class CosmeticsFeature implements BlitziFeature {
 
     @Override

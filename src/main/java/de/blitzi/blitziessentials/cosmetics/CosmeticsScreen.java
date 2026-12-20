@@ -1,12 +1,10 @@
 package de.blitzi.blitziessentials.cosmetics;
 
-import de.blitzi.blitziessentials.config.BlitziConfig;
 import de.blitzi.blitziessentials.gui.BlitziScreen;
 import de.blitzi.blitziessentials.gui.RenderUtil;
 import de.blitzi.blitziessentials.gui.Theme;
 import de.blitzi.blitziessentials.gui.widget.ColorPalette;
 import de.blitzi.blitziessentials.gui.widget.RoundedButton;
-import de.blitzi.blitziessentials.gui.widget.ToggleSwitch;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,6 +13,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -23,12 +22,11 @@ import java.util.List;
 
 /**
  * Cosmetics-Menü: links eine große, drehbare 3D-Vorschau meines Skins (aktualisiert sich sofort),
- * rechts drei Reiter (Flügel, Kopf, Rücken) mit Auswahl, Farbe und Ausblend-Option.
+ * rechts die Rücken-Items (Katana, Rucksack, …) mit Farbauswahl.
  */
 public class CosmeticsScreen extends BlitziScreen {
 
-    private static CosmeticItem.Category tab = CosmeticItem.Category.WINGS;
-    private static float yaw = 150f; // leicht von hinten, damit man Flügel/Rücken sieht
+    private static float yaw = 150f; // leicht von hinten, damit man den Rücken sieht
 
     private int previewX, previewW, panelX, panelW;
     private boolean dragging;
@@ -44,69 +42,43 @@ public class CosmeticsScreen extends BlitziScreen {
 
     @Override
     protected void initContent() {
-        BlitziConfig.Cosmetics cfg = BlitziConfig.get().cosmetics;
         int top = contentTop();
         previewW = Math.max(110, Math.min(170, width * 2 / 5));
         previewX = 10;
         panelX = previewX + previewW + 8;
         panelW = width - panelX - 10;
 
-        // Reiter
-        CosmeticItem.Category[] cats = CosmeticItem.Category.values();
-        int tabW = (panelW - 2 * 4) / 3;
-        for (int i = 0; i < cats.length; i++) {
-            CosmeticItem.Category c = cats[i];
-            addRenderableWidget(new RoundedButton(panelX + i * (tabW + 4), top, tabW, 20, c.label(), b -> {
-                tab = c;
-                refresh();
-            }).accent(Theme.PINK).icon(c::icon).selected(c == tab));
-        }
-
-        // Gegenstände als Karten mit Symbol; ein Klick auf den aktiven Gegenstand legt ihn ab
-        List<CosmeticItem> items = CosmeticItem.of(tab);
+        // Rücken-Items als Karten mit Symbol; ein Klick auf das aktive Item legt es ab
+        List<CosmeticItem> items = CosmeticItem.ALL;
         int cols = panelW >= 240 ? 3 : 2;
         int bw = (panelW - (cols - 1) * 4) / cols;
-        int y = top + 26;
-        int rowH = 21;
-        CosmeticItem current = CosmeticSelection.selected(tab);
-        int maxRows = Math.max(2, (contentBottom() - 2 - 44 - y) / rowH);
-        if ((items.size() + cols - 1) / cols > maxRows) rowH = 18;
+        int y = top + 14;
+        int rows = (items.size() + cols - 1) / cols;
+        int rowH = Mth.clamp((contentBottom() - 2 - 30 - y) / rows, 18, 24);
+        CosmeticItem current = CosmeticSelection.selected();
         for (int i = 0; i < items.size(); i++) {
             CosmeticItem item = items.get(i);
             int x = panelX + (i % cols) * (bw + 4);
             int yy = y + (i / cols) * rowH;
             boolean sel = item == current;
-            addRenderableWidget(new RoundedButton(x, yy, bw, rowH - 2, item.displayName(), b -> {
-                CosmeticSelection.select(tab, sel ? null : item);
+            addRenderableWidget(new RoundedButton(x, yy, bw, rowH - 3, item.displayName(), b -> {
+                CosmeticSelection.select(sel ? null : item);
                 refresh();
             }).accent(Theme.PINK).icon(() -> new net.minecraft.world.item.ItemStack(item.icon())).selected(sel));
         }
-        int rows = (items.size() + cols - 1) / cols;
         y += rows * rowH + 4;
 
         // Farbe
-        int palW = Math.min(panelW, 128);
-        addRenderableWidget(new ColorPalette(panelX, y, palW, () -> CosmeticSelection.color(tab), c -> CosmeticSelection.setColor(tab, c)));
+        addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::color, CosmeticSelection::setColor));
 
-        // Alles ablegen (unter der Vorschau)
-        addRenderableWidget(new RoundedButton(previewX + 6, contentBottom() - 24, previewW - 12, 18,
+        // Ablegen (unter der Vorschau)
+        RoundedButton clear = new RoundedButton(previewX + 6, contentBottom() - 24, previewW - 12, 18,
                 Component.translatable("blitziessentials.cosmetics.clear_all"), b -> {
-            for (CosmeticItem.Category c : CosmeticItem.Category.values()) CosmeticSelection.select(c, null);
+            CosmeticSelection.select(null);
             refresh();
-        }).confirm(Component.translatable("blitziessentials.common.sure")));
-
-        // Ausblend-Option
-        int optX = panelX + palW + 6;
-        int optW = panelW - palW - 6;
-        if (optW >= 90) {
-            if (tab == CosmeticItem.Category.WINGS) {
-                addRenderableWidget(new ToggleSwitch(optX, y, optW, 17, Component.translatable("blitziessentials.cosmetics.hide_elytra"),
-                        () -> cfg.hideWingsWithElytra, v -> { cfg.hideWingsWithElytra = v; BlitziConfig.save(); }));
-            } else if (tab == CosmeticItem.Category.HAT) {
-                addRenderableWidget(new ToggleSwitch(optX, y, optW, 17, Component.translatable("blitziessentials.cosmetics.hide_helmet"),
-                        () -> cfg.hideHatWithHelmet, v -> { cfg.hideHatWithHelmet = v; BlitziConfig.save(); }));
-            }
-        }
+        });
+        clear.active = current != null;
+        addRenderableWidget(clear);
     }
 
     @Override
@@ -125,18 +97,12 @@ public class CosmeticsScreen extends BlitziScreen {
         RenderUtil.roundedRect(g, cx - 30, py + 1, 60, 3, 2, col(0xFF5A4775));
         if (!dragging) yaw += 0.25f;
         if (a > 0.3f) renderPlayer(g, previewX + 4, top + 16, previewX + previewW - 4, py + 4);
-        // Aktuelle Ausrüstung als kleine Zeile
-        StringBuilder sb = new StringBuilder();
-        for (CosmeticItem.Category c : CosmeticItem.Category.values()) {
-            CosmeticItem it = CosmeticSelection.selected(c);
-            if (it != null) {
-                if (!sb.isEmpty()) sb.append(" · ");
-                sb.append(it.displayName().getString());
-            }
-        }
-        Component loadout = sb.isEmpty() ? Component.translatable("blitziessentials.cosmetics.nothing") : Component.literal(sb.toString());
+        // Aktuelles Rücken-Item als kleine Zeile
+        CosmeticItem it = CosmeticSelection.selected();
+        Component loadout = it == null ? Component.translatable("blitziessentials.cosmetics.nothing") : it.displayName();
         g.drawCenteredString(font, RenderUtil.ellipsize(font, loadout, previewW - 10), cx, top + 5, col(Theme.ACCENT));
         g.drawCenteredString(font, Component.translatable("blitziessentials.companions.drag_hint"), cx, py + 12, col(Theme.TEXT_DIM));
+        g.drawString(font, Component.translatable("blitziessentials.cosmetics.tab.back"), panelX, top + 2, col(Theme.ACCENT), false);
     }
 
     /** Zeichnet meinen eigenen Spieler (mit allen Cosmetics) drehbar ins Rechteck. */
@@ -152,7 +118,7 @@ public class CosmeticsScreen extends BlitziScreen {
         ls.bodyRot = 180f + yaw;
         ls.yRot = 0;
         ls.xRot = 0;
-        float h = 2.4f; // Spieler + Hut/Flügel
+        float h = 2.25f; // Spieler + Rücken-Item
         float size = Math.min((y2 - y1) * 0.92f / h, (x2 - x1) * 0.9f / 1.8f);
         Quaternionf pitch = new Quaternionf().rotateX(10f * (float) Math.PI / 180f);
         Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(pitch);
