@@ -8,3 +8,9 @@ dist/
 # Private Schlüssel NIEMALS committen
 *.pem
 private*.key
+
+# Promo-Video (gross, wird per Skript erzeugt)
+promo/*.mp4
+promo/generator/*.wav
+promo/generator/shots/
+promo/generator/__pycache__/
