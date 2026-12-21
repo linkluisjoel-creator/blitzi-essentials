@@ -36,9 +36,6 @@ public class BlitziEssentialsClient implements ClientModInitializer {
     /** Taste zum Öffnen des Hauptmenüs – Standard: M. */
     public static KeyMapping openMenuKey;
 
-    /** Wurde in dieser Sitzung schon nach dem Key gefragt? */
-    private static boolean askedForKey;
-
     @Override
     public void onInitializeClient() {
         BlitziConfig.load();
@@ -68,11 +65,6 @@ public class BlitziEssentialsClient implements ClientModInitializer {
                     // Ohne gültigen Key erscheint statt des Menüs das Key-Fenster
                     client.setScreen(LicenseManager.unlocked() ? new HubScreen(null) : new LicenseScreen(null));
                 }
-            }
-            // Einmal pro Spielstart nach dem Betreten einer Welt nach dem Key fragen
-            if (!askedForKey && client.player != null && client.screen == null && client.player.tickCount > 40) {
-                askedForKey = true;
-                if (!LicenseManager.unlocked()) client.setScreen(new LicenseScreen(null));
             }
         });
 
