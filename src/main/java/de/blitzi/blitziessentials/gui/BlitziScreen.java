@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * Sie kümmert sich um:
  *  - dunklen, halbdurchsichtigen Hintergrund und den Titel oben
  *  - sanftes Ein- und Ausblenden (inkl. leichtem Hochgleiten)
- *  - die feste Leiste unten: links "Cosmetics", Mitte "Zurück", rechts "Begleiter"
+ *  - die feste Leiste unten: links "Einstellungen", Mitte "Zurück", rechts "Begleiter"
  *
  * Neue Menüs erben von dieser Klasse und bauen ihre Inhalte in {@link #initContent()}
  * zwischen {@link #contentTop()} und {@link #contentBottom()} auf.
@@ -156,7 +156,7 @@ public abstract class BlitziScreen extends Screen {
 
     /** Unterkante des Inhaltsbereichs (über der festen Leiste). */
     protected int contentBottom() {
-        return height - FOOTER_HEIGHT - 4;
+        return showFooter() ? height - FOOTER_HEIGHT - 4 : height - 4;
     }
 
     /** Eindeutige Kennung für die festen Buttons ("cosmetics" / "companions"), sonst null. */
@@ -170,15 +170,21 @@ public abstract class BlitziScreen extends Screen {
         return Component.translatable(parent == null ? "blitziessentials.common.close" : "blitziessentials.common.back");
     }
 
+    /** Ob die feste Leiste unten angezeigt wird (das Hauptmenü hat seine eigene). */
+    protected boolean showFooter() {
+        return true;
+    }
+
     private void initFooter() {
+        if (!showFooter()) return;
         int y = height - FOOTER_HEIGHT + 5;
         int sideW = Math.min(90, (width - 120) / 2 - 12);
 
-        // Unten links: Cosmetics (immer sichtbar)
+        // Unten links: Einstellungen (immer sichtbar)
         addRenderableWidget(new RoundedButton(8, y, sideW, 20,
-                Component.translatable("blitziessentials.footer.cosmetics"),
-                b -> openFooterScreen("cosmetics", MenuRegistry.cosmeticsFactory()))
-                .accent(Theme.PINK).selected("cosmetics".equals(footerId())));
+                Component.translatable("blitziessentials.tile.settings"),
+                b -> openFooterScreen("settings", MenuRegistry.settingsFactory()))
+                .accent(0xFF8B93B0).selected("settings".equals(footerId())));
 
         // Mitte: Zurück / Schließen
         int backW = 96;
@@ -248,6 +254,7 @@ public abstract class BlitziScreen extends Screen {
         float opacity = BlitziConfig.get().general.backgroundOpacity;
         g.fill(0, 0, width, height, RenderUtil.withAlpha(Theme.BACKDROP, opacity * renderAlpha));
         // feine Linien unter dem Titel und über der festen Leiste
+        if (!showFooter()) return; // Hauptmenü: eigenes Panel ohne Linien
         g.fill(0, headerHeight(), width, headerHeight() + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
         g.fill(0, height - FOOTER_HEIGHT, width, height - FOOTER_HEIGHT + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
     }

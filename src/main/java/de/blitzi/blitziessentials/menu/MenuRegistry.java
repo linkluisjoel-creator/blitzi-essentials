@@ -42,6 +42,12 @@ public final class MenuRegistry {
         return cosmeticsFactory;
     }
 
+    /** Einstellungen (fester Button unten links). */
+    public static Function<Screen, Screen> settingsFactory() {
+        for (MenuTile t : TILES) if (t.id().equals("settings")) return t.factory();
+        return parent -> new ComingSoonScreen(parent, Component.translatable("blitziessentials.tile.settings"), () -> new ItemStack(Items.COMPARATOR), "settings");
+    }
+
     public static Function<Screen, Screen> companionsFactory() {
         return companionsFactory;
     }

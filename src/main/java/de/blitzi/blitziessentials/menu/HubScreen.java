@@ -6,8 +6,11 @@ import de.blitzi.blitziessentials.gui.RenderUtil;
 import de.blitzi.blitziessentials.gui.ScrollState;
 import de.blitzi.blitziessentials.gui.Theme;
 import de.blitzi.blitziessentials.gui.Tooltips;
+import de.blitzi.blitziessentials.gui.widget.RoundedButton;
 import de.blitzi.blitziessentials.gui.widget.SearchField;
+import de.blitzi.blitziessentials.license.LicenseManager;
 import de.blitzi.blitziessentials.menu.HubFeatures.Entry;
+import de.blitzi.blitziessentials.update.UpdateChecker;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -15,6 +18,8 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -25,21 +30,20 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Das Hauptmenü (Taste M): große, farbige Kacheln für jede Funktion.
- *  - jede Kachel leuchtet in ihrer eigenen Farbe (Verlauf, farbiger Symbol-Kreis, Rahmen)
- *  - oben rechts auf der Kachel ein An/Aus-Schalter
- *  - Suchfeld oben: findet Funktionen UND einzelne Einstellungen, springt hin und hebt sie hervor
- * Mit dem Mausrad weich scrollen, rechts ein Scrollbalken.
+ * Das Hauptmenü (Taste M) als kompaktes Fenster in der Bildschirmmitte:
+ *  - oben Titel, Version und ein Suchfeld über die ganze Breite
+ *  - darunter ein Raster aus Kacheln (Symbol oben, Name darunter), jede in ihrer eigenen Farbe
+ *  - unten eine Leiste: Einstellungen | Design | Begleiter, darunter der Lizenz-Status
+ *  - oben rechts ein X zum Schließen, im Hintergrund fliegen kleine Blitz-Funken
+ * Die Suche findet Funktionen UND einzelne Einstellungen, springt hin und hebt sie hervor.
  */
 public class HubScreen extends BlitziScreen {
 
-    private static final int TILE_MIN_W = 130;
-    private static final int TILE_MAX_W = 180;
-    private static final int TILE_H = 72;
-    private static final int GAP = 10;
-    private static final int RESULT_H = 20;
+    private static final int GAP = 4;
+    private static final int TILE_H = 40;
+    private static final int RESULT_H = 18;
 
-    /** Platz oben im Inhaltsbereich für Hinweise (z. B. Updates). Kann von außen genutzt werden. */
+    /** Platz für Hinweise (z. B. Updates) zwischen Suche und Kacheln. Kann von außen genutzt werden. */
     private static final List<HubBanner> BANNERS = new ArrayList<>();
 
     /** Such-Index: Einstellungen je Funktion (wird beim ersten Suchen aufgebaut). */
@@ -51,12 +55,13 @@ public class HubScreen extends BlitziScreen {
     private final Map<String, Float> anim = new HashMap<>();
 
     private List<Entry> tiles = List.of();
-    /** Gefundene Einstellungen (Funktion + Name der Einstellung). */
     private final List<Result> results = new ArrayList<>();
     private String query = "";
     @Nullable private SearchField search;
 
-    private int columns, tileW, gridX, gridW, areaTop, areaBottom, resultsTop;
+    // Fenster und Raster
+    private int px, py, pw, ph;
+    private int cols, tileW, gridX, gridW, areaTop, areaBottom, resultsTop;
 
     private record Result(Entry entry, String setting) {}
 
@@ -64,12 +69,14 @@ public class HubScreen extends BlitziScreen {
         super(Component.translatable("blitziessentials.hub.title"), parent);
     }
 
+    // ===================== Banner-API (Update-Hinweis) =====================
+
     /** Ein Hinweis-Banner über den Kacheln (z. B. "Update verfügbar"). */
     public interface HubBanner {
         /** Höhe in Pixeln, 0 = nicht anzeigen. */
         int height();
 
-        /** Fügt Widgets hinzu und gibt nichts zurück; y = Oberkante des Banners. */
+        /** Fügt Widgets hinzu; y = Oberkante des Banners. */
         void init(HubScreen screen, int x, int y, int width);
 
         void render(GuiGraphics g, int x, int y, int width, float alpha);
@@ -98,21 +105,46 @@ public class HubScreen extends BlitziScreen {
         return h;
     }
 
+    // ===================== Aufbau =====================
+
+    @Override
+    protected boolean showFooter() {
+        return false; // eigene Leiste im Fenster
+    }
+
+    /** Alle Kacheln (Einstellungen und Begleiter haben eigene Buttons unten). */
+    private static List<Entry> allTiles() {
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : HubFeatures.all()) {
+            if (!e.id().equals("companions") && !e.id().equals("settings")) out.add(e);
+        }
+        return out;
+    }
+
     @Override
     protected void initContent() {
         HubFeatures.openFeature = null; // zurück im Hub: keine Funktion mehr "offen"
 
-        int usable = width - 40;
-        columns = Math.max(1, Math.min(3, (usable + GAP) / (TILE_MIN_W + GAP)));
-        tileW = Math.min(TILE_MAX_W, (usable - (columns - 1) * GAP) / columns);
-        gridW = columns * tileW + (columns - 1) * GAP;
-        gridX = (width - gridW) / 2;
+        pw = Math.min(width - 12, 420);
+        cols = pw >= 300 ? 4 : pw >= 220 ? 3 : 2;
+        tileW = (pw - 16 - (cols - 1) * GAP) / cols;
+        gridW = cols * tileW + (cols - 1) * GAP;
+        int rows = Math.max(1, (allTiles().size() + cols - 1) / cols);
+        int head = 53 + bannerHeight();
+        int foot = 42;
+        ph = Math.min(height - 8, head + rows * (TILE_H + GAP) - GAP + 6 + foot);
+        px = (width - pw) / 2;
+        py = (height - ph) / 2;
+        gridX = px + (pw - gridW) / 2;
 
-        // Suchfeld oben in der Mitte
-        int sw = Math.min(gridW, 220);
+        // X oben rechts
+        addRenderableWidget(new RoundedButton(px + pw - 22, py + 6, 16, 16, Component.literal("×"), b -> navigate(parent))
+                .tooltip(Component.translatable("blitziessentials.common.close")));
+
+        // Suchfeld über die ganze Breite
         String old = search != null ? search.getValue() : query;
         boolean focused = search != null && search.isFocused();
-        search = new SearchField(font, (width - sw) / 2, contentTop(), sw, 16, Component.translatable("blitziessentials.hub.search.hint"));
+        search = new SearchField(font, gridX, py + 33, gridW, 16, Component.translatable("blitziessentials.hub.search.hint"));
         search.setValue(old);
         search.setResponder(v -> {
             String q = v.trim();
@@ -125,8 +157,8 @@ public class HubScreen extends BlitziScreen {
         addRenderableWidget(search);
         if (focused) setFocused(search);
 
-        // Banner (z. B. Update-Hinweis) oberhalb der Kacheln
-        int y = contentTop() + 22;
+        // Banner (z. B. Update-Hinweis) zwischen Suche und Kacheln
+        int y = py + 53;
         for (HubBanner b : BANNERS) {
             int bh = b.height();
             if (bh > 0) {
@@ -134,22 +166,33 @@ public class HubScreen extends BlitziScreen {
                 y += bh + 4;
             }
         }
+        areaTop = py + head;
+        areaBottom = py + ph - foot;
 
-        areaTop = contentTop() + 22 + bannerHeight();
-        areaBottom = contentBottom();
+        // Leiste unten: Einstellungen | Design | Begleiter
+        int by = py + ph - 34;
+        int bw = (gridW - 2 * 6) / 3;
+        addRenderableWidget(new RoundedButton(gridX, by, bw, 18, Component.translatable("blitziessentials.tile.settings"),
+                b -> openFixed("settings", MenuRegistry.settingsFactory().apply(this))).accent(0xFF8B93B0));
+        addRenderableWidget(new RoundedButton(gridX + bw + 6, by, gridW - 2 * bw - 12, 18, Component.translatable("blitziessentials.hub.cat.design"),
+                b -> navigate(new ComingSoonScreen(this, Component.translatable("blitziessentials.hub.cat.design"), () -> new ItemStack(Items.BRUSH), null)))
+                .accent(Theme.ACCENT));
+        addRenderableWidget(new RoundedButton(gridX + gridW - bw, by, bw, 18, Component.translatable("blitziessentials.footer.companions"),
+                b -> openFixed("companions", MenuRegistry.companionsFactory().apply(this))).accent(Theme.BLUE));
+
         updateList();
+    }
+
+    private void openFixed(String id, Screen screen) {
+        HubFeatures.openFeature = id;
+        navigate(screen);
     }
 
     /** Kacheln (und bei einer Suche die gefundenen Einstellungen) neu bestimmen. */
     private void updateList() {
-        List<Entry> all = new ArrayList<>();
-        for (Entry e : HubFeatures.all()) {
-            // Begleiter und Cosmetics haben feste Buttons unten
-            if (!e.id().equals("companions") && !e.id().equals("cosmetics")) all.add(e);
-        }
         results.clear();
         if (query.isEmpty()) {
-            tiles = all;
+            tiles = allTiles();
         } else {
             String q = query.toLowerCase(Locale.ROOT);
             List<Entry> found = new ArrayList<>();
@@ -165,10 +208,10 @@ public class HubScreen extends BlitziScreen {
                 }
             }
         }
-        int rows = (tiles.size() + columns - 1) / columns;
-        int tilesH = rows * TILE_H + Math.max(0, rows - 1) * GAP + 6;
-        resultsTop = tiles.isEmpty() ? 0 : tilesH + 6;
-        int contentH = results.isEmpty() ? tilesH : resultsTop + 14 + results.size() * (RESULT_H + 3);
+        int rows = (tiles.size() + cols - 1) / cols;
+        int tilesH = rows * (TILE_H + GAP);
+        resultsTop = tilesH;
+        int contentH = results.isEmpty() ? tilesH : resultsTop + 13 + results.size() * (RESULT_H + 3);
         if (!query.isEmpty() && tiles.isEmpty() && results.isEmpty()) contentH = 20;
         scroll.setBounds(contentH, areaBottom - areaTop);
     }
@@ -197,42 +240,36 @@ public class HubScreen extends BlitziScreen {
     // ===================== Positionen =====================
 
     private int tileX(int i) {
-        return gridX + (i % columns) * (tileW + GAP);
+        return gridX + (i % cols) * (tileW + GAP);
     }
 
     private int tileY(int i) {
-        return areaTop + 3 + (i / columns) * (TILE_H + GAP) - scroll.offset();
+        return areaTop + (i / cols) * (TILE_H + GAP) - scroll.offset();
     }
 
     private int resultY(int i) {
-        return areaTop + resultsTop + 14 + i * (RESULT_H + 3) - scroll.offset();
+        return areaTop + resultsTop + 13 + i * (RESULT_H + 3) - scroll.offset();
     }
 
     private int hoveredTile(double mx, double my) {
-        if (my < areaTop || my > areaBottom) return -1;
+        if (my < areaTop || my >= areaBottom) return -1;
         for (int i = 0; i < tiles.size(); i++) {
-            int x = tileX(i), y = tileY(i);
-            if (mx >= x && mx < x + tileW && my >= y && my < y + TILE_H) return i;
+            if (in(mx, my, tileX(i), tileY(i), tileW, TILE_H)) return i;
         }
         return -1;
     }
 
     private int hoveredResult(double mx, double my) {
-        if (my < areaTop || my > areaBottom || mx < gridX || mx >= gridX + gridW) return -1;
+        if (my < areaTop || my >= areaBottom) return -1;
         for (int i = 0; i < results.size(); i++) {
-            int y = resultY(i);
-            if (my >= y && my < y + RESULT_H) return i;
+            if (in(mx, my, gridX, resultY(i), gridW, RESULT_H)) return i;
         }
         return -1;
     }
 
-    // Kleiner An/Aus-Schalter oben rechts auf der Kachel
-    private int switchX(int i) {
-        return tileX(i) + tileW - 30;
-    }
-
-    private int switchY(int i) {
-        return tileY(i) + 8;
+    /** Kleiner An/Aus-Punkt oben rechts auf der Kachel. */
+    private boolean onDot(int i, double mx, double my) {
+        return tiles.get(i).hasToggle() && in(mx, my, tileX(i) + tileW - 13, tileY(i), 13, 12);
     }
 
     private static boolean in(double mx, double my, int x, int y, int w, int h) {
@@ -247,25 +284,9 @@ public class HubScreen extends BlitziScreen {
 
     // ===================== Zeichnen =====================
 
-    /** Titel mit farbigem Verlauf-Strich darunter. */
     @Override
     protected void renderTitle(GuiGraphics g) {
-        float a = alpha();
-        float scale = 1.5f;
-        RenderUtil.drawScaledCentered(g, font, title, width / 2f, 9, scale, col(Theme.TEXT), true);
-        int lineW = (int) (font.width(title) * scale * 0.7f);
-        int x0 = width / 2 - lineW / 2;
-        // Verlauf über die Farben der Funktionen
-        int[] cols = {Theme.ACCENT, Theme.ORANGE, Theme.PINK, Theme.PURPLE, Theme.BLUE, Theme.GREEN};
-        int steps = Math.max(1, lineW / 2);
-        long t = Anim.now();
-        for (int i = 0; i < steps; i++) {
-            float p = (i / (float) steps + t / 4000f) % 1f;
-            float f = p * cols.length;
-            int c0 = cols[(int) f % cols.length], c1 = cols[((int) f + 1) % cols.length];
-            int c = Anim.lerpColor(c0, c1, f - (int) f);
-            g.fill(x0 + i * lineW / steps, 26, x0 + (i + 1) * lineW / steps, 28, RenderUtil.withAlpha(c, a));
-        }
+        // Titel wird im Fenster gezeichnet (renderContent)
     }
 
     @Override
@@ -274,8 +295,21 @@ public class HubScreen extends BlitziScreen {
         float dt = clock.tick();
         scroll.update();
 
-        // Banner zeichnen
-        int by = contentTop() + 22;
+        renderWindow(g, a);
+
+        // Titel: "Blitzi" in Akzentfarbe, "Essentials" weiß
+        Component t1 = Component.literal("Blitzi ");
+        Component t2 = Component.literal("Essentials");
+        float scale = 1.5f;
+        float tw = (font.width(t1) + font.width(t2)) * scale;
+        float tx = px + (pw - tw) / 2f;
+        RenderUtil.drawScaledLeft(g, font, t1, tx, py + 7, scale, col(Theme.ACCENT));
+        RenderUtil.drawScaledLeft(g, font, t2, tx + font.width(t1) * scale, py + 7, scale, col(Theme.TEXT));
+        Component sub = Component.translatable("blitziessentials.hub.version", UpdateChecker.currentVersion());
+        g.drawCenteredString(font, sub, px + pw / 2, py + 22, col(Theme.TEXT_DIM));
+
+        // Banner
+        int by = py + 53;
         for (HubBanner b : BANNERS) {
             int bh = b.height();
             if (bh > 0) {
@@ -287,99 +321,122 @@ public class HubScreen extends BlitziScreen {
         boolean overlayOpen = overlay() != null;
         int mx = overlayOpen ? -1 : mouseX, my = overlayOpen ? -1 : mouseY;
         int hovered = hoveredTile(mx, my);
-        g.enableScissor(0, areaTop, width, areaBottom);
+        g.enableScissor(px, areaTop - 2, px + pw, areaBottom);
         for (int i = 0; i < tiles.size(); i++) {
+            int y = tileY(i);
+            if (y + TILE_H < areaTop || y > areaBottom) continue;
             float h = anim("tile_" + tiles.get(i).id(), i == hovered, 14f, dt);
-            renderTile(g, tiles.get(i), i, tileX(i), tileY(i), h, mx, my, dt, a);
+            renderTile(g, tiles.get(i), tileX(i), y, h, i == hovered && onDot(i, mx, my), dt, a);
         }
         if (!results.isEmpty()) {
             int hy = areaTop + resultsTop - scroll.offset();
             Component head = Component.translatable("blitziessentials.hub.search.settings");
-            g.drawString(font, head, gridX, hy + 2, col(Theme.ACCENT), false);
-            g.fill(gridX + font.width(head) + 6, hy + 6, gridX + gridW, hy + 7, col(Theme.PANEL_BORDER));
+            g.drawString(font, head, gridX, hy + 1, col(Theme.ACCENT), false);
+            g.fill(gridX + font.width(head) + 6, hy + 5, gridX + gridW, hy + 6, col(Theme.PANEL_BORDER));
             int hr = hoveredResult(mx, my);
             for (int i = 0; i < results.size(); i++) {
                 renderResult(g, results.get(i), gridX, resultY(i), gridW, anim("res_" + i, i == hr, 14f, dt), a);
             }
         }
         if (!query.isEmpty() && tiles.isEmpty() && results.isEmpty()) {
-            g.drawCenteredString(font, Component.translatable("blitziessentials.hub.search.none", query), width / 2, areaTop + 8, col(Theme.TEXT_DIM));
+            g.drawCenteredString(font, Component.translatable("blitziessentials.hub.search.none", query), px + pw / 2, areaTop + 6, col(Theme.TEXT_DIM));
         }
         g.disableScissor();
+        if (scroll.maxScroll() > 0) scroll.renderBar(g, px + pw - 5, areaTop, a);
 
-        scroll.renderBar(g, gridX + gridW + 6, areaTop, a);
+        // Lizenz-Status ganz unten
+        Component lic = LicenseManager.state() == LicenseManager.State.VALID
+                ? Component.translatable("blitziessentials.hub.license.active", LicenseManager.ign())
+                : Component.translatable("blitziessentials.hub.license.free");
+        int lc = LicenseManager.state() == LicenseManager.State.VALID ? Theme.GREEN : Theme.TEXT_DIM;
+        g.drawCenteredString(font, lic, px + pw / 2, py + ph - 12, col(lc));
     }
 
-    private void renderTile(GuiGraphics g, Entry tile, int index, int x, int y, float h, int mx, int my, float dt, float a) {
-        int accent = tile.accent();
-        int lift = Math.round(h * 2);
-        y -= lift;
+    /** Fenster mit leichtem Farbverlauf, Akzent-Rahmen und fliegenden Blitz-Funken. */
+    private void renderWindow(GuiGraphics g, float a) {
+        // Schatten
+        for (int i = 1; i <= 4; i++) {
+            RenderUtil.roundedRect(g, px - i, py - i + 2, pw + 2 * i, ph + 2 * i, 10 + i, RenderUtil.withAlpha(0x22000000, a));
+        }
+        RenderUtil.roundedBox(g, px, py, pw, ph, 10, col(0xF0161821), col(Anim.lerpColor(Theme.PANEL_BORDER, Theme.ACCENT, 0.35f)));
+        // Verlauf von oben (Akzentfarbe) nach unten
+        int top = Anim.lerpColor(0xFF161821, Theme.ACCENT, 0.12f);
+        g.fillGradient(px + 2, py + 2, px + pw - 2, py + ph / 2, col(top), col(0xFF161821));
+        // Akzent-Linie oben
+        RenderUtil.roundedRect(g, px + 20, py, pw - 40, 2, 1, col(Theme.ACCENT));
 
-        // Leuchten in der Kachelfarbe beim Hover
-        if (h > 0.01f) {
-            for (int i = 1; i <= 3; i++) {
-                RenderUtil.roundedRect(g, x - i, y - i, tileW + i * 2, TILE_H + i * 2, 8 + i,
-                        RenderUtil.withAlpha((accent & 0xFFFFFF) | 0x18000000, a * h));
+        // Blitz-Funken: fallen langsam durch das Fenster (rein aus der Zeit berechnet, kein Zustand)
+        if (Anim.enabled()) {
+            long t = Anim.now();
+            int[] colors = {Theme.ACCENT, 0xFFFFFFFF, Theme.ACCENT, Theme.ORANGE};
+            for (int i = 0; i < 18; i++) {
+                float seed = (i * 0.6180339f) % 1f;
+                float speed = 0.010f + ((i * 37) % 11) / 1100f;
+                float fy = ((t * speed / 10f) + seed * ph) % ph;
+                float sway = (float) Math.sin(t / 900.0 + i) * 6f;
+                int sx = px + 6 + (int) (((i * 0.3819660f) % 1f) * (pw - 12) + sway);
+                int sy = py + (int) fy;
+                float fade = Math.min(1f, Math.min(fy / 20f, (ph - fy) / 20f));
+                int c = RenderUtil.withAlpha(colors[i % colors.length], a * 0.35f * fade);
+                if (i % 3 == 0) { // kleiner Zickzack-Blitz
+                    g.fill(sx, sy, sx + 1, sy + 2, c);
+                    g.fill(sx - 1, sy + 2, sx, sy + 3, c);
+                    g.fill(sx, sy + 3, sx + 1, sy + 5, c);
+                } else {
+                    g.fill(sx, sy, sx + 1, sy + 1, c);
+                }
             }
         }
-        // Schatten
-        RenderUtil.roundedRect(g, x + 1, y + 3 + lift, tileW, TILE_H, 8, RenderUtil.withAlpha(0x60000000, a));
+    }
 
-        // Grundfläche + farbiger Verlauf von oben (Kachelfarbe) nach unten (dunkel)
-        int base = Anim.lerpColor(Theme.TILE, Theme.TILE_HOVER, h);
-        int top = Anim.lerpColor(base, accent, 0.22f + 0.12f * h);
-        RenderUtil.roundedBox(g, x, y, tileW, TILE_H, 8, RenderUtil.withAlpha(base, a),
-                RenderUtil.withAlpha(Anim.lerpColor(Anim.lerpColor(Theme.PANEL_BORDER, accent, 0.45f), accent, h), a));
-        g.fillGradient(x + 2, y + 2, x + tileW - 2, y + TILE_H - 2,
-                RenderUtil.withAlpha(top, a), RenderUtil.withAlpha(base, a));
-        // farbige Linie oben
-        RenderUtil.roundedRect(g, x + 8, y + 1, tileW - 16, 2, 1, RenderUtil.withAlpha(accent, a * (0.6f + 0.4f * h)));
+    private void renderTile(GuiGraphics g, Entry tile, int x, int y, float h, boolean dotHover, float dt, float a) {
+        int accent = tile.accent();
+        int base = Anim.lerpColor(0xFF1E2130, 0xFF282C3E, h);
+        // Leuchten beim Hover
+        if (h > 0.01f) {
+            RenderUtil.roundedRect(g, x - 1, y - 1, tileW + 2, TILE_H + 2, 7, RenderUtil.withAlpha((accent & 0xFFFFFF) | 0x40000000, a * h));
+        }
+        RenderUtil.roundedBox(g, x, y, tileW, TILE_H, 6, col(base), col(Anim.lerpColor(Anim.lerpColor(0xFF2C3042, accent, 0.25f), accent, h)));
+        // Farbiger Verlauf von unten (Kachelfarbe) nach oben
+        g.fillGradient(x + 1, y + TILE_H / 2, x + tileW - 1, y + TILE_H - 1,
+                RenderUtil.withAlpha(base, a), RenderUtil.withAlpha(Anim.lerpColor(base, accent, 0.18f + 0.17f * h), a));
+        RenderUtil.roundedRect(g, x + 6, y + TILE_H - 2, tileW - 12, 1, 0, RenderUtil.withAlpha(accent, a * (0.5f + 0.5f * h)));
 
-        // Symbol in einem farbigen Kreis (wird beim Hover etwas größer)
-        int cx = x + 8, cy = y + (TILE_H - 38) / 2;
-        RenderUtil.roundedRect(g, cx, cy, 38, 38, 19, RenderUtil.withAlpha((accent & 0xFFFFFF) | 0x40000000, a));
-        RenderUtil.roundedRect(g, cx + 3, cy + 3, 32, 32, 16, RenderUtil.withAlpha((accent & 0xFFFFFF) | 0x30000000, a * (0.5f + 0.5f * h)));
-        float iconScale = 1.75f + 0.25f * h;
-        if (a > 0.5f) {
-            float size = 16 * iconScale;
-            RenderUtil.renderItemScaled(g, tile.icon().get(), cx + (38 - size) / 2, cy + (38 - size) / 2, iconScale);
+        // Name (max. 2 Zeilen), Symbol darüber
+        List<FormattedCharSequence> lines = font.split(tile.title(), tileW - 6);
+        boolean two = lines.size() > 1;
+        float iconScale = (two ? 1f : 1.25f) + 0.1f * h;
+        float size = 16 * iconScale;
+        float iy = y + (two ? 3 : 4);
+        if (a > 0.5f) RenderUtil.renderItemScaled(g, tile.icon().get(), x + (tileW - size) / 2f, iy, iconScale);
+        int ty = two ? y + 21 : y + 27;
+        for (int l = 0; l < Math.min(2, lines.size()); l++) {
+            FormattedCharSequence line = lines.get(l);
+            g.drawString(font, line, x + (tileW - font.width(line)) / 2, ty + l * 9, col(Theme.TEXT), true);
         }
 
-        int textX = x + 52;
-        int textW = tileW - 56;
-        int titleW = tile.hasToggle() ? textW - 30 : textW;
-        g.drawString(font, RenderUtil.ellipsize(font, tile.title(), titleW), textX, y + 12, col(Theme.TEXT), true);
-        // kleiner farbiger Strich unter dem Namen
-        int underline = Math.min(titleW, font.width(tile.title()));
-        RenderUtil.roundedRect(g, textX, y + 22, Math.max(8, Math.round(underline * (0.35f + 0.65f * h))), 1, 0, RenderUtil.withAlpha(accent, a));
-        List<FormattedCharSequence> lines = font.split(tile.description(), textW);
-        for (int l = 0; l < Math.min(3, lines.size()); l++) {
-            g.drawString(font, lines.get(l), textX, y + 28 + l * 10, col(Theme.TEXT_DIM), false);
-        }
-
-        // An/Aus-Schalter (animiert, grün = an)
+        // Statuspunkt oben rechts (grün = an), anklickbar
         if (tile.hasToggle()) {
             boolean on = tile.on().getAsBoolean();
-            float t = anim("tgl_" + tile.id(), on, 12f, dt);
-            int sx = x + tileW - 30, sy = y + 8;
-            RenderUtil.roundedRect(g, sx, sy, 22, 12, 6, col(Anim.lerpColor(Theme.BUTTON_BORDER, Theme.ON, t)));
-            RenderUtil.roundedRect(g, sx + 1 + Math.round(t * 10), sy + 1, 10, 10, 5, col(0xFFFFFFFF));
-            if (in(mx, my, sx - 2, sy - 2 + lift, 26, 16)) {
-                Tooltips.set(Component.translatable(on ? "blitziessentials.hub.tip.turn_off" : "blitziessentials.hub.tip.turn_on"));
-            }
+            float t = anim("dot_" + tile.id(), on, 12f, dt);
+            int dc = Anim.lerpColor(0xFF5E6273, Theme.ON, t);
+            int dx = x + tileW - 9, dy = y + 4;
+            if (dotHover) RenderUtil.roundedRect(g, dx - 2, dy - 2, 9, 9, 4, col((dc & 0xFFFFFF) | 0x50000000));
+            RenderUtil.roundedRect(g, dx, dy, 5, 5, 2, col(dc));
+            if (dotHover) Tooltips.set(Component.translatable(on ? "blitziessentials.hub.tip.turn_off" : "blitziessentials.hub.tip.turn_on"));
         }
+        if (h > 0.5f && !dotHover) Tooltips.set(tile.description());
     }
 
     private void renderResult(GuiGraphics g, Result r, int x, int y, int w, float h, float a) {
         Entry e = r.entry();
-        RenderUtil.roundedBox(g, x, y, w, RESULT_H, 6,
-                col(Anim.lerpColor(Theme.TILE, Theme.TILE_HOVER, h)), col(Anim.lerpColor(Theme.PANEL_BORDER, e.accent(), 0.4f + 0.6f * h)));
-        RenderUtil.roundedRect(g, x + 3, y + 5, 2, RESULT_H - 10, 1, col(e.accent()));
-        if (a > 0.5f) RenderUtil.renderItemScaled(g, e.icon().get(), x + 8, y + 2, 1f);
+        RenderUtil.roundedBox(g, x, y, w, RESULT_H, 5,
+                col(Anim.lerpColor(0xFF1E2130, 0xFF282C3E, h)), col(Anim.lerpColor(0xFF2C3042, e.accent(), 0.4f + 0.6f * h)));
+        if (a > 0.5f) RenderUtil.renderItemScaled(g, e.icon().get(), x + 4, y + 1, 1f);
         Component in = Component.translatable("blitziessentials.hub.search.in", e.title());
         int inW = Math.min(font.width(in), w / 2);
-        g.drawString(font, RenderUtil.ellipsize(font, Component.literal(r.setting()), w - 40 - inW), x + 28, y + 6, col(Theme.TEXT), false);
-        g.drawString(font, RenderUtil.ellipsize(font, in, inW), x + w - inW - 8, y + 6, col(e.accent()), false);
+        g.drawString(font, RenderUtil.ellipsize(font, Component.literal(r.setting()), w - 34 - inW), x + 24, y + 5, col(Theme.TEXT), false);
+        g.drawString(font, RenderUtil.ellipsize(font, in, inW), x + w - inW - 6, y + 5, col(e.accent()), false);
     }
 
     // ===================== Eingaben =====================
@@ -399,11 +456,11 @@ public class HubScreen extends BlitziScreen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (overlay() != null) return super.mouseClicked(event, doubleClick);
-        if (event.button() == 0 && scroll.startDrag(event.x(), event.y(), gridX + gridW + 6, areaTop)) return true;
+        if (event.button() == 0 && scroll.maxScroll() > 0 && scroll.startDrag(event.x(), event.y(), px + pw - 5, areaTop)) return true;
         int i = hoveredTile(event.x(), event.y());
         if (i >= 0 && event.button() == 0) {
             Entry e = tiles.get(i);
-            if (e.hasToggle() && in(event.x(), event.y(), switchX(i) - 3, switchY(i) - 3, 28, 18)) {
+            if (onDot(i, event.x(), event.y())) {
                 click();
                 HubFeatures.toggle(e);
             } else {
@@ -438,7 +495,7 @@ public class HubScreen extends BlitziScreen {
         return true;
     }
 
-    /** Escape / Schließen: erst die Suche leeren, dann schließen. */
+    /** Escape: erst die Suche leeren, dann schließen. */
     @Override
     public void onClose() {
         if (search != null && !search.getValue().isEmpty()) {

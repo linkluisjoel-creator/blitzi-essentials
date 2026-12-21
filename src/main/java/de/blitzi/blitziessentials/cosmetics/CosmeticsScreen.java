@@ -36,11 +36,6 @@ public class CosmeticsScreen extends BlitziScreen {
     }
 
     @Override
-    protected String footerId() {
-        return "cosmetics";
-    }
-
-    @Override
     protected void initContent() {
         int top = contentTop();
         previewW = Math.max(110, Math.min(170, width * 2 / 5));

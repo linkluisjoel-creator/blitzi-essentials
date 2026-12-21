@@ -20,9 +20,12 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 
 ### Hauptmenü (Taste M)
 - Taste **M** öffnet das Hauptmenü (änderbar unter *Optionen → Steuerung → Tastenbelegung → Blitzi Essentials*).
-- Dunkler, halbdurchsichtiger Hintergrund, abgerundete Kacheln mit Hover-Animation, sanftes Ein- und Ausblenden.
-- Große Kacheln in der Mitte. Mit dem **Mausrad** scrollst du weich nach unten (rechts ist ein Scrollbalken, den man auch ziehen kann).
-- Fest unten links **Cosmetics**, unten rechts **Begleiter**, in der Mitte **Zurück/Schließen**. Diese Leiste ist in jedem Untermenü sichtbar.
+- Ein Fenster in der Bildschirmmitte: oben **Blitzi Essentials** mit Version, darunter ein **Suchfeld** über die ganze Breite.
+- Darunter ein Raster aus farbigen Kacheln (Symbol oben, Name darunter). Jede Kachel hat ihre eigene Farbe und leuchtet beim Draufzeigen; die Beschreibung erscheint als Tooltip.
+- Der kleine **Punkt oben rechts** auf einer Kachel zeigt An (grün) / Aus (grau) – antippen schaltet die Funktion direkt um.
+- Die **Suche** findet Funktionen und einzelne Einstellungen; ein Klick springt hin und lässt die Einstellung kurz aufleuchten.
+- Unten im Fenster: **Einstellungen**, **Design** und **Begleiter**, darunter der Lizenz-Status. Oben rechts ein **X** zum Schließen. Escape leert zuerst die Suche, dann schließt es.
+- In allen Untermenüs ist unten fest **Einstellungen** (links), **Zurück/Schließen** (Mitte) und **Begleiter** (rechts). **Cosmetics** ist jetzt eine eigene Kachel im Hauptmenü.
 - Kacheln: **Slot Lock**, **Item Glow**, **Item-Größe**, **Zoom**, **Hit Color**, **Treffer-Sounds**, **HUD-Editor**,
   **Custom Sky**, **Fullbright**, **Inventar-Kits**, **Effekte**, **Einstellungen**.
 
@@ -97,7 +100,7 @@ Rechts kannst du jeden Bestandteil einzeln an- und ausschalten. Alles sind nur P
 - Einstellungen: eigener Name (wird **nur im Menü** angezeigt, nicht in der Welt), Rüstungsfarbe, Größe, Position (links/rechts/hinter dir), Partikelspur.
 - Der Begleiter ist kein echtes Wesen. Er wird nur bei dir gezeichnet, andere Spieler sehen ihn nicht.
 
-### Cosmetics (Button unten links)
+### Cosmetics (Kachel im Hauptmenü)
 - Nur **Rücken-Items**: Katana, Rucksack, gekreuzte Schwerter, Bogen, Köcher, Dreizack, Streitaxt, Schild,
   Umhang (mit Physik), Gitarre und Jetpack (mit Flammen).
 - Links eine große, drehbare 3D-Vorschau deines Skins, die sich sofort aktualisiert. Rechts die Items als Karten und eine Farbauswahl.

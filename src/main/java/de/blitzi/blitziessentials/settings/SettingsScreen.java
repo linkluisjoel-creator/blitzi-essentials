@@ -36,6 +36,11 @@ public class SettingsScreen extends BlitziScreen {
     }
 
     @Override
+    protected @Nullable String footerId() {
+        return "settings";
+    }
+
+    @Override
     protected void initContent() {
         BlitziConfig cfg = BlitziConfig.get();
         int colW = Math.min(180, (width - 50) / 2);
