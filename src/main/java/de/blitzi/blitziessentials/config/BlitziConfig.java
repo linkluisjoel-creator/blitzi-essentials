@@ -193,7 +193,15 @@ public class BlitziConfig {
 
         public static final Map<String, Boolean> MACE_PARTS = ordered("shockwave", "crack", "lightning", "flash");
         public static final Map<String, Boolean> TOTEM_PARTS = ordered("vanilla", "sparks", "spiral", "shockwave", "hearts", "counter");
-        public static final Map<String, Boolean> KILL_PARTS = ordered("shockwave", "text67", "lightning", "firework", "souls", "decay", "head");
+        /** Kill-Effekte: die ersten sind an, die neueren zum Ausprobieren erst aus. */
+        public static final Map<String, Boolean> KILL_PARTS = withOff(ordered("shockwave", "text67", "lightning", "firework", "souls", "decay", "head"),
+                "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko");
+
+        private static Map<String, Boolean> withOff(Map<String, Boolean> base, String... ids) {
+            LinkedHashMap<String, Boolean> m = new LinkedHashMap<>(base);
+            for (String id : ids) m.put(id, Boolean.FALSE);
+            return m;
+        }
 
         private static Map<String, Boolean> ordered(String... ids) {
             LinkedHashMap<String, Boolean> m = new LinkedHashMap<>();
@@ -223,6 +231,15 @@ public class BlitziConfig {
         public int backColor = 0xC0392B;
         /** Zuletzt gewähltes Rücken-Item (für den An/Aus-Schalter im Hauptmenü). */
         public String lastBack = "";
+        /** Flügel (leer = keine) und ihre Farbe. */
+        public String wings = "";
+        public int wingsColor = 0xF4F1FF;
+        /** Fuß-Spur (leer = keine) und ihre Farbe (nur für "color"). */
+        public String trail = "";
+        public int trailColor = 0xFF6FB5;
+        /** Zuletzt gewählt (für den An/Aus-Schalter im Hauptmenü). */
+        public String lastWings = "";
+        public String lastTrail = "";
     }
 
     /** Zoom (Taste C). */

@@ -136,7 +136,7 @@ public final class HubFeatures {
             case "kits" -> () -> cfg().kits.ghostItems || cfg().kits.header || cfg().kits.tooltips;
             case "effects" -> () -> cfg().effects.mace.enabled || cfg().effects.totem.enabled || cfg().effects.kill.enabled;
             case "companions" -> () -> cfg().companions.enabled;
-            case "cosmetics" -> () -> !cfg().cosmetics.back.isEmpty();
+            case "cosmetics" -> de.blitzi.blitziessentials.cosmetics.CosmeticSelection::any;
             default -> null;
         };
     }
@@ -176,11 +176,16 @@ public final class HubFeatures {
             case "cosmetics" -> v -> {
                 var c = cfg().cosmetics;
                 if (!v) {
+                    // alles ablegen, aber merken
                     if (!c.back.isEmpty()) c.lastBack = c.back;
-                    c.back = "";
+                    if (!c.wings.isEmpty()) c.lastWings = c.wings;
+                    if (!c.trail.isEmpty()) c.lastTrail = c.trail;
+                    c.back = c.wings = c.trail = "";
                 } else {
-                    String id2 = c.lastBack == null || c.lastBack.isEmpty() ? CosmeticItem.ALL.get(0).id() : c.lastBack;
-                    c.back = id2;
+                    c.back = c.lastBack == null ? "" : c.lastBack;
+                    c.wings = c.lastWings == null ? "" : c.lastWings;
+                    c.trail = c.lastTrail == null ? "" : c.lastTrail;
+                    if (c.back.isEmpty() && c.wings.isEmpty() && c.trail.isEmpty()) c.back = CosmeticItem.ALL.get(0).id();
                 }
             };
             default -> null;

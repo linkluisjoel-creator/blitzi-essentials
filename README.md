@@ -98,7 +98,8 @@ Rechts kannst du jeden Bestandteil einzeln an- und ausschalten. Alles sind nur P
   Seelen-Wirbel, farbige Schockwelle, Herz-Burst und ein **Pop-Zähler** über dem Kopf („Pop #3“). Der Zähler wird beim Tod zurückgesetzt.
 - **Kill** (wenn ein Spieler stirbt, den du in den letzten 10 Sekunden zuletzt getroffen hast): Schockwelle, große **3D-„67“**
   (steigt auf, dreht sich, verblasst), optischer Blitz, Feuerwerk in deiner Farbe, aufsteigende Seelen, Pixel-Zerfall in kleine
-  Würfel, schwebender drehender Kopf des Spielers. Mit **Zufallsmodus** wird jedes Mal nur ein zufälliger Bestandteil gezeigt.
+  Würfel, schwebender drehender Kopf des Spielers. Neu (zum Einschalten): **Kirschblüten-Explosion, Schwarzes Loch, Wirbelsturm,
+  Lichtsäule, Schwerthieb (X), Eis-Explosion, Konfetti, 3D-„K.O.“**. Mit **Zufallsmodus** wird jedes Mal nur ein zufälliger Bestandteil gezeigt.
 
 ### Begleiter (Button unten rechts)
 - Raster aller Begleiter mit **drehender 3D-Vorschau** und **Seltenheits-Rahmen** (Gewöhnlich grau, Selten blau, Episch lila, Legendär gold).
@@ -113,11 +114,13 @@ Rechts kannst du jeden Bestandteil einzeln an- und ausschalten. Alles sind nur P
 - Der Begleiter ist kein echtes Wesen. Er wird nur bei dir gezeichnet, andere Spieler sehen ihn nicht.
 
 ### Cosmetics (Kachel im Hauptmenü)
-- Nur **Rücken-Items**: Katana, Rucksack, gekreuzte Schwerter, Bogen, Köcher, Dreizack, Streitaxt, Schild,
-  Umhang (mit Physik), Gitarre und Jetpack (mit Flammen).
-- Links eine große, drehbare 3D-Vorschau deines Skins, die sich sofort aktualisiert. Rechts die Items als Karten und eine Farbauswahl.
-- Ein Klick auf das aktive Item legt es wieder ab.
-- Nur du siehst dein Cosmetic (es wird als Ebene auf dein eigenes Spielermodell gezeichnet).
+- Große, drehbare 3D-Vorschau deines Skins; rechts drei Reiter, jeweils mit Farbauswahl:
+  - **Rücken:** Katana, Rucksack, gekreuzte Schwerter, Bogen, Köcher, Dreizack, Streitaxt, Schild, Umhang, Gitarre, Jetpack.
+  - **Flügel:** Engel, Dämon, Schmetterling, Kristall, Sakura – als saubere Pixel-Art. Im Stand bewegen sie sich ruhig,
+    beim Laufen etwas mehr, beim Fliegen/Gleiten schlagen sie kräftig, beim Schleichen werden sie angelegt.
+    Sakura-Flügel verlieren ab und zu ein Blütenblatt.
+  - **Fuß-Spuren:** Kirschblüten, Flammen, Seelenfeuer, Funken, Lichtpunkte, Noten, Regenbogen, Schnee, Verzauberung, eigene Farbe – nur beim Laufen.
+- Nur du siehst deine Cosmetics (rein clientseitig).
 
 ### Zoom (Taste C)
 - **C** gedrückt halten (oder umschalten, einstellbar) zoomt weich hinein. Stärke 2× bis 50×.

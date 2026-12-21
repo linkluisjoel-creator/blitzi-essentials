@@ -3,13 +3,14 @@ package de.blitzi.blitziessentials.cosmetics;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
-/** Partikel der Cosmetics (Jetpack-Flammen). */
+/** Partikel der Cosmetics (Jetpack-Flammen, Fuß-Spuren, Sakura-Blütenblätter). */
 public final class CosmeticsController {
     private CosmeticsController() {}
 
@@ -30,6 +31,9 @@ public final class CosmeticsController {
         Vec3 back = p.position().add(forward.scale(-0.3)).add(0, p.isCrouching() ? 1.0 : 1.25, 0);
         boolean moving = p.getDeltaMovement().horizontalDistanceSqr() > 0.002 || p.getAbilities().flying || p.isFallFlying();
 
+        trail(mc, p, forward);
+        wingPetals(mc, p, forward, right);
+
         CosmeticItem backItem = CosmeticSelection.selected();
         if (backItem != null && backItem.id().equals("jetpack") && moving) {
             for (int side = -1; side <= 1; side += 2) {
@@ -38,6 +42,52 @@ public final class CosmeticsController {
                 if (time % 3 == 0) spawn(mc, ParticleTypes.SMOKE, at.add(0, -0.15, 0), new Vec3(0, -0.03, 0));
             }
         }
+    }
+
+    /** Fuß-Spur: nur beim Laufen am Boden, ruhig und dezent hinter den Füßen. */
+    private static void trail(Minecraft mc, LocalPlayer p, Vec3 forward) {
+        CosmeticTrail tr = CosmeticSelection.trail();
+        if (tr == null) return;
+        double speed = p.getDeltaMovement().horizontalDistance();
+        boolean walking = speed > 0.03 && (p.onGround() || p.isInWater());
+        boolean airborne = p.isFallFlying() || (p.getAbilities().flying && !p.onGround());
+        if (!walking && !airborne) return;
+        // Schneller laufen = mehr Partikel (Sprinten ~2 pro Tick, Gehen ~1 jeden 2. Tick)
+        int count = speed > 0.2 ? 2 : (time % 2 == 0 ? 1 : 0);
+        for (int i = 0; i < count; i++) {
+            Vec3 at = p.position().add(forward.scale(-0.25))
+                    .add((RANDOM.nextDouble() - 0.5) * 0.35, airborne ? 0.4 : 0.06 + RANDOM.nextDouble() * 0.08, (RANDOM.nextDouble() - 0.5) * 0.35);
+            Vec3 up = new Vec3(0, 0.01 + RANDOM.nextDouble() * 0.02, 0);
+            switch (tr.id()) {
+                case "sakura" -> spawn(mc, ParticleTypes.CHERRY_LEAVES, at.add(0, 0.25, 0), Vec3.ZERO);
+                case "flame" -> spawn(mc, ParticleTypes.SMALL_FLAME, at, up);
+                case "soul" -> spawn(mc, ParticleTypes.SOUL_FIRE_FLAME, at, up.scale(0.6));
+                case "spark" -> spawn(mc, ParticleTypes.ELECTRIC_SPARK, at, up.scale(2));
+                case "end_rod" -> spawn(mc, ParticleTypes.END_ROD, at, up.scale(0.8));
+                case "notes" -> {
+                    // Noten-Partikel: x-Geschwindigkeit = Farbe (0 … 1)
+                    if (time % 3 == 0) mc.level.addParticle(ParticleTypes.NOTE, at.x, at.y + 0.2, at.z, (time % 24) / 24.0, 0, 0);
+                }
+                case "rainbow" -> {
+                    float hue = (time * 0.02f + i * 0.1f) % 1f;
+                    int rgb = java.awt.Color.HSBtoRGB(hue, 0.75f, 1f) & 0xFFFFFF;
+                    spawn(mc, new DustParticleOptions(rgb, 0.9f), at, up);
+                }
+                case "snow" -> spawn(mc, ParticleTypes.SNOWFLAKE, at, up);
+                case "enchant" -> spawn(mc, ParticleTypes.ENCHANT, at.add(0, 0.4, 0), new Vec3(0, -0.3, 0));
+                default -> spawn(mc, new DustParticleOptions(CosmeticSelection.trailColor() & 0xFFFFFF, 1f), at, up);
+            }
+        }
+    }
+
+    /** Sakura-Flügel: ab und zu fällt ein Blütenblatt herunter. */
+    private static void wingPetals(Minecraft mc, LocalPlayer p, Vec3 forward, Vec3 right) {
+        CosmeticWings w = CosmeticSelection.wings();
+        if (w == null || !w.id().equals("sakura") || time % 9 != 0) return;
+        double side = RANDOM.nextBoolean() ? 1 : -1;
+        Vec3 at = p.position().add(forward.scale(-0.45)).add(right.scale(side * (0.4 + RANDOM.nextDouble() * 0.5)))
+                .add(0, 1.2 + RANDOM.nextDouble() * 0.6, 0);
+        spawn(mc, ParticleTypes.CHERRY_LEAVES, at, Vec3.ZERO);
     }
 
     private static void spawn(Minecraft mc, ParticleOptions type, Vec3 at, Vec3 vel) {

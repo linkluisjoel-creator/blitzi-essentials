@@ -33,6 +33,15 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         PlayerModel model = getParentModel();
         float t = state.ageInTicks;
 
+        // ---- Flügel ----
+        CosmeticWings wings = CosmeticSelection.wings();
+        if (wings != null) {
+            pose.pushPose();
+            model.body.translateAndRotate(pose);
+            renderWings(pose, collector, light, wings, state, t);
+            pose.popPose();
+        }
+
         // ---- Rücken ----
         CosmeticItem back = CosmeticSelection.selected();
         if (back != null) {
@@ -49,6 +58,36 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         boolean flying = state.isFallFlying || (mc.player != null && mc.player.getAbilities().flying && !mc.player.onGround());
         if (flying) return 2f;
         return Math.min(1f, state.walkAnimationSpeed * 1.5f);
+    }
+
+    /**
+     * Flügel-Animation:
+     *  - Stehen: ruhiges "Atmen" (leicht auf und zu)
+     *  - Laufen: etwas weiter offen, schneller
+     *  - Fliegen/Gleiten: kräftiges Schlagen
+     *  - Schleichen: eng angelegt
+     */
+    private static void renderWings(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticWings w, AvatarRenderState state, float t) {
+        VoxelModel m = w.model();
+        m.reset();
+        float act = activity(state);
+        float open, flap, speed;
+        if (state.isCrouching) {
+            open = 62f; flap = 2f; speed = 0.05f;
+        } else if (act >= 2f) {
+            open = 8f; flap = 32f; speed = 0.55f;
+        } else {
+            open = 24f - act * 6f; flap = 5f + act * 5f; speed = 0.07f + act * 0.12f;
+        }
+        float a = open + flap * (0.5f + 0.5f * Mth.sin(t * speed));
+        float lift = act >= 2f ? 6f * Mth.sin(t * speed + 0.6f) : 0f;
+        VoxelModel.Group l = m.group("wl"), r = m.group("wr");
+        l.yRot = VoxelModel.rad(-a);
+        r.yRot = VoxelModel.rad(a);
+        l.zRot = VoxelModel.rad(-lift);
+        r.zRot = VoxelModel.rad(lift);
+        if (state.isCrouching) pose.translate(0, 1.5f / 16f, 0.6f / 16f);
+        m.render(pose, collector, light, VoxelModel.Colors.of(CosmeticSelection.wingsColor()), 1f);
     }
 
     private static void renderBack(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticItem item, AvatarRenderState state, float t) {

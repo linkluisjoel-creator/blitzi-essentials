@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * Cosmetics-Menü: links eine große, drehbare 3D-Vorschau meines Skins (aktualisiert sich sofort),
- * rechts die Rücken-Items (Katana, Rucksack, …) mit Farbauswahl.
+ * rechts in Reitern: Rücken-Items (Katana, Rucksack, …), Flügel und Fuß-Spuren – jeweils mit Farbauswahl.
  */
 public class CosmeticsScreen extends BlitziScreen {
 
@@ -36,6 +36,9 @@ public class CosmeticsScreen extends BlitziScreen {
         super(Component.translatable("blitziessentials.cosmetics.title"), parent);
     }
 
+    /** Gewählter Reiter: 0 = Rücken, 1 = Flügel, 2 = Fuß-Spuren (gemerkt, solange das Spiel läuft). */
+    private static int tab;
+
     @Override
     protected void initContent() {
         int top = contentTop();
@@ -44,37 +47,73 @@ public class CosmeticsScreen extends BlitziScreen {
         panelX = previewX + previewW + 8;
         panelW = width - panelX - 10;
 
-        // Rücken-Items als Karten mit Symbol; ein Klick auf das aktive Item legt es ab
-        List<CosmeticItem> items = CosmeticItem.ALL;
+        addRenderableWidget(new de.blitzi.blitziessentials.gui.widget.Tabs(panelX, top, Math.min(panelW, 300), 18, List.of(
+                Component.translatable("blitziessentials.cosmetics.tab.back"),
+                Component.translatable("blitziessentials.cosmetics.tab.wings"),
+                Component.translatable("blitziessentials.cosmetics.tab.trails")), tab, i -> {
+            tab = i;
+            refresh();
+        }));
+
+        // Karten mit Symbol; ein Klick auf das aktive Teil legt es ab
+        List<Card> cards = cards();
         int cols = panelW >= 240 ? 3 : 2;
         int bw = (panelW - (cols - 1) * 4) / cols;
-        int y = top + 14;
-        int rows = (items.size() + cols - 1) / cols;
+        int y = top + 24;
+        int rows = Math.max(1, (cards.size() + cols - 1) / cols);
         int rowH = Mth.clamp((contentBottom() - 2 - 30 - y) / rows, 23, 26); // mind. 20 px hohe Knöpfe
-        CosmeticItem current = CosmeticSelection.selected();
-        for (int i = 0; i < items.size(); i++) {
-            CosmeticItem item = items.get(i);
+        for (int i = 0; i < cards.size(); i++) {
+            Card c = cards.get(i);
             int x = panelX + (i % cols) * (bw + 4);
             int yy = y + (i / cols) * rowH;
-            boolean sel = item == current;
-            addRenderableWidget(new RoundedButton(x, yy, bw, rowH - 3, item.displayName(), b -> {
-                CosmeticSelection.select(sel ? null : item);
+            addRenderableWidget(new RoundedButton(x, yy, bw, rowH - 3, c.name(), b -> {
+                c.toggle().run();
                 refresh();
-            }).accent(Theme.PINK).icon(() -> new net.minecraft.world.item.ItemStack(item.icon())).selected(sel));
+            }).accent(Theme.PINK).icon(() -> new net.minecraft.world.item.ItemStack(c.icon())).selected(c.selected()));
         }
         y += rows * rowH + 4;
 
-        // Farbe
-        addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::color, CosmeticSelection::setColor));
+        // Farbe des aktuellen Reiters (bei Spuren nur für "Eigene Farbe")
+        CosmeticTrail tr = CosmeticSelection.trail();
+        if (tab == 0) addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::color, CosmeticSelection::setColor));
+        else if (tab == 1) addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::wingsColor, CosmeticSelection::setWingsColor));
+        else if (tr != null && tr.colorable()) addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::trailColor, CosmeticSelection::setTrailColor));
 
-        // Ablegen (unter der Vorschau)
+        // Alles ablegen (unter der Vorschau)
         RoundedButton clear = new RoundedButton(previewX + 6, contentBottom() - 24, previewW - 12, 18,
                 Component.translatable("blitziessentials.cosmetics.clear_all"), b -> {
             CosmeticSelection.select(null);
+            CosmeticSelection.selectWings(null);
+            CosmeticSelection.selectTrail(null);
             refresh();
         });
-        clear.active = current != null;
+        clear.active = CosmeticSelection.any();
         addRenderableWidget(clear);
+    }
+
+    /** Eine Karte im Raster (Rücken-Item, Flügel oder Spur). */
+    private record Card(Component name, net.minecraft.world.item.Item icon, boolean selected, Runnable toggle) {}
+
+    private static List<Card> cards() {
+        List<Card> out = new java.util.ArrayList<>();
+        switch (tab) {
+            case 1 -> {
+                CosmeticWings cur = CosmeticSelection.wings();
+                for (CosmeticWings w : CosmeticWings.ALL)
+                    out.add(new Card(w.displayName(), w.icon(), w == cur, () -> CosmeticSelection.selectWings(w == cur ? null : w)));
+            }
+            case 2 -> {
+                CosmeticTrail cur = CosmeticSelection.trail();
+                for (CosmeticTrail t : CosmeticTrail.ALL)
+                    out.add(new Card(t.displayName(), t.icon(), t == cur, () -> CosmeticSelection.selectTrail(t == cur ? null : t)));
+            }
+            default -> {
+                CosmeticItem cur = CosmeticSelection.selected();
+                for (CosmeticItem it : CosmeticItem.ALL)
+                    out.add(new Card(it.displayName(), it.icon(), it == cur, () -> CosmeticSelection.select(it == cur ? null : it)));
+            }
+        }
+        return out;
     }
 
     @Override
@@ -93,12 +132,29 @@ public class CosmeticsScreen extends BlitziScreen {
         RenderUtil.roundedRect(g, cx - 30, py + 1, 60, 3, 2, col(0xFF5A4775));
         if (!dragging) yaw += 0.25f;
         if (a > 0.3f) renderPlayer(g, previewX + 4, top + 16, previewX + previewW - 4, py + 4);
-        // Aktuelles Rücken-Item als kleine Zeile
-        CosmeticItem it = CosmeticSelection.selected();
-        Component loadout = it == null ? Component.translatable("blitziessentials.cosmetics.nothing") : it.displayName();
+        // Spur: kleine Partikel, die über das Podest ziehen (Vorschau)
+        CosmeticTrail tr = CosmeticSelection.trail();
+        if (tr != null) {
+            long now = net.minecraft.util.Util.getMillis();
+            for (int i = 0; i < 9; i++) {
+                float ph = ((now / 1400f) + i / 9f) % 1f;
+                int px = cx - 34 + Math.round(ph * 68);
+                int pyy = py - 2 - Math.round((float) Math.sin(ph * Math.PI) * 5) - (i % 3);
+                int c = tr.colorable() ? CosmeticSelection.trailColor()
+                        : tr.id().equals("rainbow") ? java.awt.Color.HSBtoRGB((ph + i * 0.11f) % 1f, 0.75f, 1f) : tr.defaultColor();
+                float fade = (float) Math.sin(ph * Math.PI);
+                g.fill(px, pyy, px + 2, pyy + 2, RenderUtil.withAlpha(0xFF000000 | c, a * fade));
+            }
+        }
+        // Aktuelle Auswahl als kleine Zeile
+        List<String> names = new java.util.ArrayList<>();
+        if (CosmeticSelection.selected() != null) names.add(CosmeticSelection.selected().displayName().getString());
+        if (CosmeticSelection.wings() != null) names.add(CosmeticSelection.wings().displayName().getString());
+        if (tr != null) names.add(tr.displayName().getString());
+        Component loadout = names.isEmpty() ? Component.translatable("blitziessentials.cosmetics.nothing") : Component.literal(String.join(" · ", names));
         g.drawCenteredString(font, RenderUtil.ellipsize(font, loadout, previewW - 10), cx, top + 5, col(Theme.ACCENT));
         g.drawCenteredString(font, Component.translatable("blitziessentials.companions.drag_hint"), cx, py + 12, col(Theme.TEXT_DIM));
-        g.drawString(font, Component.translatable("blitziessentials.cosmetics.tab.back"), panelX, top + 2, col(Theme.ACCENT), false);
+        if (tab == 2) g.drawString(font, Component.translatable("blitziessentials.cosmetics.trail_hint"), panelX, contentBottom() - 12, col(Theme.TEXT_DISABLED), false);
     }
 
     /** Zeichnet meinen eigenen Spieler (mit allen Cosmetics) drehbar ins Rechteck. */
@@ -114,7 +170,7 @@ public class CosmeticsScreen extends BlitziScreen {
         ls.bodyRot = 180f + yaw;
         ls.yRot = 0;
         ls.xRot = 0;
-        float h = 2.25f; // Spieler + Rücken-Item
+        float h = 2.45f; // Spieler + Rücken-Item/Flügel
         float size = Math.min((y2 - y1) * 0.92f / h, (x2 - x1) * 0.9f / 1.8f);
         Quaternionf pitch = new Quaternionf().rotateX(10f * (float) Math.PI / 180f);
         Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(pitch);

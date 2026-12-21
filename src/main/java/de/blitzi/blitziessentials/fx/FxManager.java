@@ -18,6 +18,9 @@ public final class FxManager {
     private FxManager() {}
 
     private static final List<Fx> ACTIVE = new ArrayList<>();
+    /** Effekte, die während eines Ticks dazukommen (z. B. ein Effekt startet einen weiteren) – erst danach übernehmen. */
+    private static final List<Fx> PENDING = new ArrayList<>();
+    private static boolean ticking;
     /** Weitere Zeichner, die jedes Bild in der Welt zeichnen wollen (z. B. Begleiter). */
     private static final List<Consumer<FxContext>> WORLD_RENDERERS = new ArrayList<>();
     private static ClientLevel lastLevel;
@@ -31,7 +34,8 @@ public final class FxManager {
     }
 
     public static void add(Fx fx) {
-        ACTIVE.add(fx);
+        if (ticking) PENDING.add(fx);
+        else ACTIVE.add(fx);
     }
 
     /** Anzahl laufender Effekte (für Tests/Debug). */
@@ -47,13 +51,21 @@ public final class FxManager {
         if (mc.level != lastLevel) {
             // Welt gewechselt → alte Effekte entfernen
             ACTIVE.clear();
+            PENDING.clear();
             lastLevel = mc.level;
         }
         if (mc.level == null || mc.isPaused()) return;
-        Iterator<Fx> it = ACTIVE.iterator();
-        while (it.hasNext()) {
-            if (!it.next().tick()) it.remove();
+        ticking = true;
+        try {
+            Iterator<Fx> it = ACTIVE.iterator();
+            while (it.hasNext()) {
+                if (!it.next().tick()) it.remove();
+            }
+        } finally {
+            ticking = false;
         }
+        ACTIVE.addAll(PENDING);
+        PENDING.clear();
     }
 
     private static void render(WorldRenderContext ctx) {

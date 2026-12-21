@@ -11,6 +11,7 @@ import de.blitzi.blitziessentials.fx.FxText;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -18,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -103,9 +105,142 @@ public final class KillEffect {
                 case "head" -> {
                     if (skin != null) FxManager.add(new FxHead(pos.add(0, 2.4, 0), skin, 70));
                 }
+                case "sakura" -> sakura(s, pos, center);
+                case "blackhole" -> blackHole(s, pos, center, color);
+                case "tornado" -> tornado(s, pos, color);
+                case "pillar" -> pillar(s, pos, color);
+                case "slash" -> slash(s, center, color);
+                case "ice" -> {
+                    EffectUtil.burst(ParticleTypes.SNOWFLAKE, center, 90, 0.45);
+                    EffectUtil.burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState()), center, 70, 0.6);
+                    EffectUtil.burst(ParticleTypes.END_ROD, center, 15, 0.2);
+                    FxManager.add(new FxRing(() -> pos, 18, 4f, 0.6f, 0xBFE9FF));
+                    EffectUtil.sound(s, pos, SoundEvents.GLASS_BREAK, 1f, 0.8f);
+                    EffectUtil.sound(s, pos, SoundEvents.POWDER_SNOW_BREAK, 1f, 1f);
+                }
+                case "confetti" -> confetti(s, pos, color);
+                case "ko" -> {
+                    Component text = Component.literal("K.O.").withStyle(Style.EMPTY.withBold(true));
+                    FxManager.add(new FxText(() -> pos.add(0, 2.3, 0), text, color, 60, 0.1f, 2.2f, true));
+                    EffectUtil.burst(ParticleTypes.CRIT, center, 25, 0.5);
+                    EffectUtil.sound(s, pos, SoundEvents.ANVIL_LAND, 0.5f, 1.6f);
+                }
                 default -> {
                 }
             }
         }
+    }
+
+    /** Konfetti-Kanone: bunte Schnipsel fliegen auf, verteilen sich und fallen langsam (selbst animiert). */
+    private static void confetti(BlitziConfig.EffectSettings s, Vec3 pos, int color) {
+        int[] palette = {0xFF4D5E, 0xFFC21A, 0x3DDC84, 0x4DA3FF, 0xB46CFF, 0xFF6FB5, color};
+        int n = 70;
+        Vec3[] vel = new Vec3[n];
+        for (int i = 0; i < n; i++) {
+            vel[i] = new Vec3(EffectUtil.RANDOM.nextGaussian() * 0.12, 0.35 + EffectUtil.RANDOM.nextDouble() * 0.2, EffectUtil.RANDOM.nextGaussian() * 0.12);
+        }
+        Vec3 start = pos.add(0, 1.2, 0);
+        FxManager.add(new FxEmitter(32, age -> {
+            if (age % 2 != 0) return;
+            for (int i = 0; i < n; i++) {
+                double t = age;
+                // Wurfbahn mit Luftwiderstand und Schwerkraft
+                double drag = (1 - Math.pow(0.9, t)) / 0.1;
+                Vec3 p = start.add(vel[i].x * drag, vel[i].y * drag - 0.012 * t * t * 0.5, vel[i].z * drag);
+                EffectUtil.particle(EffectUtil.dust(palette[i % palette.length], 1.1f), p, Vec3.ZERO);
+            }
+        }));
+        EffectUtil.sound(s, pos, SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.8f, 1.2f);
+        EffectUtil.sound(s, pos, SoundEvents.PLAYER_LEVELUP, 0.4f, 1.8f);
+    }
+
+    /** Kirschblüten-Explosion: Blüten fliegen auf und rieseln danach sanft herunter. */
+    private static void sakura(BlitziConfig.EffectSettings s, Vec3 pos, Vec3 center) {
+        FxManager.add(new FxRing(() -> pos, 22, 5f, 0.6f, 0xFF8FC8));
+        for (int i = 0; i < 40; i++) EffectUtil.particle(EffectUtil.dust(i % 2 == 0 ? 0xFFB7DA : 0xFF6FB5, 1.3f), center,
+                new Vec3(EffectUtil.RANDOM.nextGaussian() * 0.2, 0.15 + EffectUtil.RANDOM.nextDouble() * 0.25, EffectUtil.RANDOM.nextGaussian() * 0.2));
+        FxManager.add(new FxEmitter(50, age -> {
+            for (int i = 0; i < 2; i++) {
+                Vec3 p = pos.add(EffectUtil.RANDOM.nextGaussian() * 1.3, 2.5 + EffectUtil.RANDOM.nextDouble(), EffectUtil.RANDOM.nextGaussian() * 1.3);
+                EffectUtil.particle(ParticleTypes.CHERRY_LEAVES, p, Vec3.ZERO);
+            }
+        }));
+        EffectUtil.sound(s, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, 1.4f);
+        EffectUtil.sound(s, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), 0.7f, 1.6f);
+    }
+
+    /** Schwarzes Loch: alles wird in die Mitte gesaugt, dann ein heller Knall. */
+    private static void blackHole(BlitziConfig.EffectSettings s, Vec3 pos, Vec3 center, int color) {
+        EffectUtil.sound(s, pos, SoundEvents.ENDERMAN_TELEPORT, 0.9f, 0.5f);
+        FxManager.add(new FxEmitter(34, age -> {
+            if (age < 26) {
+                for (int i = 0; i < 6; i++) {
+                    Vec3 dir = new Vec3(EffectUtil.RANDOM.nextGaussian(), EffectUtil.RANDOM.nextGaussian() * 0.6, EffectUtil.RANDOM.nextGaussian()).normalize();
+                    Vec3 p = center.add(dir.scale(2.6));
+                    EffectUtil.particle(ParticleTypes.REVERSE_PORTAL, p, center.subtract(p).scale(0.12));
+                    if (i % 3 == 0) EffectUtil.particle(ParticleTypes.WITCH, p, Vec3.ZERO);
+                }
+            } else if (age == 26) {
+                EffectUtil.burst(ParticleTypes.END_ROD, center, 40, 0.35);
+                EffectUtil.burst(EffectUtil.dust(color, 1.4f), center, 30, 0.5);
+                FxManager.add(new FxRing(() -> pos, 16, 5f, 0.7f, 0xB46CFF));
+                EffectUtil.sound(s, pos, SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.8f);
+            }
+        }));
+    }
+
+    /** Wirbelsturm: eine Spirale aus Wind dreht sich nach oben. */
+    private static void tornado(BlitziConfig.EffectSettings s, Vec3 pos, int color) {
+        EffectUtil.sound(s, pos, SoundEvents.ENDER_DRAGON_FLAP, 0.9f, 1.3f);
+        FxManager.add(new FxEmitter(45, age -> {
+            for (int k = 0; k < 3; k++) {
+                double h = ((age + k * 6) % 18) / 18.0 * 3.2;
+                double ang = age * 0.55 + k * 2.094;
+                double r = 0.25 + h * 0.38;
+                Vec3 p = pos.add(Math.cos(ang) * r, h, Math.sin(ang) * r);
+                EffectUtil.particle(k == 0 ? EffectUtil.dust(color, 1.2f) : EffectUtil.dust(0xF2F6FF, 1f), p, Vec3.ZERO);
+                if (age % 4 == 0) EffectUtil.particle(ParticleTypes.CLOUD, p, new Vec3(0, 0.02, 0));
+            }
+        }));
+    }
+
+    /** Lichtsäule: ein Strahl schießt in den Himmel. */
+    private static void pillar(BlitziConfig.EffectSettings s, Vec3 pos, int color) {
+        FxManager.add(new FxRing(() -> pos, 24, 3f, 0.5f, color));
+        EffectUtil.sound(s, pos, SoundEvents.BEACON_ACTIVATE, 1f, 1.5f);
+        FxManager.add(new FxEmitter(30, age -> {
+            for (int i = 0; i < 5; i++) {
+                double h = age * 0.35 + i * 0.25;
+                Vec3 p = pos.add(EffectUtil.RANDOM.nextGaussian() * 0.12, h, EffectUtil.RANDOM.nextGaussian() * 0.12);
+                EffectUtil.particle(ParticleTypes.END_ROD, p, new Vec3(0, 0.25, 0));
+                EffectUtil.particle(EffectUtil.dust(color, 1.6f), p, Vec3.ZERO);
+            }
+        }));
+    }
+
+    /** Schwerthieb: zwei schnelle Schnitte in X-Form, zu mir gedreht. */
+    private static void slash(BlitziConfig.EffectSettings s, Vec3 center, int color) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        Vec3 look = mc.player != null ? mc.player.getLookAngle() : new Vec3(0, 0, 1);
+        Vec3 right = look.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 r = right;
+        FxManager.add(new FxEmitter(8, age -> {
+            if (age > 5) return;
+            int dir = age < 3 ? 1 : -1;            // erst "/", dann "\"
+            double t0 = (age % 3) / 3.0, t1 = t0 + 1 / 3.0;
+            for (double t = t0; t < t1; t += 0.012) {
+                double u = t * 2 - 1;
+                double width = 1 - Math.abs(u);            // in der Mitte am dicksten
+                Vec3 p = center.add(r.scale(u * 1.3 * dir)).add(up.scale(u * 1.3));
+                EffectUtil.particle(EffectUtil.dust(color, (float) (0.8 + width * 1.4)), p, Vec3.ZERO);
+                if ((int) (t * 1000) % 3 == 0) EffectUtil.particle(ParticleTypes.END_ROD, p, Vec3.ZERO);
+            }
+            if (age == 0 || age == 3) {
+                EffectUtil.particle(ParticleTypes.SWEEP_ATTACK, center, Vec3.ZERO);
+                EffectUtil.sound(s, center, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, age == 0 ? 1.1f : 1.4f);
+            }
+        }));
     }
 }
