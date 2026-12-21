@@ -54,6 +54,7 @@ public class BlitziConfig {
     public HitColor hitColor = new HitColor();
     public HitSounds hitSounds = new HitSounds();
     public Sky sky = new Sky();
+    public Fullbright fullbright = new Fullbright();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -208,6 +209,24 @@ public class BlitziConfig {
     }
 
     /** Zoom (Taste C). */
+    /** Fullbright (über die Lightmap, ohne Nachtsicht oder Gamma). */
+    public static class Fullbright {
+        /** Hauptschalter: Taste G funktioniert nur, wenn an. */
+        public boolean enabled = true;
+        /** Aktueller Zustand (Taste G schaltet um). */
+        public boolean on = false;
+        /** Stufe pro Dimension in Prozent (0 = dort aus). */
+        public int overworld = 100;
+        public int nether = 100;
+        public int end = 100;
+        /** Dauer des Überblendens in Millisekunden. */
+        public int fadeMs = 300;
+        /** Weitere Sicht unter Wasser. */
+        public boolean underwater = true;
+        /** Meldung "Fullbright an/aus" über der Hotbar. */
+        public boolean message = true;
+    }
+
     /** Custom Sky (eigene Himmel). */
     public static class Sky {
         public boolean enabled = false;
@@ -399,6 +418,11 @@ public class BlitziConfig {
             st.pitch = clamp(st.pitch, 0.5f, 2f);
         }
         hitSounds.minGapMs = Math.max(0, Math.min(1000, hitSounds.minGapMs));
+        if (fullbright == null) fullbright = new Fullbright();
+        fullbright.overworld = Math.max(0, Math.min(100, fullbright.overworld));
+        fullbright.nether = Math.max(0, Math.min(100, fullbright.nether));
+        fullbright.end = Math.max(0, Math.min(100, fullbright.end));
+        fullbright.fadeMs = Math.max(0, Math.min(2000, fullbright.fadeMs));
         if (sky == null) sky = new Sky();
         if (!"TIME".equals(sky.mode)) sky.mode = "FIXED";
         if (sky.sky == null) sky.sky = "sunset";

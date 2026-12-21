@@ -18,6 +18,7 @@
     "HitColorMixin",
     "ItemEntityRendererMixin",
     "LevelRendererSkyMixin",
+    "LightTextureMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
     "ModelPartAccessor",
@@ -27,7 +28,8 @@
     "ParrotInvoker",
     "SlotWrapperAccessor",
     "SoundBufferLibraryMixin",
-    "SoundManagerMixin"
+    "SoundManagerMixin",
+    "WaterFogMixin"
   ],
   "injectors": {
     "defaultRequire": 1
