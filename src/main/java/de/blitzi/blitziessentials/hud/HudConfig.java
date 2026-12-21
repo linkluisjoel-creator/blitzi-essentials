@@ -115,6 +115,7 @@ public final class HudConfig {
     }
 
     public static void save() {
+        if (de.blitzi.blitziessentials.menu.HubFeatures.noteSave()) de.blitzi.blitziessentials.config.BlitziConfig.save();
         try {
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, GSON.toJson(data), StandardCharsets.UTF_8);

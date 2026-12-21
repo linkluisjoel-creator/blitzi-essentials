@@ -27,7 +27,10 @@ public final class CosmeticSelection {
     /** Auswählen (null = ablegen). Setzt die Farbe auf die Startfarbe des Gegenstands. */
     public static void select(CosmeticItem item) {
         cfg().back = item == null ? "" : item.id();
-        if (item != null) cfg().backColor = item.defaultColor();
+        if (item != null) {
+            cfg().backColor = item.defaultColor();
+            cfg().lastBack = item.id();
+        }
         BlitziConfig.save();
     }
 }

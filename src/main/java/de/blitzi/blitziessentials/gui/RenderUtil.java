@@ -83,6 +83,15 @@ public final class RenderUtil {
         g.pose().popMatrix();
     }
 
+    /** Text linksbündig mit Skalierung. */
+    public static void drawScaledLeft(GuiGraphics g, Font font, Component text, float x, float y, float scale, int color) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        g.drawString(font, text, 0, 0, color, true);
+        g.pose().popMatrix();
+    }
+
     /** Farbe als "#RRGGBB". */
     public static String toHex(int rgb) {
         return String.format("#%06X", rgb & 0xFFFFFF);

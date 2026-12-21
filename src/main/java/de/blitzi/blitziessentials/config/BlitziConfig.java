@@ -66,6 +66,10 @@ public class BlitziConfig {
         public boolean autoUpdate = true;
         /** Zuletzt benutzte Farben im Farbwähler (0xRRGGBB, neueste zuerst). */
         public java.util.List<Integer> recentColors = new java.util.ArrayList<>();
+        /** Favoriten im Hauptmenü (Funktions-IDs). */
+        public java.util.List<String> favorites = new java.util.ArrayList<>();
+        /** Zuletzt geänderte Funktionen (neueste zuerst). */
+        public java.util.List<String> recentFeatures = new java.util.ArrayList<>();
     }
 
     /** Slot Lock: gesperrte Inventar-Slots. */
@@ -208,6 +212,8 @@ public class BlitziConfig {
     public static class Cosmetics {
         public String back = "";
         public int backColor = 0xC0392B;
+        /** Zuletzt gewähltes Rücken-Item (für den An/Aus-Schalter im Hauptmenü). */
+        public String lastBack = "";
     }
 
     /** Zoom (Taste C). */
@@ -373,6 +379,7 @@ public class BlitziConfig {
     }
 
     public static void save() {
+        de.blitzi.blitziessentials.menu.HubFeatures.noteSave(); // "zuletzt geändert" im Hub
         try {
             Files.createDirectories(FILE.getParent());
             try (Writer writer = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
@@ -405,6 +412,8 @@ public class BlitziConfig {
     private void validate() {
         if (general == null) general = new General();
         if (general.recentColors == null) general.recentColors = new java.util.ArrayList<>();
+        if (general.favorites == null) general.favorites = new java.util.ArrayList<>();
+        if (general.recentFeatures == null) general.recentFeatures = new java.util.ArrayList<>();
         if (slotLock == null) slotLock = new SlotLock();
         if (itemDisplay == null) itemDisplay = new ItemDisplay();
         if (kits == null) kits = new Kits();

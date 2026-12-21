@@ -127,6 +127,7 @@ public final class ItemSizes {
     }
 
     public static void save() {
+        if (de.blitzi.blitziessentials.menu.HubFeatures.noteSave()) de.blitzi.blitziessentials.config.BlitziConfig.save();
         cache = null;
         try {
             Files.createDirectories(FILE.getParent());

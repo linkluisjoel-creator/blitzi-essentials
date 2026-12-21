@@ -72,15 +72,86 @@ public abstract class BlitziScreen extends Screen {
             closingAt = -1;
         }
         initContent();
+        contentWidgets = children().size();
+        if (pendingHighlight != null) { // globale Suche: passendes Widget hervorheben
+            for (var w : contentWidgetList()) {
+                if (searchLabel(w).equalsIgnoreCase(pendingHighlight)) {
+                    highlight(w);
+                    break;
+                }
+            }
+            pendingHighlight = null;
+        }
         initFooter();
+    }
+
+    // ===================== Globale Suche: Einstellungen finden und hervorheben =====================
+
+    /** Wird von der Suche im Hub gesetzt: diese Einstellung nach dem Öffnen anspringen und hervorheben. */
+    @Nullable public static String pendingHighlight;
+    @Nullable private net.minecraft.client.gui.components.AbstractWidget highlighted;
+    private long highlightStart;
+    private int contentWidgets;
+
+    /** Name einer Einstellung ohne den Wert ("Stärke: 4.0x" → "Stärke"). */
+    public static String searchLabel(net.minecraft.client.gui.components.AbstractWidget w) {
+        String t = w.getMessage().getString();
+        int i = t.lastIndexOf(": ");
+        return (i > 0 ? t.substring(0, i) : t).trim();
+    }
+
+    /** Alle Widgets des Inhalts (ohne die feste Leiste unten). */
+    protected java.util.List<net.minecraft.client.gui.components.AbstractWidget> contentWidgetList() {
+        java.util.List<net.minecraft.client.gui.components.AbstractWidget> out = new java.util.ArrayList<>();
+        var c = children();
+        for (int i = 0; i < Math.min(contentWidgets, c.size()); i++) {
+            if (c.get(i) instanceof net.minecraft.client.gui.components.AbstractWidget w) out.add(w);
+        }
+        return out;
+    }
+
+    /** Namen aller Einstellungen dieses Menüs (für die globale Suche). */
+    public java.util.List<String> searchLabels() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (var w : contentWidgetList()) {
+            String l = searchLabel(w);
+            if (l.length() > 1 && !out.contains(l)) out.add(l);
+        }
+        return out;
+    }
+
+    /** Hebt ein Widget für 2,6 Sekunden pulsierend hervor. */
+    protected void highlight(net.minecraft.client.gui.components.AbstractWidget w) {
+        highlighted = w;
+        highlightStart = Anim.now();
+    }
+
+    private void renderHighlight(GuiGraphics g) {
+        var w = highlighted;
+        if (w == null || !w.visible) return;
+        long age = Anim.now() - highlightStart;
+        if (age > 2600) {
+            highlighted = null;
+            return;
+        }
+        float pulse = 0.5f + 0.5f * (float) Math.sin(age / 130.0);
+        float fade = Math.min(1f, (2600 - age) / 400f);
+        int c = RenderUtil.withAlpha(Theme.ACCENT, (0.4f + 0.6f * pulse) * fade * renderAlpha);
+        g.renderOutline(w.getX() - 2, w.getY() - 2, w.getWidth() + 4, w.getHeight() + 4, c);
+        g.renderOutline(w.getX() - 3, w.getY() - 3, w.getWidth() + 6, w.getHeight() + 6, RenderUtil.withAlpha(c, 0.4f));
     }
 
     /** Hier baut jedes Menü seine Buttons/Felder auf. */
     protected abstract void initContent();
 
+    /** Höhe der Kopfzeile (Titel). */
+    protected int headerHeight() {
+        return HEADER_HEIGHT;
+    }
+
     /** Oberkante des Inhaltsbereichs (unter dem Titel). */
     protected int contentTop() {
-        return HEADER_HEIGHT + 4;
+        return headerHeight() + 4;
     }
 
     /** Unterkante des Inhaltsbereichs (über der festen Leiste). */
@@ -177,7 +248,7 @@ public abstract class BlitziScreen extends Screen {
         float opacity = BlitziConfig.get().general.backgroundOpacity;
         g.fill(0, 0, width, height, RenderUtil.withAlpha(Theme.BACKDROP, opacity * renderAlpha));
         // feine Linien unter dem Titel und über der festen Leiste
-        g.fill(0, HEADER_HEIGHT, width, HEADER_HEIGHT + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
+        g.fill(0, headerHeight(), width, headerHeight() + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
         g.fill(0, height - FOOTER_HEIGHT, width, height - FOOTER_HEIGHT + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
     }
 
@@ -193,6 +264,7 @@ public abstract class BlitziScreen extends Screen {
         renderTitle(g);
         renderContent(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick); // Widgets
+        renderHighlight(g);
 
         g.pose().popMatrix();
 

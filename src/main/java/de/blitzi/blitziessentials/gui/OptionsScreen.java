@@ -74,8 +74,31 @@ public abstract class OptionsScreen extends BlitziScreen {
         contentH = b.height();
         scroll.setBounds(contentH, areaBottom - areaTop);
         for (Row r : rows) if (r.widget != null) addRenderableWidget(r.widget);
+        applyHighlight();
         layout();
         initExtra();
+    }
+
+    // ===================== Globale Suche: Optionen finden und hervorheben =====================
+
+    /** Name einer Option ohne den Wert ("Stärke: 4.0x" → "Stärke"). */
+    private static String labelOf(Row r) {
+        return r.widget != null ? searchLabel(r.widget) : r.header != null ? r.header.getString() : "";
+    }
+
+    /** Springt zur gesuchten Option (gesetzt von der globalen Suche im Hub) und hebt sie hervor. */
+    private void applyHighlight() {
+        if (pendingHighlight == null) return;
+        String want = pendingHighlight;
+        for (Row r : rows) {
+            if (r.widget != null && labelOf(r).equalsIgnoreCase(want)) {
+                pendingHighlight = null;
+                highlight(r.widget);
+                scroll.reset();
+                scroll.ensureVisible(Math.max(0, r.baseY - 20), r.baseY + r.widget.getHeight() + 20);
+                return;
+            }
+        }
     }
 
     /** Eigene, nicht scrollende Widgets (z. B. Reiter oder Vorschau-Buttons). */
