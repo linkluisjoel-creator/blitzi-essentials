@@ -1,0 +1,1 @@
+{"parent":"minecraft:item/handheld","textures":{"layer0":"minecraft:item/diamond_hoe"},"display":{"firstperson_righthand":{"rotation":[0,-90,25],"translation":[2,2,-1],"scale":[0.75,0.75,0.75]},"firstperson_lefthand":{"rotation":[0,90,-25],"translation":[2,2,-1],"scale":[0.75,0.75,0.75]}}}

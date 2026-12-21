@@ -549,6 +549,10 @@ public class HubScreen extends BlitziScreen {
             RenderUtil.roundedRect(g, dx, dy, 5, 5, 2, col(dc));
             if (dotHover) Tooltips.set(Component.translatable(on ? "blitziessentials.hub.tip.turn_off" : "blitziessentials.hub.tip.turn_on"));
         }
+        // Schloss oben rechts, solange für diese Kachel ein extra Key fehlt (Blitzi Styles)
+        if (tile.id().equals("styles") && !de.blitzi.blitziessentials.license.LicenseManager.unlocked(de.blitzi.blitziessentials.license.LicenseManager.Product.STYLES)) {
+            RenderUtil.lockIcon(g, x + tileW - 12, y + 4, col(Theme.ACCENT));
+        }
         g.pose().popMatrix();
         if (h > 0.5f && !dotHover) Tooltips.set(tile.description());
     }

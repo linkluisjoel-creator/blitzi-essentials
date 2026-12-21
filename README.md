@@ -29,7 +29,17 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 - Unten im Fenster: **Einstellungen**, **Design** und **Begleiter**, darunter der Lizenz-Status. Oben rechts ein **X** zum Schließen. Escape leert zuerst die Suche, dann schließt es.
 - In allen Untermenüs ist unten fest **Einstellungen** (links), **Zurück/Schließen** (Mitte) und **Begleiter** (rechts). **Cosmetics** ist jetzt eine eigene Kachel im Hauptmenü.
 - Kacheln: **Slot Lock**, **Item Glow**, **Item-Größe**, **Zoom**, **Hit Color**, **Treffer-Sounds**, **HUD-Editor**,
-  **Custom Sky**, **Fullbright**, **Inventar-Kits**, **Effekte**, **Einstellungen**.
+  **Custom Sky**, **Fullbright**, **Inventar-Kits**, **Effekte**, **Styles** (extra Key), **Einstellungen**.
+
+### Blitzi Styles (Kachel „Styles“, extra Key)
+- Texturen aus **40 Texture Packs**, aufgeteilt nach Items: für **jedes Item einzeln** wählen, aus welchem Pack die Textur kommt
+  (z. B. Enderperle aus Pack A, Totem aus Pack B, Schwert aus Pack C).
+- Reiter: **PvP, Waffen, Rüstung, Am Körper, Werkzeuge, Oberfläche** (Herzen, Fadenkreuz, Hotbar, Leisten …), **Welt** (Himmel, Feuer, Blöcke …), **Items** und **Packs**.
+- Rechts die Packs mit Vorschau; **„Standard“** = normale Minecraft-Textur. Im Reiter **Packs** übernimmt **„Ganzes Pack übernehmen“** ein Pack für alle seine Items.
+- **„Anwenden“** baut daraus das Ressourcenpack *Blitzi Styles* (ganz oben in der Liste) und lädt die Texturen neu. Himmel werden als Custom Sky gesetzt.
+- Packs für ältere Minecraft-Versionen sind markiert („evtl. unvollständig“).
+- Braucht einen **eigenen Key** (siehe Key-System) – der normale Key schaltet Styles nicht frei. Ohne Styles-Key zeigt die Kachel ein Schloss.
+- Neue Packs hinzufügen: `python3 tools/styles_build.py <ordner-mit-zips> <vanilla-ordner> <de_de.json>` (Details oben im Skript).
 
 ### Slot Lock
 - Raster wie dein Inventar: Ein Klick sperrt oder entsperrt einen Slot (oranger Rahmen und Schloss).
@@ -272,14 +282,14 @@ Am sichersten ist Weg A: Der private Schlüssel wird dabei nie angezeigt.
 
 ### Key für einen Spieler erstellen
 1. **Actions → „Key erstellen“ → Run workflow**.
-2. Bei **IGN** den Minecraft-Namen eintragen → **Run workflow**.
+2. Bei **IGN** den Minecraft-Namen eintragen, bei **Produkt** „Blitzi Essentials“ oder „Blitzi Styles (extra Key)“ wählen → **Run workflow**.
 3. Nach ca. 20 Sekunden den Lauf öffnen. Der Key (`BLITZI-XXXXX-…`) steht in der **Zusammenfassung**. Kopieren und dem Spieler schicken.
 
-Am PC geht es auch lokal: `BLITZI_PRIVATE_KEY=… python3 tools/blitzi_keys.py sign <IGN>` (braucht `pip install cryptography`).
+Am PC geht es auch lokal: `BLITZI_PRIVATE_KEY=… python3 tools/blitzi_keys.py sign <IGN>` bzw. `sign-styles <IGN>` für den Styles-Key (braucht `pip install cryptography`).
 
 **Ohne GitHub, am PC im Browser:** `tools/blitzi-keygen.html` doppelklicken (Chrome, Firefox oder Edge). Läuft komplett offline.
 - Beim ersten Start: **„Meinen Schlüssel erstellen“** → **„Sicherung speichern“** → den angezeigten Code (öffentlicher Schlüssel) in die Mod eintragen lassen.
-- Danach: Minecraft-Namen eintippen → **„Key erstellen“** – der Key ist sofort kopiert.
+- Danach: oben **Blitzi Essentials** oder **Blitzi Styles** wählen, Minecraft-Namen eintippen → **„Key erstellen“** – der Key ist sofort kopiert.
 - Unter **„Mehr“**: Key prüfen, Sicherung nochmal speichern, alle Keys als Liste speichern.
 Der Browser merkt sich den Schlüssel nur auf diesem PC; mit der Sicherungsdatei („Ich habe schon einen Schlüssel“) holst du ihn zurück.
 

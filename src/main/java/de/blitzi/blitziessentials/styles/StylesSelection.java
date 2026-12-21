@@ -1,0 +1,68 @@
+package de.blitzi.blitziessentials.styles;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import de.blitzi.blitziessentials.BlitziEssentialsClient;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Gewählte Styles: Kategorie → Pack. Gespeichert in config/blitziessentials/styles.json.
+ * "applied" ist der Stand, der gerade im Spiel aktiv ist (für den Hinweis "noch nicht angewendet").
+ */
+public final class StylesSelection {
+    private StylesSelection() {}
+
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("blitziessentials").resolve("styles.json");
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public static final class Data {
+        public Map<String, String> selected = new LinkedHashMap<>();
+        public Map<String, String> applied = new LinkedHashMap<>();
+    }
+
+    private static Data data;
+
+    public static Data data() {
+        if (data == null) {
+            try {
+                data = Files.exists(FILE) ? GSON.fromJson(Files.readString(FILE, StandardCharsets.UTF_8), Data.class) : null;
+            } catch (Exception e) {
+                BlitziEssentialsClient.LOGGER.warn("styles.json konnte nicht gelesen werden", e);
+            }
+            if (data == null) data = new Data();
+            if (data.selected == null) data.selected = new LinkedHashMap<>();
+            if (data.applied == null) data.applied = new LinkedHashMap<>();
+        }
+        return data;
+    }
+
+    public static void save() {
+        try {
+            Files.createDirectories(FILE.getParent());
+            Files.writeString(FILE, GSON.toJson(data()), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            BlitziEssentialsClient.LOGGER.warn("styles.json konnte nicht gespeichert werden", e);
+        }
+    }
+
+    /** Pack-ID oder null (= Standard-Minecraft). */
+    public static String get(String category) {
+        return data().selected.get(category);
+    }
+
+    public static void set(String category, String packId) {
+        if (packId == null) data().selected.remove(category);
+        else data().selected.put(category, packId);
+        save();
+    }
+
+    public static boolean dirty() {
+        return !data().selected.equals(data().applied);
+    }
+}

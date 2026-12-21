@@ -28,10 +28,20 @@ public class LicenseScreen extends BlitziScreen {
     private int statusColor = Theme.TEXT_DIM;
     private int px, py, pw, ph;
     private int openHubLater = -1;
+    private final LicenseManager.Product product;
+    /** Was sich nach dem Freischalten öffnet. */
+    private final java.util.function.Supplier<Screen> next;
 
     public LicenseScreen(@Nullable Screen parent) {
+        this(parent, LicenseManager.Product.ESSENTIALS, () -> new HubScreen(null));
+    }
+
+    /** Key-Fenster für ein bestimmtes Produkt (z. B. Blitzi Styles mit eigenem Key). */
+    public LicenseScreen(@Nullable Screen parent, LicenseManager.Product product, java.util.function.Supplier<Screen> next) {
         super(Component.translatable("blitziessentials.license.title"), parent);
-        if (LicenseManager.state() == LicenseManager.State.INVALID) {
+        this.product = product;
+        this.next = next;
+        if (LicenseManager.state(product) == LicenseManager.State.INVALID) {
             status = Component.translatable("blitziessentials.license.saved_invalid");
             statusColor = Theme.RED;
         }
@@ -85,7 +95,7 @@ public class LicenseScreen extends BlitziScreen {
             statusColor = Theme.ORANGE;
             return;
         }
-        if (LicenseManager.activate(input.getValue())) {
+        if (LicenseManager.activate(product, input.getValue())) {
             status = Component.translatable("blitziessentials.license.ok", LicenseManager.ign());
             statusColor = Theme.GREEN;
             openHubLater = 24; // kurz die Erfolgsmeldung zeigen, dann ins Hauptmenü
@@ -98,7 +108,7 @@ public class LicenseScreen extends BlitziScreen {
     @Override
     public void tick() {
         super.tick();
-        if (openHubLater > 0 && --openHubLater == 0) minecraft.setScreen(new HubScreen(null));
+        if (openHubLater > 0 && --openHubLater == 0) minecraft.setScreen(next.get());
     }
 
     /** Enter im Feld = Freischalten. */
@@ -128,7 +138,7 @@ public class LicenseScreen extends BlitziScreen {
 
         // Titel: "Blitzi" im Verlauf, "Essentials" weiß
         Component t1 = Component.literal("Blitzi ").withStyle(ChatFormatting.BOLD);
-        Component t2 = Component.literal("Essentials").withStyle(ChatFormatting.BOLD);
+        Component t2 = Component.literal(product == LicenseManager.Product.STYLES ? "Styles" : "Essentials").withStyle(ChatFormatting.BOLD);
         float s = 1.5f;
         float tw = (font.width(t1) + font.width(t2)) * s;
         g.pose().pushMatrix();
@@ -148,14 +158,14 @@ public class LicenseScreen extends BlitziScreen {
 
         // Schloss + "Key benötigt"
         int y = py + PAD + 14 + GAP;
-        Component need = Component.translatable("blitziessentials.license.need");
+        Component need = Component.translatable(product == LicenseManager.Product.STYLES ? "blitziessentials.license.need_styles" : "blitziessentials.license.need");
         int nw = font.width(need) + 11;
         int nx = px + (pw - nw) / 2;
         RenderUtil.lockIcon(g, nx, y, col(Theme.ACCENT));
         g.drawString(font, need, nx + 11, y, col(Theme.ACCENT), false);
 
         // Erklärung + Name
-        g.drawCenteredString(font, Component.translatable("blitziessentials.license.desc"), px + pw / 2, y + 14, col(Theme.TEXT_DIM));
+        g.drawCenteredString(font, Component.translatable(product == LicenseManager.Product.STYLES ? "blitziessentials.license.desc_styles" : "blitziessentials.license.desc"), px + pw / 2, y + 14, col(Theme.TEXT_DIM));
         g.drawCenteredString(font, Component.translatable("blitziessentials.license.ign", LicenseManager.ign()), px + pw / 2, y + 28, col(Theme.TEXT));
 
         // Status (Fehler / Erfolg)

@@ -11,16 +11,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.PublicKey;
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * Lizenz-Status der Mod.
  *
  * - Der öffentliche Schlüssel steckt in der Mod (assets/blitziessentials/license/public_key.txt).
- *   Er wird vom Workflow "Schlüsselpaar erzeugen" automatisch eingetragen.
- * - Der eingegebene Key wird in config/blitziessentials/license.json gespeichert.
+ * - Es gibt zwei Produkte mit je eigenem Key:
+ *     ESSENTIALS – die Mod selbst (signiert: Name)
+ *     STYLES     – Blitzi Styles, die Texture-Pack-Auswahl (signiert: "styles:" + Name)
+ * - Eingegebene Keys werden in config/blitziessentials/license*.json gespeichert.
  * - Geprüft wird komplett offline gegen den eingeloggten Minecraft-Namen.
  *
- * Solange noch kein öffentlicher Schlüssel eingebaut ist (frisches Repository), ist das Key-System inaktiv
+ * Solange noch kein öffentlicher Schlüssel eingebaut ist, ist das Key-System inaktiv
  * und alles freigeschaltet – damit die Mod vor der Einrichtung benutzbar bleibt.
  */
 public final class LicenseManager {
@@ -28,21 +32,46 @@ public final class LicenseManager {
 
     public enum State { NOT_CONFIGURED, MISSING, INVALID, VALID }
 
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("blitziessentials").resolve("license.json");
+    /** Produkte mit eigenem Key. */
+    public enum Product {
+        ESSENTIALS("", "license.json"),
+        STYLES("styles:", "license_styles.json");
+
+        /** Wird vor den Namen gesetzt, bevor signiert wird. */
+        public final String prefix;
+        final String file;
+
+        Product(String prefix, String file) {
+            this.prefix = prefix;
+            this.file = file;
+        }
+
+        Path path() {
+            return FabricLoader.getInstance().getConfigDir().resolve("blitziessentials").resolve(file);
+        }
+    }
+
     private static PublicKey publicKey;
-    private static State state = State.MISSING;
-    private static String key = "";
+    private static final Map<Product, State> STATE = new EnumMap<>(Product.class);
     private static boolean loaded;
 
-    /** Darf alles benutzt werden? */
+    /** Darf die Mod benutzt werden? (Blitzi Essentials) */
     public static boolean unlocked() {
-        ensureLoaded();
-        return state == State.VALID || state == State.NOT_CONFIGURED;
+        return unlocked(Product.ESSENTIALS);
+    }
+
+    public static boolean unlocked(Product p) {
+        State s = state(p);
+        return s == State.VALID || s == State.NOT_CONFIGURED;
     }
 
     public static State state() {
+        return state(Product.ESSENTIALS);
+    }
+
+    public static State state(Product p) {
         ensureLoaded();
-        return state;
+        return STATE.getOrDefault(p, State.MISSING);
     }
 
     /** Öffentlicher Schlüssel (oder null, wenn keiner eingebaut ist) – auch für Update-Signaturen. */
@@ -60,20 +89,24 @@ public final class LicenseManager {
         if (loaded) return;
         loaded = true;
         publicKey = loadPublicKey();
-        if (publicKey == null) {
-            state = State.NOT_CONFIGURED;
-            BlitziEssentialsClient.LOGGER.warn("Kein öffentlicher Schlüssel eingebaut – Key-System inaktiv");
-            return;
-        }
-        try {
-            if (Files.exists(FILE)) {
-                JsonObject json = JsonParser.parseString(Files.readString(FILE, StandardCharsets.UTF_8)).getAsJsonObject();
-                key = json.has("key") ? json.get("key").getAsString() : "";
+        for (Product p : Product.values()) {
+            if (publicKey == null) {
+                STATE.put(p, State.NOT_CONFIGURED);
+                continue;
             }
-        } catch (Exception e) {
-            BlitziEssentialsClient.LOGGER.warn("license.json konnte nicht gelesen werden", e);
+            String key = "";
+            try {
+                if (Files.exists(p.path())) {
+                    JsonObject json = JsonParser.parseString(Files.readString(p.path(), StandardCharsets.UTF_8)).getAsJsonObject();
+                    key = json.has("key") ? json.get("key").getAsString() : "";
+                }
+            } catch (Exception e) {
+                BlitziEssentialsClient.LOGGER.warn("{} konnte nicht gelesen werden", p.file, e);
+            }
+            STATE.put(p, key.isBlank() ? State.MISSING
+                    : (LicenseKeys.verifyKey(publicKey, p.prefix, ign(), key) ? State.VALID : State.INVALID));
         }
-        state = key.isBlank() ? State.MISSING : (LicenseKeys.verifyKey(publicKey, ign(), key) ? State.VALID : State.INVALID);
+        if (publicKey == null) BlitziEssentialsClient.LOGGER.warn("Kein öffentlicher Schlüssel eingebaut – Key-System inaktiv");
     }
 
     private static PublicKey loadPublicKey() {
@@ -90,25 +123,28 @@ public final class LicenseManager {
         return null;
     }
 
+    public static boolean activate(String input) {
+        return activate(Product.ESSENTIALS, input);
+    }
+
     /**
      * Versucht einen Key zu aktivieren.
      *
      * @return true = gültig und gespeichert
      */
-    public static boolean activate(String input) {
+    public static boolean activate(Product p, String input) {
         ensureLoaded();
         if (publicKey == null) return true;
-        if (!LicenseKeys.verifyKey(publicKey, ign(), input)) return false;
-        key = input.trim();
-        state = State.VALID;
+        if (!LicenseKeys.verifyKey(publicKey, p.prefix, ign(), input)) return false;
+        STATE.put(p, State.VALID);
         try {
-            Files.createDirectories(FILE.getParent());
+            Files.createDirectories(p.path().getParent());
             JsonObject json = new JsonObject();
-            json.addProperty("key", key);
+            json.addProperty("key", input.trim());
             json.addProperty("ign", ign());
-            Files.writeString(FILE, json.toString(), StandardCharsets.UTF_8);
+            Files.writeString(p.path(), json.toString(), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            BlitziEssentialsClient.LOGGER.error("license.json konnte nicht gespeichert werden", e);
+            BlitziEssentialsClient.LOGGER.error("{} konnte nicht gespeichert werden", p.file, e);
         }
         return true;
     }

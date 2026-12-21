@@ -6,13 +6,14 @@ Blitzi-Essentials Key-Werkzeug (wird von den GitHub-Workflows benutzt, geht aber
       -> erzeugt ein neues Ed25519-Schlüsselpaar.
          Gibt den ÖFFENTLICHEN Schlüssel (Base64) und den PRIVATEN Schlüssel (Base64, eine Zeile) aus.
 
-  BLITZI_PRIVATE_KEY=... python3 tools/blitzi_keys.py sign <IGN>
+  BLITZI_PRIVATE_KEY=... python3 tools/blitzi_keys.py sign <IGN>          (Key für Blitzi Essentials)
+  BLITZI_PRIVATE_KEY=... python3 tools/blitzi_keys.py sign-styles <IGN>   (extra Key für Blitzi Styles)
       -> erzeugt den Key für einen Minecraft-Namen (z. B. BLITZI-XXXXX-XXXXX-...)
 
   BLITZI_PRIVATE_KEY=... python3 tools/blitzi_keys.py sign-update <SHA256-HEX>
       -> Signatur für ein Update (Base64), wird vom Release-Workflow benutzt
 
-  python3 tools/blitzi_keys.py verify <IGN> <KEY> <PUBLIC-KEY-BASE64>
+  python3 tools/blitzi_keys.py verify <IGN> <KEY> <PUBLIC-KEY-BASE64> [styles]
       -> prüft einen Key (zum Testen)
 
 Der private Schlüssel kommt NIEMALS ins Repository – nur ins GitHub-Secret BLITZI_PRIVATE_KEY.
@@ -67,8 +68,9 @@ def parse_key(key: str) -> bytes:
     return b32decode(k, 64)
 
 
-def ign_message(ign: str) -> bytes:
-    return ign.strip().lower().encode("utf-8")
+def ign_message(ign: str, prefix: str = "") -> bytes:
+    """Signiert wird prefix + Name in Kleinbuchstaben ("" = Essentials, "styles:" = Styles)."""
+    return (prefix + ign.strip().lower()).encode("utf-8")
 
 
 def load_private() -> Ed25519PrivateKey:
@@ -93,11 +95,12 @@ def main():
         pub = priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
         print("PUBLIC=" + base64.b64encode(pub).decode())
         print("PRIVATE=" + base64.b64encode(seed).decode())
-    elif cmd == "sign":
+    elif cmd in ("sign", "sign-styles"):
         ign = sys.argv[2]
         if not re.fullmatch(r"[A-Za-z0-9_]{3,16}", ign):
             sys.exit(f"Fehler: '{ign}' ist kein gültiger Minecraft-Name (3–16 Zeichen: A–Z, 0–9, _).")
-        print(format_key(load_private().sign(ign_message(ign))))
+        prefix = "styles:" if cmd == "sign-styles" else ""
+        print(format_key(load_private().sign(ign_message(ign, prefix))))
     elif cmd == "sign-update":
         sha = sys.argv[2].strip().lower()
         print(base64.b64encode(load_private().sign(("blitzi-update:" + sha).encode())).decode())
@@ -107,7 +110,8 @@ def main():
     elif cmd == "verify":
         ign, key, pub = sys.argv[2], sys.argv[3], sys.argv[4]
         try:
-            Ed25519PublicKey.from_public_bytes(base64.b64decode(pub)).verify(parse_key(key), ign_message(ign))
+            prefix = "styles:" if len(sys.argv) > 5 and sys.argv[5] == "styles" else ""
+            Ed25519PublicKey.from_public_bytes(base64.b64decode(pub)).verify(parse_key(key), ign_message(ign, prefix))
             print("GÜLTIG")
         except Exception:
             print("UNGÜLTIG")

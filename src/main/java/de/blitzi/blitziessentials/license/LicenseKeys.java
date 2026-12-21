@@ -46,9 +46,18 @@ public final class LicenseKeys {
 
     /** Prüft, ob ein Key zu diesem Minecraft-Namen passt. */
     public static boolean verifyKey(PublicKey key, String ign, String licenseKey) {
+        return verifyKey(key, "", ign, licenseKey);
+    }
+
+    /**
+     * Prüft einen Key für ein bestimmtes Produkt. Signiert wird prefix + Name in Kleinbuchstaben,
+     * z. B. "steve" (Blitzi Essentials) oder "styles:steve" (Blitzi Styles).
+     * So schaltet ein Essentials-Key niemals die Styles frei und umgekehrt.
+     */
+    public static boolean verifyKey(PublicKey key, String prefix, String ign, String licenseKey) {
         byte[] sig = parseKey(licenseKey);
         if (sig == null) return false;
-        return verify(key, ign.trim().toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8), sig);
+        return verify(key, (prefix + ign.trim().toLowerCase(Locale.ROOT)).getBytes(StandardCharsets.UTF_8), sig);
     }
 
     /** "BLITZI-XXXXX-..." → 64 Byte Signatur (oder null, wenn das Format nicht stimmt). */
