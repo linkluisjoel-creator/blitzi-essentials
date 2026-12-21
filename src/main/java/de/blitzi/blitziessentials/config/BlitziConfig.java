@@ -53,6 +53,7 @@ public class BlitziConfig {
     public Zoom zoom = new Zoom();
     public HitColor hitColor = new HitColor();
     public HitSounds hitSounds = new HitSounds();
+    public Sky sky = new Sky();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -207,6 +208,41 @@ public class BlitziConfig {
     }
 
     /** Zoom (Taste C). */
+    /** Custom Sky (eigene Himmel). */
+    public static class Sky {
+        public boolean enabled = false;
+        /** FIXED = immer gleicher Himmel, TIME = Wechsel nach Tageszeit. */
+        public String mode = "FIXED";
+        public String sky = "sunset";
+        public String daySky = "clear_day";
+        public String sunsetSky = "sunset";
+        public String nightSky = "night";
+        /** Drehung in Grad pro Minute (0 = steht still). */
+        public float rotationSpeed = 1f;
+        /** Helligkeit 0.2 – 1.5. */
+        public float brightness = 1f;
+        public boolean sunMoon = true;
+        public boolean clouds = true;
+        public boolean customCloudColor = false;
+        public int cloudColor = 0xFFFFFF;
+        /** Nebelfarbe an den Himmel anpassen. */
+        public boolean fogMatch = true;
+        public DimSky nether = new DimSky("space");
+        public DimSky end = new DimSky("aurora");
+    }
+
+    /** Himmel für Nether/End (standardmäßig aus). */
+    public static class DimSky {
+        public boolean enabled = false;
+        public String sky;
+
+        public DimSky() {}
+
+        public DimSky(String sky) {
+            this.sky = sky;
+        }
+    }
+
     public static class Zoom {
         public boolean enabled = true;
         /** true = Taste gedrückt halten, false = Taste schaltet an/aus. */
@@ -363,6 +399,18 @@ public class BlitziConfig {
             st.pitch = clamp(st.pitch, 0.5f, 2f);
         }
         hitSounds.minGapMs = Math.max(0, Math.min(1000, hitSounds.minGapMs));
+        if (sky == null) sky = new Sky();
+        if (!"TIME".equals(sky.mode)) sky.mode = "FIXED";
+        if (sky.sky == null) sky.sky = "sunset";
+        if (sky.daySky == null) sky.daySky = "clear_day";
+        if (sky.sunsetSky == null) sky.sunsetSky = "sunset";
+        if (sky.nightSky == null) sky.nightSky = "night";
+        if (sky.nether == null) sky.nether = new DimSky("space");
+        if (sky.end == null) sky.end = new DimSky("aurora");
+        if (sky.nether.sky == null) sky.nether.sky = "space";
+        if (sky.end.sky == null) sky.end.sky = "aurora";
+        sky.brightness = clamp(sky.brightness, 0.2f, 1.5f);
+        sky.rotationSpeed = clamp(sky.rotationSpeed, 0f, 30f);
         if (hitColor == null) hitColor = new HitColor();
         if (hitColor.others == null) hitColor.others = new HitTarget(0x3DE0FF);
         if (hitColor.me == null) hitColor.me = new HitTarget(0xB46CFF);
