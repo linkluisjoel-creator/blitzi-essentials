@@ -6,6 +6,8 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 ## Inhalt
 
 - [Funktionen](#funktionen)
+- [Alle Tasten](#alle-tasten)
+- [Eigene Sounds und Himmel hinzufügen](#eigene-sounds-und-himmel-hinzufügen)
 - [Die .jar über GitHub Actions herunterladen (ohne PC)](#die-jar-über-github-actions-herunterladen-ohne-pc)
 - [Installieren](#installieren)
 - [Key-System](#key-system)
@@ -21,7 +23,8 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 - Dunkler, halbdurchsichtiger Hintergrund, abgerundete Kacheln mit Hover-Animation, sanftes Ein- und Ausblenden.
 - Große Kacheln in der Mitte. Mit dem **Mausrad** scrollst du weich nach unten (rechts ist ein Scrollbalken, den man auch ziehen kann).
 - Fest unten links **Cosmetics**, unten rechts **Begleiter**, in der Mitte **Zurück/Schließen**. Diese Leiste ist in jedem Untermenü sichtbar.
-- Kacheln: **Slot Lock**, **Item-Größe**, **Item Glow**, **Inventar-Kits**, **Effekte**, **Einstellungen**.
+- Kacheln: **Slot Lock**, **Item Glow**, **Item-Größe**, **Zoom**, **Hit Color**, **Treffer-Sounds**, **HUD-Editor**,
+  **Custom Sky**, **Fullbright**, **Inventar-Kits**, **Effekte**, **Einstellungen**.
 
 ### Slot Lock
 - Raster wie dein Inventar: Ein Klick sperrt oder entsperrt einen Slot (oranger Rahmen und Schloss).
@@ -101,9 +104,87 @@ Rechts kannst du jeden Bestandteil einzeln an- und ausschalten. Alles sind nur P
 - Ein Klick auf das aktive Item legt es wieder ab.
 - Nur du siehst dein Cosmetic (es wird als Ebene auf dein eigenes Spielermodell gezeichnet).
 
+### Zoom (Taste C)
+- **C** gedrückt halten (oder umschalten, einstellbar) zoomt weich hinein. Stärke 2× bis 50×.
+- Mit dem **Mausrad** während des Zooms stärker/schwächer zoomen (auf Wunsch fürs nächste Mal merken).
+- Maus wird beim Zoomen langsamer (Stärke einstellbar), Hand ausblenden, dunkler Rand (Vignette), Anzeige der Zoom-Stufe.
+- Animationsdauer einstellbar (0 = sofort).
+
+### Hit Color
+- Färbt Spieler/Mobs beim Treffer in deiner Farbe statt im normalen Rot – getrennt für **andere Spieler**, **mich** und **Mobs**.
+- Farbe per Farbkreis oder Hex-Code, Deckkraft, Dauer, optionaler **Umriss**.
+- Modi: **Einfarbig**, **Regenbogen**, **Pulsieren**, **Nach Leben** (grün → gelb → rot).
+- Vorschau-Spieler im Menü und **Test**-Button.
+
+### Treffer-Sounds
+- Eigener Sound pro Ereignis: Spieler getroffen, kritischer Treffer, Kill, Gegner-Totem, eigenes Totem, Schild gebrochen, ich bekomme Schaden.
+- Eingebaute Sounds (Ding, Pling, Klick, Glocke, Bass, Laser, Münze, Pop, Vanilla) oder **eigene .ogg-Dateien**.
+- Pro Ereignis Lautstärke und Tonhöhe, Mindestabstand zwischen zwei Sounds, Vanilla-Treffersound stummschalten.
+
+### HUD-Editor (Taste H)
+- **H** (oder die Kachel) öffnet den Editor direkt im Spiel. Das Spiel wird abgedunkelt.
+- **Ziehen** = verschieben, **Mausrad** = Größe, **Rechtsklick** = Einstellungen des Elements:
+  Größe, Farbe (Palette oder Hex), Hintergrund an/aus, Transparenz, Schatten, Ausrichtung (links/Mitte/rechts), Anzeige (z. B. Rüstung als Zahl oder Balken), Ausblenden.
+- **Hilfslinien und Einrasten** an Bildschirmrändern, Bildschirmmitte und an anderen Elementen (Shift halten = frei ziehen).
+  Positionen werden in **Prozent** gespeichert, das Layout passt also auf jede Bildschirmgröße.
+- **Elemente** (jedes mit eigenem Schalter in der Liste „Elemente“):
+  Rüstung mit Haltbarkeit (Zahl oder Balken, farbig nach Zustand), Item in der Hand mit Haltbarkeit, Totem-Zähler,
+  Zähler für Kristalle, Enderperlen, Goldäpfel, Obsidian, Seelenanker, Glowstone, Trank-Effekte mit Restzeit,
+  FPS, Ping, CPS (links | rechts), Koordinaten mit Richtung und Biom, Uhrzeit, Sitzungszeit,
+  Geschwindigkeit (Blöcke pro Sekunde), Keystrokes (WASD, Leertaste, Maustasten), Server-IP.
+- **Profile:** „PvP“, „Clean“, „Aufnahme“ und eigene (Button „Profil“ wechselt, „Neues Profil“ kopiert das aktuelle).
+- **Export/Import** als Text-Code (`BLITZI-HUD:…`) zum Teilen, **Standard-Layout wiederherstellen**, Hauptschalter „HUD: An/Aus“.
+
+### Custom Sky
+- Eigener Himmel in der Oberwelt. Eingebaut: **Sonnenuntergang**, **Nachthimmel** (Sterne + Milchstraße),
+  **Polarlicht** (animiert), **Weltraum** (Nebel und Planeten), **Blitzi-Himmel** (weiß-grün), **Klarer Tag**, **Lila Dämmerung**.
+- Auswahl mit **Vorschaubildern** (Rundumblick).
+- **Modus:** „Immer gleicher Himmel“ oder „Wechsel nach Tageszeit“ (eigener Himmel für Tag, Abend/Morgen und Nacht, weich überblendet).
+- Drehgeschwindigkeit, Helligkeit, Sonne & Mond an/aus, Wolken an/aus, eigene Wolkenfarbe, **Nebelfarbe passend zum Himmel**.
+- **Nether** und **End** getrennt einstellbar (standardmäßig aus).
+- Eigene Bilder: siehe [Eigene Sounds und Himmel hinzufügen](#eigene-sounds-und-himmel-hinzufügen).
+
+### Fullbright (Taste G)
+- **G** schaltet um, über der Hotbar erscheint „Fullbright an“ bzw. „Fullbright aus“.
+- Funktioniert über die **Lightmap** – kein Nachtsicht-Effekt und keine Gamma-Änderung (andere Mods/Shader bleiben unberührt).
+- Stufe **0–100 %** getrennt für **Oberwelt**, **Nether** und **End**, sanftes Überblenden (Dauer einstellbar).
+- Nebel wird mit aufgehellt, **bessere Sicht unter Wasser** (Wasser-Nebel weiter weg).
+
 ### Einstellungen
 - Animationen an/aus, Deckkraft des Menü-Hintergrunds, Config neu laden, **Automatisch aktualisieren**.
 - Kits: Geister-Items, Kit-Anzeige oben und Kit-Tooltips jeweils an/aus.
+
+## Alle Tasten
+
+Alle Tasten lassen sich unter *Optionen → Steuerung → Tastenbelegung → Blitzi Essentials* ändern.
+
+| Taste | Funktion |
+|---|---|
+| **M** | Hauptmenü öffnen |
+| **C** | Zoom (halten oder umschalten) |
+| **H** | HUD-Editor öffnen |
+| **G** | Fullbright an/aus |
+| **Q** zweimal schnell | gesperrtes Item trotzdem droppen (im Inventar, Maus über dem Item) |
+| **Escape** | eine Ebene zurück (im HUD-Editor: erst Panel schließen, dann Editor) |
+
+## Eigene Sounds und Himmel hinzufügen
+
+Am Handy mit PojavLauncher findest du den Ordner `config` im Spielordner (über einen Dateimanager oder
+in PojavLauncher unter *Spielordner öffnen*). Am PC geht es auch über die Buttons im Menü („Ordner öffnen“).
+
+**Eigene Treffer-Sounds**
+1. Sound als **.ogg** speichern (Ogg Vorbis; MP3/WAV z. B. mit einer Konverter-App oder Audacity umwandeln).
+2. Datei nach `config/blitziessentials/sounds/` kopieren, z. B. `Mein Hit.ogg`.
+3. Im Menü **Treffer-Sounds** auf „Neu laden“ drücken – der Sound erscheint in der Liste und kann jedem Ereignis zugewiesen werden.
+   Kurze Sounds (unter 1 Sekunde) klingen am besten.
+
+**Eigene Himmel**
+- **Panorama:** ein PNG im Seitenverhältnis **2:1** (z. B. 4096×2048, „equirektangular“, wie 360°-Fotos)
+  nach `config/blitziessentials/skies/` kopieren, z. B. `Mein Himmel.png`. Die **Bildmitte zeigt nach Norden**.
+- **Würfel (6 Bilder):** einen Ordner anlegen, z. B. `config/blitziessentials/skies/Mein Würfel/`, darin
+  `north.png`, `south.png`, `east.png`, `west.png`, `up.png`, `down.png` (quadratisch, alle gleich groß).
+  Bei `up.png` liegt Norden am oberen Bildrand, bei `down.png` am unteren.
+- Im Menü **Custom Sky** auf „Neu laden“ drücken. Der Himmel erscheint mit Vorschaubild in der Auswahl.
 
 ## Die .jar über GitHub Actions herunterladen (ohne PC)
 
@@ -228,7 +309,10 @@ Die Versionsnummer muss immer **größer** sein als die vorige (1.2.0 → 1.2.1 
 
 | Datei | Inhalt |
 |---|---|
-| `config/blitziessentials.json` | Alle Einstellungen (Menü, Slot Lock, Item Glow, Kit-Anzeige, Effekte, Begleiter, Cosmetics) |
+| `config/blitziessentials.json` | Alle Einstellungen (Menü, Slot Lock, Item Glow, Kit-Anzeige, Effekte, Begleiter, Cosmetics, Zoom, Hit Color, Treffer-Sounds, Custom Sky, Fullbright) |
+| `config/blitziessentials/hud.json` | HUD-Profile mit allen Positionen und Element-Einstellungen |
+| `config/blitziessentials/sounds/` | Eigene Treffer-Sounds (.ogg) |
+| `config/blitziessentials/skies/` | Eigene Himmel (Panorama-PNG oder Ordner mit 6 Bildern) |
 | `config/blitziessentials/kits.json` | Alle gespeicherten Kits und das aktive Kit |
 | `config/blitziessentials/item_sizes.json` | Item-Größen (nur geänderte Items) und eigene Presets |
 | `config/blitziessentials/license.json` | Dein Key |
@@ -257,9 +341,16 @@ src/main/java/de/blitzi/blitziessentials/
   cosmetics/                    Cosmetics (Rücken-Items): Modelle, Spieler-Ebene, Partikel, Menü
   license/                      Key-System: Prüfung (Ed25519), Speicherung, Key-Fenster
   update/                       Auto-Update: Prüfung, Download + Verifikation, Austausch beim Beenden, Banner
+  zoom/                         Zoom: Steuerung (Animation, Mausrad), HUD (Vignette, Stufe), Menü
+  hitcolor/                     Hit Color: Farben in der Overlay-Textur, Gruppen (andere/ich/Mobs), Menü mit Vorschau
+  hitsounds/                    Treffer-Sounds: Ereignisse, eingebaute + eigene .ogg-Sounds, Menü
+  hud/                          HUD-Editor: Elemente, Profile/Config, Zeichnen, Editor (Ziehen, Einrasten, Panels), CPS
+  sky/                          Custom Sky: Himmel-Erzeugung (prozedural), eigene PNGs, Würfel-Texturen, Renderer, Auswahl
+  fullbright/                   Fullbright: Taste G, Überblenden, Menü (Lightmap/Nebel über Mixins)
 tools/blitzi_keys.py            Schlüsselpaar erzeugen, Keys und Update-Signaturen erstellen
 .github/workflows/              build (Artifact), keypair (Schlüsselpaar), key (Key erstellen), release (Release veröffentlichen)
-  mixin/                        Mixins (Droppen, Items am Boden, Kit-Anzeige, Angriffe, Totem-Pakete, Kamera, Tier-Einfärbung)
+  mixin/                        Mixins (Droppen, Items am Boden, Kit-Anzeige, Angriffe, Totem-Pakete, Kamera, Tier-Einfärbung,
+                                Zoom/Sichtfeld, Maus, Treffer-Farbe, Sounds, Himmel, Wolken, Nebel, Lightmap)
 ```
 
 **Neue Funktion hinzufügen:**
@@ -270,6 +361,8 @@ tools/blitzi_keys.py            Schlüsselpaar erzeugen, Keys und Update-Signatu
 
 **Neuer Begleiter:** in `companions/Species.java` eine Zeile ergänzen (Tierart, Seltenheit, Größe) und den Namen in die Sprachdateien eintragen.
 **Neues Cosmetic:** Modell in `cosmetics/CosmeticModels.java` bauen und in `cosmetics/CosmeticItem.java` eintragen.
+**Neues HUD-Element:** Klasse von `HudElement` ableiten (Zeilen über `lines()` oder eigenes `draw()`), in `hud/HudElements.ALL` eintragen, Namen `blitziessentials.hud.el.<id>` in die Sprachdateien.
+**Neuer eingebauter Himmel:** in `sky/BuiltinSkies.java` eine `SkyDefinition` schreiben (Farbe pro Blickrichtung), in `ALL` eintragen, Namen `blitziessentials.sky.name.<id>` ergänzen.
 
 Lokal bauen (nur mit PC): `./gradlew build` → `build/libs/blitziessentials-<version>.jar`.
 
@@ -277,7 +370,10 @@ Lokal bauen (nur mit PC): `./gradlew build` → `build/libs/blitziessentials-<ve
 
 **Fertig und im Spiel getestet:** Hauptmenü, Slot Lock, Item-Größe, Item Glow, Inventar-Kits, Effekte (Mace, Totem, Kill),
 Begleiter (27 Arten), Cosmetics (11 Rücken-Items), Key-System (Eingabe, Ablehnung, Freischaltung),
-Auto-Update (gefundenes Update, falsche Prüfsumme wird abgelehnt, Download + Signaturprüfung, Austausch der Datei unter Linux).
+Auto-Update (gefundenes Update, falsche Prüfsumme wird abgelehnt, Download + Signaturprüfung, Austausch der Datei unter Linux),
+Zoom, Hit Color (Mobs, Vorschau), Treffer-Sounds (eigene .ogg wird gefunden und dekodiert), HUD-Editor (alle Elemente,
+Ziehen mit Einrasten, Element-Panel, Elemente-Liste, Export/Import, Balken-Modus), Custom Sky (alle 7 Himmel, eigenes Panorama
+mit richtiger Ausrichtung, Tageszeit-Wechsel, Nether, Vorschaubilder), Fullbright (Nacht, Unterwasser, Überblenden).
 
 **Ideen zum Verbessern:**
 - Kill-Effekte wurden nur mit der Vorschau getestet (ein zweiter echter Spieler fehlte im Test). Die Erkennung nutzt das Todes-Ereignis des Servers und die Lebenspunkte.
@@ -288,3 +384,9 @@ Auto-Update (gefundenes Update, falsche Prüfsumme wird abgelehnt, Download + Si
 - Mehr Cosmetics-Animationen (z. B. Rücken-Item wackelt beim Springen) und eigene Texturen statt einfarbiger Würfel.
 - Der Austausch unter Windows (Hilfsskript) und macOS konnte hier nicht getestet werden.
 - Release-Notizen im Update-Banner anzeigen.
+- Treffer-Sounds konnten im Test-Container nicht angehört werden (kein Audiogerät); das Laden und Dekodieren ist geprüft.
+- Hit Color und Treffer-Sounds gegen echte Spieler wurden nur mit Mobs bzw. der Vorschau getestet.
+- HUD: weitere Elemente (z. B. Kompass-Leiste, Durability-Warnung als Popup, Ziel-Info des anvisierten Spielers).
+- Custom Sky: OptiFine-Himmelsformat (3×2-Raster) zusätzlich unterstützen; animierte eigene Himmel (mehrere Bilder).
+- Custom Sky im Nether ist nur über dem Nether-Dach oder durch Lücken sichtbar, weil der Nether-Nebel sehr dicht ist.
+- Fullbright: eigene Stufe für Höhlen/Unterwasser getrennt einstellbar.
