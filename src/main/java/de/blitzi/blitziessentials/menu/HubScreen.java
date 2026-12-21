@@ -184,7 +184,7 @@ public class HubScreen extends BlitziScreen {
         addRenderableWidget(new RoundedButton(gridX, by, bw, 18, Component.translatable("blitziessentials.tile.settings"),
                 b -> openFixed("settings", MenuRegistry.settingsFactory().apply(this))).accent(0xFF8B93B0));
         addRenderableWidget(new RoundedButton(gridX + bw + 6, by, gridW - 2 * bw - 12, 18, Component.translatable("blitziessentials.hub.cat.design"),
-                b -> navigate(new ComingSoonScreen(this, Component.translatable("blitziessentials.hub.cat.design"), () -> new ItemStack(Items.BRUSH), null)))
+                b -> openFixed("design", new de.blitzi.blitziessentials.design.DesignScreen(this)))
                 .accent(Theme.ACCENT));
         addRenderableWidget(new RoundedButton(gridX + gridW - bw, by, bw, 18, Component.translatable("blitziessentials.footer.companions"),
                 b -> openFixed("companions", MenuRegistry.companionsFactory().apply(this))).accent(Theme.BLUE));
@@ -334,7 +334,7 @@ public class HubScreen extends BlitziScreen {
         for (int i = 0; i < tiles.size(); i++) {
             int y = tileY(i);
             if (y + TILE_H < areaTop || y > areaBottom) continue;
-            float h = anim("tile_" + tiles.get(i).id(), i == hovered, 14f, dt);
+            float h = anim("tile_" + tiles.get(i).id(), Anim.HOVER && i == hovered, 14f, dt);
             renderTile(g, tiles.get(i), tileX(i), y, h, i == hovered && onDot(i, mx, my), dt, a);
         }
         if (!results.isEmpty()) {
@@ -367,17 +367,17 @@ public class HubScreen extends BlitziScreen {
         for (int i = 1; i <= 4; i++) {
             RenderUtil.roundedRect(g, px - i, py - i + 2, pw + 2 * i, ph + 2 * i, 10 + i, RenderUtil.withAlpha(0x22000000, a));
         }
-        RenderUtil.roundedBox(g, px, py, pw, ph, 10, col(0xF0161821), col(Anim.lerpColor(Theme.PANEL_BORDER, Theme.ACCENT, 0.35f)));
+        RenderUtil.roundedBox(g, px, py, pw, ph, 10, col(Theme.PANEL), col(Anim.lerpColor(Theme.PANEL_BORDER, Theme.ACCENT, 0.35f)));
         // Verlauf von oben (Akzentfarbe) nach unten
-        int top = Anim.lerpColor(0xFF161821, Theme.ACCENT, 0.12f);
-        g.fillGradient(px + 2, py + 2, px + pw - 2, py + ph / 2, col(top), col(0xFF161821));
+        int top = Anim.lerpColor((Theme.PANEL | 0xFF000000), Theme.ACCENT, 0.12f);
+        g.fillGradient(px + 2, py + 2, px + pw - 2, py + ph / 2, col(top), col((Theme.PANEL | 0xFF000000)));
         // Akzent-Linie oben
         RenderUtil.roundedRect(g, px + 20, py, pw - 40, 2, 1, col(Theme.ACCENT));
 
         // Blitz-Funken: fallen langsam durch das Fenster (rein aus der Zeit berechnet, kein Zustand)
         if (Anim.enabled()) {
             long t = Anim.now();
-            int[] colors = {Theme.ACCENT, 0xFFFFFFFF, Theme.ACCENT, Theme.ORANGE};
+            int[] colors = {Theme.ACCENT, Theme.TEXT, Theme.ACCENT, Theme.ACCENT_2};
             for (int i = 0; i < 18; i++) {
                 float seed = (i * 0.6180339f) % 1f;
                 float speed = 0.010f + ((i * 37) % 11) / 1100f;
@@ -400,12 +400,12 @@ public class HubScreen extends BlitziScreen {
 
     private void renderTile(GuiGraphics g, Entry tile, int x, int y, float h, boolean dotHover, float dt, float a) {
         int accent = tile.accent();
-        int base = Anim.lerpColor(0xFF1E2130, 0xFF282C3E, h);
+        int base = Anim.lerpColor(Theme.TILE, Theme.TILE_HOVER, h);
         // Leuchten beim Hover
         if (h > 0.01f) {
             RenderUtil.roundedRect(g, x - 1, y - 1, tileW + 2, TILE_H + 2, 7, RenderUtil.withAlpha((accent & 0xFFFFFF) | 0x40000000, a * h));
         }
-        RenderUtil.roundedBox(g, x, y, tileW, TILE_H, 6, col(base), col(Anim.lerpColor(Anim.lerpColor(0xFF2C3042, accent, 0.25f), accent, h)));
+        RenderUtil.roundedBox(g, x, y, tileW, TILE_H, 6, col(base), col(Anim.lerpColor(Anim.lerpColor(Theme.PANEL_BORDER, accent, 0.25f), accent, h)));
         // Farbiger Verlauf von unten (Kachelfarbe) nach oben
         g.fillGradient(x + 1, y + TILE_H / 2, x + tileW - 1, y + TILE_H - 1,
                 RenderUtil.withAlpha(base, a), RenderUtil.withAlpha(Anim.lerpColor(base, accent, 0.18f + 0.17f * h), a));
@@ -421,14 +421,14 @@ public class HubScreen extends BlitziScreen {
         int ty = two ? y + 21 : y + 27;
         for (int l = 0; l < Math.min(2, lines.size()); l++) {
             FormattedCharSequence line = lines.get(l);
-            g.drawString(font, line, x + (tileW - font.width(line)) / 2, ty + l * 9, col(Theme.TEXT), true);
+            g.drawString(font, line, x + (tileW - font.width(line)) / 2, ty + l * 9, col(Theme.TEXT), Theme.shadow());
         }
 
         // Statuspunkt oben rechts (grün = an), anklickbar
         if (tile.hasToggle()) {
             boolean on = tile.on().getAsBoolean();
             float t = anim("dot_" + tile.id(), on, 12f, dt);
-            int dc = Anim.lerpColor(0xFF5E6273, Theme.ON, t);
+            int dc = Anim.lerpColor(Theme.TEXT_DISABLED, Theme.ON, t);
             int dx = x + tileW - 9, dy = y + 4;
             if (dotHover) RenderUtil.roundedRect(g, dx - 2, dy - 2, 9, 9, 4, col((dc & 0xFFFFFF) | 0x50000000));
             RenderUtil.roundedRect(g, dx, dy, 5, 5, 2, col(dc));
@@ -440,7 +440,7 @@ public class HubScreen extends BlitziScreen {
     private void renderResult(GuiGraphics g, Result r, int x, int y, int w, float h, float a) {
         Entry e = r.entry();
         RenderUtil.roundedBox(g, x, y, w, RESULT_H, 5,
-                col(Anim.lerpColor(0xFF1E2130, 0xFF282C3E, h)), col(Anim.lerpColor(0xFF2C3042, e.accent(), 0.4f + 0.6f * h)));
+                col(Anim.lerpColor(Theme.TILE, Theme.TILE_HOVER, h)), col(Anim.lerpColor(Theme.PANEL_BORDER, e.accent(), 0.4f + 0.6f * h)));
         if (a > 0.5f) RenderUtil.renderItemScaled(g, e.icon().get(), x + 4, y + 1, 1f);
         Component in = Component.translatable("blitziessentials.hub.search.in", e.title());
         int inW = Math.min(font.width(in), w / 2);

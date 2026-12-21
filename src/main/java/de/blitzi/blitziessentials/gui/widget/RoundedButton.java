@@ -126,7 +126,7 @@ public class RoundedButton extends AbstractButton implements de.blitzi.blitziess
         Font font = Minecraft.getInstance().font;
         float a = BlitziScreen.alpha();
         float dt = clock.tick();
-        hover = Anim.approach(hover, active && isHoveredOrFocused() ? 1f : 0f, 14f, dt);
+        hover = Anim.approach(hover, Anim.HOVER && active && isHoveredOrFocused() ? 1f : 0f, 14f, dt);
 
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
         boolean confirming = isConfirming();

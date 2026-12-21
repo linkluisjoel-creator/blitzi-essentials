@@ -88,7 +88,7 @@ public final class RenderUtil {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(scale, scale);
-        g.drawString(font, text, 0, 0, color, true);
+        g.drawString(font, text, 0, 0, color, Theme.shadow());
         g.pose().popMatrix();
     }
 

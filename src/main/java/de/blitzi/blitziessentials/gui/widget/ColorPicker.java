@@ -139,7 +139,7 @@ public class ColorPicker extends AbstractWidget implements BlitziScreen.KeyCaptu
         RenderUtil.roundedRect(g, x, hy, HEX_H, HEX_H, 3, RenderUtil.withAlpha(color() | (alpha ? 0 : 0xFF000000), a));
         String hex = editingHex ? hexText + ((de.blitzi.blitziessentials.gui.Anim.now() / 400) % 2 == 0 ? "_" : "")
                 : (alpha ? String.format("#%08X", color()) : String.format("#%06X", color() & 0xFFFFFF));
-        RenderUtil.roundedBox(g, x + HEX_H + 3, hy, w - HEX_H - 3, HEX_H, Theme.radius(HEX_H), RenderUtil.withAlpha(0xFF101218, a),
+        RenderUtil.roundedBox(g, x + HEX_H + 3, hy, w - HEX_H - 3, HEX_H, Theme.radius(HEX_H), RenderUtil.withAlpha(Theme.FIELD, a),
                 RenderUtil.withAlpha(editingHex ? Theme.ACCENT : Theme.BUTTON_BORDER, a));
         g.drawString(font, hex, x + HEX_H + 8, hy + 3, RenderUtil.withAlpha(Theme.TEXT, a), false);
 

@@ -154,6 +154,14 @@ Rechts kannst du jeden Bestandteil einzeln an- und ausschalten. Alles sind nur P
 - Stufe **0–100 %** getrennt für **Oberwelt**, **Nether** und **End**, sanftes Überblenden (Dauer einstellbar).
 - Nebel wird mit aufgehellt, **bessere Sicht unter Wasser** (Wasser-Nebel weiter weg).
 
+### Design (Button im Hauptmenü oder *Einstellungen → Design öffnen*)
+Alle Änderungen gelten **sofort** und werden automatisch gespeichert. Rechts zeigt eine **Live-Vorschau** das Ergebnis.
+- **Themes:** Blitzi (Weiß-Grün, Standard), Dunkel, Hell, Ozean, Sunset, Samurai und Eigenes. Das aktive Theme hat einen Rahmen und einen Haken.
+- **Farben:** Hintergrund, Panels, Akzent, Akzent 2, Text und Rahmen mit dem Farbwähler (Farbkreis, Helligkeit, HEX, zuletzt benutzte Farben). Akzent einfarbig, als Verlauf oder als Regenbogen (Tempo einstellbar). „Als eigenes Theme speichern“ legt die Farben unter einem Namen ab.
+- **Layout:** Menü-Größe (75 – 125 %, wird beim Loslassen übernommen), Ecken-Radius, Kompakt-Modus, feste Buttons unten ein/aus.
+- **Effekte:** Unschärfe hinter dem Menü (an/aus und Stärke), Panel-Deckkraft, Hintergrund-Abdunklung, Animationen an/aus und Tempo, Hover-Effekt, Übergang (Gleiten, Blenden, Keiner).
+- **Teilen:** Theme als Code exportieren (`BLITZI-THEME:…`) und importieren, gespeicherte Themes laden, umbenennen und löschen, „Design auf Standard zurücksetzen“ (mit Bestätigung).
+
 ### Einstellungen
 - Ganz oben **Language / Sprache** (immer zweisprachig beschriftet): öffnet das Sprach-Menü, siehe [Sprache](#sprache-englisch--deutsch).
 - Animationen an/aus, Deckkraft des Menü-Hintergrunds, Config neu laden, **Automatisch aktualisieren**.
@@ -405,9 +413,11 @@ Auto-Update (gefundenes Update, falsche Prüfsumme wird abgelehnt, Download + Si
 Zoom, Hit Color (Mobs, Vorschau), Treffer-Sounds (eigene .ogg wird gefunden und dekodiert), HUD-Editor (alle Elemente,
 Ziehen mit Einrasten, Element-Panel, Elemente-Liste, Export/Import, Balken-Modus), Custom Sky (alle 7 Himmel, eigenes Panorama
 mit richtiger Ausrichtung, Tageszeit-Wechsel, Nether, Vorschaubilder), Fullbright (Nacht, Unterwasser, Überblenden), Sprachsystem (Englisch beim ersten Start auch bei deutschem Minecraft,
-sofortiger Wechsel auf Deutsch und zurück, Tastenbelegungen bleiben in der Minecraft-Sprache).
+sofortiger Wechsel auf Deutsch und zurück, Tastenbelegungen bleiben in der Minecraft-Sprache), Design-Menü (alle 7 Themes,
+Farben, Layout, Effekte, Export/Import, gespeicherte Themes, Menü-Größe und Unschärfe).
 
 **Ideen zum Verbessern:**
+- Design: Schriftgröße lässt sich noch nicht einstellen (die Menü-Größe skaliert Schrift und Elemente zusammen). Einige ältere Menüs haben noch feste dunkle Farben und passen erst nach dem Umbau (Design Teil 5) ganz zum hellen Theme.
 - Kill-Effekte wurden nur mit der Vorschau getestet (ein zweiter echter Spieler fehlte im Test). Die Erkennung nutzt das Todes-Ereignis des Servers und die Lebenspunkte.
 - Der Pixel-Zerfall könnte die echten Skin-Farben des Spielers benutzen statt fester Farben.
 - Begleiter laufen nicht um Hindernisse herum (sie gleiten zur Zielposition und springen bei großer Entfernung hinterher).

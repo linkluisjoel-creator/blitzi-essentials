@@ -44,7 +44,7 @@ public class BlitziTextField extends EditBox implements BlitziScreen.Tooltipped 
         float a = BlitziScreen.alpha();
         int border = Anim.lerpColor(Anim.lerpColor(Theme.BUTTON_BORDER, Theme.TEXT_DIM, hover * 0.5f), Theme.ACCENT, focus);
         RenderUtil.roundedBox(g, getX(), getY(), getWidth(), getHeight(), Theme.radius(getHeight()),
-                RenderUtil.withAlpha(0xFF101218, a), RenderUtil.withAlpha(border, a));
+                RenderUtil.withAlpha(Theme.FIELD, a), RenderUtil.withAlpha(border, a));
         drawExtras(g);
     }
 

@@ -32,7 +32,10 @@ import java.util.function.Supplier;
  */
 public abstract class OptionsScreen extends BlitziScreen {
 
-    protected static final int ROW = 22;
+    /** Zeilenhöhe (kompakter Modus im Design-Menü: weniger Abstand). */
+    protected static int row() {
+        return de.blitzi.blitziessentials.config.BlitziConfig.get().design.compact ? 20 : 22;
+    }
 
     /** Eine Zeile im Menü (Widget oder Überschrift) mit ihrer Position ohne Scrollen. */
     private record Row(@Nullable AbstractWidget widget, @Nullable Component header, int x, int baseY, int w, @Nullable Component tooltip) {}
@@ -189,7 +192,7 @@ public abstract class OptionsScreen extends BlitziScreen {
         void finish() {
             if (col != 0) {
                 col = 0;
-                y += ROW + pendingExtra;
+                y += row() + pendingExtra;
                 pendingExtra = 0;
             }
         }
@@ -233,10 +236,10 @@ public abstract class OptionsScreen extends BlitziScreen {
             rows.add(new Row(widget, null, x, y, widget.getWidth(), nextTooltip));
             nextTooltip = null;
             if (full || !twoCols) {
-                y += ROW;
+                y += row();
             } else if (++col == 2) {
                 col = 0;
-                y += ROW + pendingExtra;
+                y += row() + pendingExtra;
                 pendingExtra = 0;
             }
             return widget;
@@ -275,10 +278,10 @@ public abstract class OptionsScreen extends BlitziScreen {
             widget.setHeight(h);
             rows.add(new Row(widget, null, x, y, colW, nextTooltip));
             nextTooltip = null;
-            pendingExtra = Math.max(pendingExtra, h - ROW + 4);
+            pendingExtra = Math.max(pendingExtra, h - row() + 4);
             if (!twoCols || ++col == 2) {
                 col = 0;
-                y += ROW + pendingExtra;
+                y += row() + pendingExtra;
                 pendingExtra = 0;
             }
             return widget;

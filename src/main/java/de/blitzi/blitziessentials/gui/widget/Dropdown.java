@@ -118,7 +118,7 @@ public class Dropdown<T> extends AbstractButton implements BlitziScreen.Tooltipp
             float a = Anim.easeOutCubic((Anim.now() - openedAt) / 120f);
             int shown = (int) (h * (Anim.enabled() ? a : 1f));
             UI.shadow(g, x, y, w, shown, a);
-            RenderUtil.roundedBox(g, x, y, w, shown, Theme.radius(ROW), RenderUtil.withAlpha(0xFF14161D, a), RenderUtil.withAlpha(Theme.ACCENT, a));
+            RenderUtil.roundedBox(g, x, y, w, shown, Theme.radius(ROW), RenderUtil.withAlpha(Theme.FIELD, a), RenderUtil.withAlpha(Theme.ACCENT, a));
             g.enableScissor(x, y, x + w, y + shown);
             T cur = get.get();
             for (int i = 0; i < rows; i++) {

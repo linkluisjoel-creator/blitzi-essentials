@@ -200,16 +200,16 @@ public class RoundedSlider extends AbstractSliderButton implements BlitziScreen.
             String value = editing ? editText + ((Anim.now() / 400) % 2 == 0 ? "_" : " ") : full.substring(sep + 2);
             pillW = Math.max(28, font.width(value) + 10);
             pillX = x + w - pillW - 3;
-            int pillFill = editing ? 0xFF101218 : 0x60000000;
+            int pillFill = editing ? Theme.FIELD : 0x60000000;
             RenderUtil.roundedBox(g, pillX, y + 2, pillW, h - 4, Theme.radius(h - 4), RenderUtil.withAlpha(pillFill, a),
                     RenderUtil.withAlpha(editing ? Theme.ACCENT : 0x00000000, a));
             g.drawString(font, value, pillX + (pillW - font.width(value)) / 2, y + (h - 8) / 2, textCol, false);
             var nameText = RenderUtil.ellipsize(font, Component.literal(name), pillX - x - 8);
-            g.drawString(font, nameText, x + 6, y + (h - 8) / 2, textCol, true);
+            g.drawString(font, nameText, x + 6, y + (h - 8) / 2, textCol, Theme.shadow());
         } else {
             pillX = pillW = 0;
             var text = RenderUtil.ellipsize(font, getMessage(), w - 8);
-            g.drawString(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, textCol, true);
+            g.drawString(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, textCol, Theme.shadow());
         }
     }
 }

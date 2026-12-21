@@ -50,10 +50,15 @@ public class SettingsScreen extends BlitziScreen {
 
         // Ganz oben: Sprache (Titel immer zweisprachig, damit man ihn in jeder Sprache findet)
         var lang = de.blitzi.blitziessentials.lang.BlitziLang.byCode(de.blitzi.blitziessentials.lang.BlitziLang.code());
-        addRenderableWidget(new RoundedButton(leftX, contentTop() + 2, colW * 2 + 10, 20,
+        addRenderableWidget(new RoundedButton(leftX, contentTop() + 2, colW, 20,
                 Component.literal("Language / Sprache: " + (lang != null ? lang.nativeName() : "English")),
                 b -> navigate(new LanguageScreen(this)))
                 .primary().tooltip(Component.translatable("blitziessentials.lang.tip")));
+        // Daneben: Design öffnen
+        addRenderableWidget(new RoundedButton(rightX, contentTop() + 2, colW, 20,
+                Component.translatable("blitziessentials.design.open"),
+                b -> navigate(new de.blitzi.blitziessentials.design.DesignScreen(this)))
+                .primary().tooltip(Component.translatable("blitziessentials.design.open.tip")));
         int y = contentTop() + 16 + LANG_OFFSET;
 
         // Linke Spalte: Menü

@@ -69,8 +69,18 @@ public abstract class BlitziScreen extends Screen {
         keepFade = false;
     }
 
+    /** Größe aller Blitzi-Menüs (Design-Menü → Layout). Mausposition wird im MouseHandlerScaleMixin umgerechnet. */
+    public static float uiScale() {
+        return BlitziConfig.get().design.uiScale;
+    }
+
     @Override
     protected final void init() {
+        float s = uiScale();
+        if (s != 1f) { // bei anderer UI-Größe ist der Bildschirm für das Menü kleiner/größer
+            width = Math.round(minecraft.getWindow().getGuiScaledWidth() / s);
+            height = Math.round(minecraft.getWindow().getGuiScaledHeight() / s);
+        }
         if (!keepFade) {
             openedAt = Anim.now();
             closingAt = -1;
@@ -182,10 +192,11 @@ public abstract class BlitziScreen extends Screen {
     private void initFooter() {
         if (!showFooter()) return;
         int y = height - FOOTER_HEIGHT + 5;
+        boolean fixed = BlitziConfig.get().design.showFixedButtons;
         int sideW = Math.min(90, (width - 120) / 2 - 12);
 
-        // Unten links: Einstellungen (immer sichtbar)
-        addRenderableWidget(new RoundedButton(8, y, sideW, 20,
+        // Unten links: Einstellungen (im Design-Menü ausblendbar)
+        if (fixed) addRenderableWidget(new RoundedButton(8, y, sideW, 20,
                 Component.translatable("blitziessentials.tile.settings"),
                 b -> openFooterScreen("settings", MenuRegistry.settingsFactory()))
                 .accent(0xFF8B93B0).selected("settings".equals(footerId())));
@@ -194,8 +205,8 @@ public abstract class BlitziScreen extends Screen {
         int backW = 96;
         addRenderableWidget(new RoundedButton((width - backW) / 2, y, backW, 20, backLabel(), b -> onClose()));
 
-        // Unten rechts: Begleiter (immer sichtbar)
-        addRenderableWidget(new RoundedButton(width - sideW - 8, y, sideW, 20,
+        // Unten rechts: Begleiter (im Design-Menü ausblendbar)
+        if (fixed) addRenderableWidget(new RoundedButton(width - sideW - 8, y, sideW, 20,
                 Component.translatable("blitziessentials.footer.companions"),
                 b -> openFooterScreen("companions", MenuRegistry.companionsFactory()))
                 .accent(Theme.BLUE).selected("companions".equals(footerId())));
@@ -210,7 +221,7 @@ public abstract class BlitziScreen extends Screen {
 
     /** Wechselt (mit Ausblend-Animation) zu einem anderen Menü bzw. zurück ins Spiel (null). */
     public void navigate(@Nullable Screen next) {
-        if (!Anim.enabled()) {
+        if (!Anim.enabled() || "NONE".equals(BlitziConfig.get().design.transition)) {
             minecraft.setScreen(next);
             return;
         }
@@ -241,7 +252,7 @@ public abstract class BlitziScreen extends Screen {
 
     /** Berechnet die aktuelle Deckkraft aus Ein- und Ausblenden. */
     private float computeAlpha() {
-        if (!Anim.enabled()) return 1f;
+        if (!Anim.enabled() || "NONE".equals(BlitziConfig.get().design.transition)) return 1f;
         float in = Anim.easeOutCubic((Anim.now() - openedAt) * Anim.SPEED / (float) FADE_MS);
         if (closingAt >= 0) {
             float out = 1f - Math.min(1f, (Anim.now() - closingAt) * Anim.SPEED / (float) FADE_MS);
@@ -255,12 +266,20 @@ public abstract class BlitziScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderAlpha = computeAlpha();
+        var design = BlitziConfig.get().design;
+        // Unschärfe der Welt dahinter (Stärke über OptionsBlurMixin)
+        if (design.blur && minecraft.level != null) g.blurBeforeThisStratum();
+        g.pose().pushMatrix();
+        float s = uiScale();
+        if (s != 1f) g.pose().scale(s, s);
         float opacity = BlitziConfig.get().general.backgroundOpacity;
         g.fill(0, 0, width, height, RenderUtil.withAlpha(Theme.BACKDROP, opacity * renderAlpha));
-        // feine Linien unter dem Titel und über der festen Leiste
-        if (!showFooter()) return; // Hauptmenü: eigenes Panel ohne Linien
-        g.fill(0, headerHeight(), width, headerHeight() + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
-        g.fill(0, height - FOOTER_HEIGHT, width, height - FOOTER_HEIGHT + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
+        // feine Linien unter dem Titel und über der festen Leiste (das Hauptmenü hat ein eigenes Panel)
+        if (showFooter()) {
+            g.fill(0, headerHeight(), width, headerHeight() + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
+            g.fill(0, height - FOOTER_HEIGHT, width, height - FOOTER_HEIGHT + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
+        }
+        g.pose().popMatrix();
     }
 
     @Override
@@ -268,7 +287,10 @@ public abstract class BlitziScreen extends Screen {
         Theme.tick();
         renderAlpha = computeAlpha();
         // Beim Einblenden gleitet alles leicht von unten nach oben
-        float slide = (1f - renderAlpha) * 8f;
+        float slide = "SLIDE".equals(BlitziConfig.get().design.transition) ? (1f - renderAlpha) * 8f : 0f;
+        g.pose().pushMatrix();
+        float s = uiScale();
+        if (s != 1f) g.pose().scale(s, s);
         g.pose().pushMatrix();
         g.pose().translate(0, slide);
 
@@ -294,6 +316,7 @@ public abstract class BlitziScreen extends Screen {
         Tooltips.render(g, mouseX, mouseY, width, height);
         g.nextStratum();
         Toasts.render(g, width);
+        g.pose().popMatrix(); // UI-Größe
     }
 
     // ===================== Overlay & Eingaben =====================
@@ -390,7 +413,7 @@ public abstract class BlitziScreen extends Screen {
     /** Titel oben mittig mit gelber Akzentlinie. */
     protected void renderTitle(GuiGraphics g) {
         float scale = 1.5f;
-        RenderUtil.drawScaledCentered(g, font, title, width / 2f, 9, scale, RenderUtil.withAlpha(Theme.TEXT, renderAlpha), true);
+        RenderUtil.drawScaledCentered(g, font, title, width / 2f, 9, scale, RenderUtil.withAlpha(Theme.TEXT, renderAlpha), Theme.shadow());
         int lineW = (int) (font.width(title) * scale * 0.5f);
         RenderUtil.roundedRect(g, width / 2 - lineW / 2, 26, lineW, 2, 1, RenderUtil.withAlpha(Theme.ACCENT, renderAlpha));
     }

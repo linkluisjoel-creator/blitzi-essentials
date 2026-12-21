@@ -17,6 +17,14 @@ public final class Anim {
     /** Tempo-Faktor aller Animationen (Design-Menü: 0.5 = langsam, 2 = schnell). */
     public static float SPEED = 1f;
 
+    /** Hover-Effekte an (Design-Menü → Effekte). */
+    public static boolean HOVER = true;
+
+    /** Hover-Wert, der den Hover-Schalter beachtet. */
+    public static float hover(float h) {
+        return HOVER ? h : 0f;
+    }
+
     /** Sind Animationen in den Einstellungen eingeschaltet? */
     public static boolean enabled() {
         return BlitziConfig.get().general.animations;

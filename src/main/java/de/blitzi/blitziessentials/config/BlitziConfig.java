@@ -55,6 +55,7 @@ public class BlitziConfig {
     public HitSounds hitSounds = new HitSounds();
     public Sky sky = new Sky();
     public Fullbright fullbright = new Fullbright();
+    public de.blitzi.blitziessentials.design.Design design = new de.blitzi.blitziessentials.design.Design();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
@@ -377,6 +378,7 @@ public class BlitziConfig {
             }
         }
         instance.validate();
+        de.blitzi.blitziessentials.design.Themes.apply(); // Design (Farben, Größe, Effekte) übernehmen
         save();
     }
 
@@ -416,6 +418,8 @@ public class BlitziConfig {
         if (general.recentColors == null) general.recentColors = new java.util.ArrayList<>();
         if (general.favorites == null) general.favorites = new java.util.ArrayList<>();
         if (general.recentFeatures == null) general.recentFeatures = new java.util.ArrayList<>();
+        if (design == null) design = new de.blitzi.blitziessentials.design.Design();
+        design.fix();
         if (general.language == null || general.language.isBlank()) general.language = "en";
         if (slotLock == null) slotLock = new SlotLock();
         if (itemDisplay == null) itemDisplay = new ItemDisplay();

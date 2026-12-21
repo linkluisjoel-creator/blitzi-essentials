@@ -45,6 +45,9 @@ public final class Theme {
     public static int SLOT_HOVER = 0xFF2E3242;
     public static int SLOT_LOCKED = 0xFF3A2A14;
 
+    /** Eingabefelder (Text, HEX, Dropdown-Liste). */
+    public static int FIELD = 0xFF101218;
+
     /** Auswahl in Listen. */
     public static int SELECTED = 0xFF2F3550;
 
@@ -65,6 +68,12 @@ public final class Theme {
     public static int RADIUS = 6;
     public static int SPACING = 4;
     public static float FONT_SCALE = 1f;
+
+    /** Textschatten nur bei heller Schrift (auf hellen Themes sieht ein Schatten unsauber aus). */
+    public static boolean shadow() {
+        int c = TEXT;
+        return (0.299f * ((c >> 16) & 255) + 0.587f * ((c >> 8) & 255) + 0.114f * (c & 255)) / 255f > 0.5f;
+    }
 
     /** Ecken-Radius für ein Element der Höhe h. */
     public static int radius(int h) {

@@ -22,6 +22,7 @@ public final class UI {
 
     /** Karte (z. B. Funktion auf der Startseite), hover = 0 … 1 für die Hervorhebung. */
     public static void card(GuiGraphics g, int x, int y, int w, int h, float hover, float alpha) {
+        hover = Anim.hover(hover);
         shadow(g, x, y, w, h, alpha * (0.5f + hover * 0.5f));
         int fill = Anim.lerpColor(Theme.TILE, Theme.TILE_HOVER, hover);
         int border = Anim.lerpColor(Theme.PANEL_BORDER, Theme.ACCENT, hover * 0.8f);
