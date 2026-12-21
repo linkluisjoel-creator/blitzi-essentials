@@ -42,6 +42,7 @@ public class BlitziEssentialsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BlitziConfig.load();
+        de.blitzi.blitziessentials.lang.BlitziLang.init(); // eigene Mod-Sprache (Standard: Englisch)
 
         FeatureManager.registerAll();
         // Toasts (oben rechts) auch im Spiel anzeigen, wenn kein Menü offen ist

@@ -46,8 +46,15 @@ public class SettingsScreen extends BlitziScreen {
         int colW = Math.min(180, (width - 50) / 2);
         int leftX = width / 2 - colW - 5;
         int rightX = width / 2 + 5;
-        int y = contentTop() + 16;
         int step = 24;
+
+        // Ganz oben: Sprache (Titel immer zweisprachig, damit man ihn in jeder Sprache findet)
+        var lang = de.blitzi.blitziessentials.lang.BlitziLang.byCode(de.blitzi.blitziessentials.lang.BlitziLang.code());
+        addRenderableWidget(new RoundedButton(leftX, contentTop() + 2, colW * 2 + 10, 20,
+                Component.literal("Language / Sprache: " + (lang != null ? lang.nativeName() : "English")),
+                b -> navigate(new LanguageScreen(this)))
+                .primary().tooltip(Component.translatable("blitziessentials.lang.tip")));
+        int y = contentTop() + 16 + LANG_OFFSET;
 
         // Linke Spalte: Menü
         addRenderableWidget(new ToggleSwitch(leftX, y, colW, 18, Component.translatable("blitziessentials.settings.animations"),
@@ -57,6 +64,7 @@ public class SettingsScreen extends BlitziScreen {
                 v -> { cfg.general.backgroundOpacity = (float) v; BlitziConfig.save(); }));
         addRenderableWidget(new RoundedButton(leftX, y + step * 2, colW, 18, Component.translatable("blitziessentials.settings.reload"), b -> {
             BlitziConfig.load();
+            de.blitzi.blitziessentials.lang.BlitziLang.init(); // Sprache aus der Config übernehmen
             minecraft.setScreen(new SettingsScreen(parent));
         }));
 
@@ -77,13 +85,17 @@ public class SettingsScreen extends BlitziScreen {
         }
     }
 
+    /** Platz für den Sprach-Button ganz oben. */
+    private static final int LANG_OFFSET = 28;
+
     @Override
     protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int colW = Math.min(180, (width - 50) / 2);
-        g.drawString(font, Component.translatable("blitziessentials.settings.menu"), width / 2 - colW - 5, contentTop() + 4, col(Theme.ACCENT), false);
-        g.drawString(font, Component.translatable("blitziessentials.settings.kits"), width / 2 + 5, contentTop() + 4, col(Theme.ACCENT), false);
+        int top = contentTop() + LANG_OFFSET;
+        g.drawString(font, Component.translatable("blitziessentials.settings.menu"), width / 2 - colW - 5, top + 4, col(Theme.ACCENT), false);
+        g.drawString(font, Component.translatable("blitziessentials.settings.kits"), width / 2 + 5, top + 4, col(Theme.ACCENT), false);
         if (!EXTRA.isEmpty()) {
-            g.drawString(font, Component.translatable("blitziessentials.settings.more"), width / 2 - colW - 5, contentTop() + 16 + 24 * 3 + 3, col(Theme.ACCENT), false);
+            g.drawString(font, Component.translatable("blitziessentials.settings.more"), width / 2 - colW - 5, top + 16 + 24 * 3 + 3, col(Theme.ACCENT), false);
         }
     }
 }

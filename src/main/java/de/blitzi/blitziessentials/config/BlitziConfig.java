@@ -58,6 +58,8 @@ public class BlitziConfig {
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
     public static class General {
+        /** Sprache der Mod ("en" oder "de"), unabhängig von der Minecraft-Sprache. Beim ersten Start Englisch. */
+        public String language = "en";
         /** Ein-/Ausblenden und Hover-Animationen in den Menüs. */
         public boolean animations = true;
         /** Deckkraft des dunklen Menü-Hintergrunds (0.3 – 1.0). */
@@ -414,6 +416,7 @@ public class BlitziConfig {
         if (general.recentColors == null) general.recentColors = new java.util.ArrayList<>();
         if (general.favorites == null) general.favorites = new java.util.ArrayList<>();
         if (general.recentFeatures == null) general.recentFeatures = new java.util.ArrayList<>();
+        if (general.language == null || general.language.isBlank()) general.language = "en";
         if (slotLock == null) slotLock = new SlotLock();
         if (itemDisplay == null) itemDisplay = new ItemDisplay();
         if (kits == null) kits = new Kits();

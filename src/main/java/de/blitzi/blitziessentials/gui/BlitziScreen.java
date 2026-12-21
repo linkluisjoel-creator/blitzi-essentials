@@ -58,7 +58,11 @@ public abstract class BlitziScreen extends Screen {
     /** true während refresh(): dann wird nicht erneut eingeblendet. */
     private boolean keepFade;
 
-    /** Baut alle Widgets neu auf (z. B. nach einer Auswahl), ohne neu einzublenden. */
+    /** Von außen: Widgets neu aufbauen (z. B. nach einem Sprachwechsel). */
+    public void rebuild() {
+        refresh();
+    }
+
     protected void refresh() {
         keepFade = true;
         rebuildWidgets();

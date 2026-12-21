@@ -18,6 +18,7 @@
     "GameRendererMixin",
     "HitColorMixin",
     "ItemEntityRendererMixin",
+    "LanguageManagerMixin",
     "LevelRendererSkyMixin",
     "LightTextureMixin",
     "LivingEntityRendererMixin",

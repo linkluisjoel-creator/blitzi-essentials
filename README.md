@@ -13,6 +13,7 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 - [Key-System](#key-system)
 - [Auto-Update und neue Versionen veröffentlichen](#auto-update-und-neue-versionen-veröffentlichen)
 - [Ablauf für neue Nutzer](#ablauf-für-neue-nutzer)
+- [Sprache (Englisch / Deutsch)](#sprache-englisch--deutsch)
 - [Konfigurationsdateien](#konfigurationsdateien)
 - [Projektaufbau für Entwickler](#projektaufbau-für-entwickler)
 
@@ -154,6 +155,7 @@ Rechts kannst du jeden Bestandteil einzeln an- und ausschalten. Alles sind nur P
 - Nebel wird mit aufgehellt, **bessere Sicht unter Wasser** (Wasser-Nebel weiter weg).
 
 ### Einstellungen
+- Ganz oben **Language / Sprache** (immer zweisprachig beschriftet): öffnet das Sprach-Menü, siehe [Sprache](#sprache-englisch--deutsch).
 - Animationen an/aus, Deckkraft des Menü-Hintergrunds, Config neu laden, **Automatisch aktualisieren**.
 - Kits: Geister-Items, Kit-Anzeige oben und Kit-Tooltips jeweils an/aus.
 
@@ -308,6 +310,32 @@ Die Versionsnummer muss immer **größer** sein als die vorige (1.2.0 → 1.2.1 
 5. Key kopieren → im Fenster **Einfügen → Aktivieren**. Es erscheint „Aktiviert für <Name>“ und das Hauptmenü öffnet sich.
 6. Ab jetzt kommen Updates automatisch: Sie werden heruntergeladen, geprüft und beim nächsten Beenden installiert.
 
+## Sprache (Englisch / Deutsch)
+
+- Die Mod hat ein **eigenes Sprachsystem**, unabhängig von der Minecraft-Sprache. Beim allerersten Start ist sie **immer auf Englisch**.
+- Umstellen: *Settings → Language / Sprache*. Dort gibt es zwei große Karten mit Flagge: **English (Standard)** und **Deutsch**. Die aktive Sprache hat einen gelben Rahmen und einen Haken.
+- Ein Klick wechselt die ganze Mod **sofort** (ohne Neustart, das Menü bleibt offen). Danach kommt die Meldung „Language changed to English“ bzw. „Sprache auf Deutsch geändert“.
+- Schnell umschalten: kleiner **EN/DE**-Button oben rechts im Hauptmenü.
+- Die Wahl steht in `config/blitziessentials.json` unter `"general": { "language": "en" }` und bleibt nach Neustarts und Updates erhalten.
+- Fehlt ein Text in einer Sprache, wird automatisch der englische angezeigt.
+- Nur die Namen der Tastenbelegungen in Minecrafts *Optionen → Steuerung* folgen der Minecraft-Sprache (das verlangt Minecraft).
+
+**Wo liegen die Texte?**
+- `src/main/resources/assets/blitziessentials/blitzi_lang/en.json`: Englisch (Hauptsprache und Rückfall)
+- `src/main/resources/assets/blitziessentials/blitzi_lang/de.json`: Deutsch
+- `src/main/resources/assets/blitziessentials/lang/en_us.json` und `de_de.json`: nur die Tastenbelegungen für Minecraft
+
+Im Code stehen nur Schlüssel (z. B. `Component.translatable("blitziessentials.hub.title")`). Alle Schlüssel, die mit `blitziessentials.` beginnen, liest die Klasse `lang/BlitziLang` aus den eigenen Dateien. Für reinen Text gibt es `BlitziLang.tr("schlüssel", argumente…)`.
+
+**Neue Sprache hinzufügen (z. B. Französisch):**
+1. `en.json` kopieren, als `blitzi_lang/fr.json` speichern und die Texte übersetzen (die Schlüssel links bleiben gleich). Fehlende Zeilen sind kein Problem: Dafür wird Englisch angezeigt.
+2. In `lang/BlitziLang.java` in der Liste `LANGUAGES` eine Zeile ergänzen, zum Beispiel:
+   `new Lang("fr", "Français", "French", new Flag(new int[]{0xFF0055A4, 0xFFFFFFFF, 0xFFEF4135}, true, false))`
+   (Code, Name in der Sprache selbst, englischer Name, Flagge: Streifenfarben, `true` = senkrechte Streifen).
+3. Bauen. Die neue Sprache erscheint automatisch als Karte im Sprach-Menü und im EN/DE-Button.
+
+Neue Texte für Entwickler: `python3 tools/lang_merge.py neu.json` mit dem Format `{"blitziessentials.beispiel": ["Deutsch", "English"]}` trägt sie in beide Dateien ein.
+
 ## Konfigurationsdateien
 
 | Datei | Inhalt |
@@ -360,7 +388,7 @@ tools/blitzi_keys.py            Schlüsselpaar erzeugen, Keys und Update-Signatu
 1. Klasse anlegen, die `BlitziFeature` implementiert, und in `FeatureManager.registerAll()` eintragen.
 2. In `init()` eine Kachel mit `MenuRegistry.registerTile(...)` anmelden. Für die festen Buttons gibt es `MenuRegistry.setCosmeticsFactory(...)` bzw. `setCompanionsFactory(...)`.
 3. Das Menü erbt von `BlitziScreen`. Damit sind Design, Animationen und die feste Leiste automatisch dabei.
-4. Einstellungen als neuen Abschnitt in `BlitziConfig` ergänzen, Texte in `de_de.json` und `en_us.json`.
+4. Einstellungen als neuen Abschnitt in `BlitziConfig` ergänzen, Texte in `blitzi_lang/en.json` und `blitzi_lang/de.json`.
 
 **Neuer Begleiter:** in `companions/Species.java` eine Zeile ergänzen (Tierart, Seltenheit, Größe) und den Namen in die Sprachdateien eintragen.
 **Neues Cosmetic:** Modell in `cosmetics/CosmeticModels.java` bauen und in `cosmetics/CosmeticItem.java` eintragen.
@@ -376,7 +404,8 @@ Begleiter (27 Arten), Cosmetics (11 Rücken-Items), Key-System (Eingabe, Ablehnu
 Auto-Update (gefundenes Update, falsche Prüfsumme wird abgelehnt, Download + Signaturprüfung, Austausch der Datei unter Linux),
 Zoom, Hit Color (Mobs, Vorschau), Treffer-Sounds (eigene .ogg wird gefunden und dekodiert), HUD-Editor (alle Elemente,
 Ziehen mit Einrasten, Element-Panel, Elemente-Liste, Export/Import, Balken-Modus), Custom Sky (alle 7 Himmel, eigenes Panorama
-mit richtiger Ausrichtung, Tageszeit-Wechsel, Nether, Vorschaubilder), Fullbright (Nacht, Unterwasser, Überblenden).
+mit richtiger Ausrichtung, Tageszeit-Wechsel, Nether, Vorschaubilder), Fullbright (Nacht, Unterwasser, Überblenden), Sprachsystem (Englisch beim ersten Start auch bei deutschem Minecraft,
+sofortiger Wechsel auf Deutsch und zurück, Tastenbelegungen bleiben in der Minecraft-Sprache).
 
 **Ideen zum Verbessern:**
 - Kill-Effekte wurden nur mit der Vorschau getestet (ein zweiter echter Spieler fehlte im Test). Die Erkennung nutzt das Todes-Ereignis des Servers und die Lebenspunkte.

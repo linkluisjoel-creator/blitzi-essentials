@@ -59,6 +59,11 @@ public class HudEditorScreen extends Screen {
         this.parent = parent;
     }
 
+    /** Anzeigename eines Profils: eingebaute Profile werden übersetzt, eigene bleiben wie benannt. */
+    private static Component profileName(String name) {
+        return BUILTIN.contains(name) ? t("profile.name." + name.toLowerCase(java.util.Locale.ROOT)) : Component.literal(name);
+    }
+
     private static Component t(String key, Object... args) {
         return Component.translatable("blitziessentials.hud." + key, args);
     }
@@ -91,11 +96,11 @@ public class HudEditorScreen extends Screen {
             showList = true;
             rebuildWidgets();
         }).accent(Theme.BLUE));
-        buttons.add(new RoundedButton(0, 0, 0, 18, t("profile", d.active), b -> {
+        buttons.add(new RoundedButton(0, 0, 0, 18, t("profile", profileName(d.active)), b -> {
             List<String> names = new ArrayList<>(d.profiles.keySet());
             d.active = names.get((names.indexOf(d.active) + 1) % names.size());
             HudConfig.save();
-            showToast(t("profile.switched", d.active));
+            showToast(t("profile.switched", profileName(d.active)));
             rebuildWidgets();
         }).accent(Theme.PURPLE));
         buttons.add(new RoundedButton(0, 0, 0, 18, t("profile.new"), b -> openNewProfile()));

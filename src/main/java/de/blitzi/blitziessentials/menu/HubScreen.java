@@ -141,6 +141,15 @@ public class HubScreen extends BlitziScreen {
         addRenderableWidget(new RoundedButton(px + pw - 22, py + 6, 16, 16, Component.literal("×"), b -> navigate(parent))
                 .tooltip(Component.translatable("blitziessentials.common.close")));
 
+        // EN/DE: schnell die Sprache der Mod umschalten (wechselt zur nächsten Sprache in der Liste)
+        var langs = de.blitzi.blitziessentials.lang.BlitziLang.LANGUAGES;
+        String code = de.blitzi.blitziessentials.lang.BlitziLang.code();
+        addRenderableWidget(new RoundedButton(px + pw - 46, py + 6, 22, 16, Component.literal(code.toUpperCase(Locale.ROOT)), b -> {
+            int idx = 0;
+            for (int k = 0; k < langs.size(); k++) if (langs.get(k).code().equals(code)) idx = k;
+            de.blitzi.blitziessentials.settings.LanguageScreen.switchTo(langs.get((idx + 1) % langs.size()).code());
+        }).tooltip(de.blitzi.blitziessentials.settings.LanguageScreen.TITLE));
+
         // Suchfeld über die ganze Breite
         String old = search != null ? search.getValue() : query;
         boolean focused = search != null && search.isFocused();
