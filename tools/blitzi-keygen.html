@@ -2,160 +2,130 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Sicherheit: Die Seite darf NICHTS aus dem Internet laden oder senden. Alles läuft nur in deinem Browser. -->
+<!-- Sicherheit: Die Seite darf NICHTS aus dem Internet laden oder senden. Alles bleibt auf deinem PC. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blitzi Key-Generator</title>
 <style>
-  :root {
-    --bg: #140e1e; --panel: #2a1f3d; --tile: #1f162d; --border: #5a4580; --text: #fff; --dim: #c4b8de;
-    --pink: #ff6fb5; --red: #ff4d5e; --green: #3ddc84; --field: #120c1a;
-  }
+  :root { --bg:#140e1e; --panel:#2a1f3d; --tile:#1f162d; --border:#5a4580; --dim:#c4b8de; --pink:#ff6fb5; --red:#ff4d5e; --green:#3ddc84; --field:#120c1a; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: radial-gradient(ellipse at top, #2a1840 0%, var(--bg) 60%); color: var(--text);
-         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
-  header { text-align: center; margin-bottom: 26px; }
-  h1 { font-size: 40px; margin: 0; letter-spacing: -0.5px; }
-  h1 .b { background: linear-gradient(90deg, var(--pink), var(--red)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .sub { color: var(--dim); margin-top: 4px; }
-  .badge { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
-           color: var(--green); border: 1px solid #3ddc8466; background: #3ddc8414; }
-  .card { background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid #5a458099; border-radius: 12px;
-          padding: 20px 22px; margin-bottom: 18px; box-shadow: 0 10px 30px #0006; }
-  .card h2 { margin: 0 0 4px; font-size: 20px; display: flex; align-items: center; gap: 10px; }
-  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--pink); color: #1a0d18; font-size: 14px; font-weight: 800; }
-  .hint { color: var(--dim); margin: 0 0 14px; font-size: 14px; }
-  label { display: block; font-size: 13px; color: var(--dim); margin: 12px 0 5px; font-weight: 600; }
-  input[type=text], input[type=password], textarea {
-    width: 100%; background: var(--field); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px 12px; font: 14px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; outline: none; }
-  textarea { resize: vertical; min-height: 84px; }
-  input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px #ff6fb522; }
-  .row { display: flex; gap: 8px; align-items: center; }
-  .row > input { flex: 1; }
-  button { background: #3a2b52; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 16px;
-           font: 600 14px system-ui, sans-serif; cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, transform .05s; }
-  button:hover { background: #48366a; border-color: var(--pink); }
-  button:active { transform: translateY(1px); }
-  button.primary { background: linear-gradient(90deg, var(--pink), #ff5c8f); color: #1a0d18; border: none; }
-  button.primary:hover { filter: brightness(1.08); }
-  button.danger { border-color: #ff4d5e88; color: #ffb3bb; }
-  button.danger:hover { background: #5a1f2a; }
-  button.small { padding: 5px 10px; font-size: 12px; }
-  .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--dim); font-size: 14px; cursor: pointer; }
-  .check input { accent-color: var(--pink); width: 16px; height: 16px; }
-  .status { margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 14px; display: none; }
-  .status.ok { display: block; color: var(--green); background: #3ddc8414; border: 1px solid #3ddc8455; }
-  .status.err { display: block; color: #ff8a95; background: #ff4d5e14; border: 1px solid #ff4d5e55; }
-  .status.warn { display: block; color: #ffd27a; background: #ffc21a12; border: 1px solid #ffc21a55; }
-  .out { margin-top: 10px; background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
-         font: 14px ui-monospace, Consolas, monospace; word-break: break-all; display: flex; gap: 10px; align-items: center; }
-  .out span { flex: 1; }
-  .keys { margin-top: 12px; display: grid; gap: 8px; }
-  .keyrow { background: var(--tile); border: 1px solid #5a458088; border-radius: 8px; padding: 10px 12px; display: grid;
-            grid-template-columns: 160px 1fr auto; gap: 12px; align-items: center; }
-  .keyrow .ign { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-  .keyrow code { font: 13px ui-monospace, Consolas, monospace; word-break: break-all; color: #ffd0e6; }
-  details { margin-top: 6px; }
-  summary { cursor: pointer; color: var(--pink); font-weight: 600; }
-  .steps { margin: 10px 0 0; padding-left: 20px; color: var(--dim); font-size: 14px; }
-  .steps b { color: var(--text); }
-  .muted { color: var(--dim); font-size: 13px; }
-  .hist-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: var(--panel);
-           border: 1px solid var(--pink); padding: 9px 18px; border-radius: 999px; opacity: 0; transition: .2s; pointer-events: none; }
-  .toast.show { opacity: 1; transform: translateX(-50%); }
-  .hidden { display: none !important; }
-  @media (max-width: 640px) { .keyrow { grid-template-columns: 1fr; } h1 { font-size: 30px; } }
+  body { margin:0; min-height:100vh; color:#fff; background:radial-gradient(ellipse at top,#2a1840 0%,var(--bg) 60%);
+         font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:48px 20px 60px; }
+  h1 { text-align:center; font-size:38px; margin:0 0 6px; }
+  h1 .b { background:linear-gradient(90deg,var(--pink),var(--red)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { text-align:center; color:var(--dim); margin:0 0 30px; }
+  .card { background:#2a1f3de6; border:1px solid #5a458099; border-radius:14px; padding:28px; box-shadow:0 12px 34px #0007; }
+  .big { width:100%; padding:16px; font:700 18px system-ui,sans-serif; border:none; border-radius:10px; cursor:pointer;
+         background:linear-gradient(90deg,var(--pink),#ff5c8f); color:#1a0d18; transition:filter .1s, transform .05s; }
+  .big:hover { filter:brightness(1.08); } .big:active { transform:translateY(1px); }
+  .big:disabled { filter:grayscale(1) brightness(.6); cursor:default; }
+  input { width:100%; padding:14px 16px; font:18px system-ui,sans-serif; color:#fff; background:var(--field);
+          border:2px solid var(--border); border-radius:10px; outline:none; margin-bottom:12px; }
+  input:focus { border-color:var(--pink); }
+  .result { margin-top:18px; padding:16px; border-radius:10px; background:#3ddc8412; border:1px solid #3ddc8466; display:none; }
+  .result .who { color:var(--green); font-weight:700; margin-bottom:6px; }
+  .result code { display:block; font:14px ui-monospace,Consolas,monospace; word-break:break-all; color:#ffd0e6; }
+  .msg { margin-top:12px; color:#ff8a95; display:none; }
+  .step { display:flex; gap:12px; margin:0 0 18px; color:var(--dim); }
+  .step b { color:#fff; }
+  .n { flex:none; width:28px; height:28px; border-radius:50%; background:var(--pink); color:#1a0d18; display:grid; place-items:center; font-weight:800; }
+  .pub { margin:8px 0 0; padding:12px; background:var(--field); border:1px solid var(--border); border-radius:8px;
+         font:14px ui-monospace,Consolas,monospace; word-break:break-all; }
+  .btn { padding:8px 14px; font:600 14px system-ui,sans-serif; color:#fff; background:#3a2b52; border:1px solid var(--border);
+         border-radius:8px; cursor:pointer; margin-top:8px; }
+  .btn:hover { border-color:var(--pink); background:#48366a; }
+  .link { background:none; border:none; color:var(--dim); text-decoration:underline; cursor:pointer; font:14px system-ui,sans-serif; padding:0; }
+  .link:hover { color:var(--pink); }
+  .center { text-align:center; margin-top:16px; }
+  h3 { margin:34px 0 10px; font-size:16px; color:var(--dim); font-weight:600; }
+  .hist { display:grid; gap:6px; }
+  .h { min-width:0; display:flex; gap:10px; align-items:center; background:var(--tile); border:1px solid #5a458066; border-radius:8px; padding:8px 12px; }
+  .h .name { font-weight:700; flex:none; width:140px; overflow:hidden; text-overflow:ellipsis; }
+  .h code { flex:1; min-width:0; font:12px ui-monospace,Consolas,monospace; color:#d9c8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .h button { flex:none; }
+  details { margin-top:30px; color:var(--dim); }
+  summary { cursor:pointer; }
+  .tools { margin-top:12px; display:grid; gap:14px; padding:16px; background:#1f162d; border-radius:10px; }
+  .tools input { font-size:15px; padding:10px 12px; margin:0; }
+  .warn { color:#ffd27a; font-size:14px; }
+  .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--pink);
+           padding:10px 20px; border-radius:999px; opacity:0; transition:.2s; pointer-events:none; }
+  .toast.show { opacity:1; }
+  .hidden { display:none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1><span class="b">Blitzi</span> Key-Generator</h1>
-    <div class="sub">Lizenz-Keys für Blitzi Essentials erstellen und prüfen</div>
-    <div class="badge">● Offline – nichts wird ins Internet gesendet</div>
-  </header>
+  <h1><span class="b">Blitzi</span> Key-Generator</h1>
+  <p class="sub">Keys für Blitzi Essentials erstellen · läuft offline</p>
 
-  <!-- 1: privater Schlüssel -->
-  <section class="card">
-    <h2><span class="num">1</span> Dein privater Schlüssel</h2>
-    <p class="hint">Damit werden die Keys unterschrieben. Er bleibt nur bei dir – niemals weitergeben, niemals ins Repository.</p>
-    <label for="priv">Privater Schlüssel (eine Base64-Zeile)</label>
-    <div class="row">
-      <input type="password" id="priv" placeholder="z. B. 3q2+7w…  (oder unten ein neues Schlüsselpaar erzeugen)" autocomplete="off" spellcheck="false">
-      <button id="showPriv" title="Anzeigen / verstecken">👁</button>
+  <!-- ===== Erster Start: Schlüssel einrichten ===== -->
+  <div id="setup" class="card hidden">
+    <div id="setupStart">
+      <p style="margin-top:0">Hallo! Beim ersten Mal brauchst du einen eigenen Schlüssel. Damit werden alle Keys erstellt.</p>
+      <button class="big" id="createBtn">Meinen Schlüssel erstellen</button>
+      <div class="center"><button class="link" id="haveBtn">Ich habe schon einen Schlüssel</button></div>
+      <div id="haveBox" class="hidden" style="margin-top:16px">
+        <input id="haveInput" placeholder="Schlüssel hier einfügen" spellcheck="false" autocomplete="off">
+        <button class="big" id="haveOk">Weiter</button>
+        <div id="haveMsg" class="msg">Das ist kein gültiger Schlüssel.</div>
+      </div>
     </div>
-    <label class="check"><input type="checkbox" id="remember"> Auf diesem PC merken (nur in diesem Browser gespeichert)</label>
-    <div id="privStatus" class="status"></div>
-    <div id="pubBox" class="hidden">
-      <label>Dazugehöriger öffentlicher Schlüssel (kommt in die Mod – darf jeder sehen)</label>
-      <div class="out"><span id="pubOut"></span><button class="small" data-copy="pubOut">Kopieren</button></div>
+    <div id="setupBackup" class="hidden">
+      <div class="step"><div class="n">1</div><div><b>Sicherung speichern.</b> Ohne diese Datei kannst du keine Keys mehr erstellen,
+        wenn der Browser-Speicher gelöscht wird. Gut aufheben, niemandem geben.<br>
+        <button class="btn" id="backupBtn">Sicherung speichern</button></div></div>
+      <div class="step"><div class="n">2</div><div><b>Diesen Code an Claude schicken</b> – damit die Mod deine Keys erkennt.
+        (Der Code ist nicht geheim.)
+        <div class="pub" id="pubSetup"></div><button class="btn" data-copy="pubSetup">Kopieren</button></div></div>
+      <button class="big" id="doneBtn" disabled>Fertig – los geht's</button>
+      <p class="center warn" id="doneHint">Bitte zuerst die Sicherung speichern.</p>
+    </div>
+  </div>
+
+  <!-- ===== Normal: Key erstellen ===== -->
+  <div id="main" class="hidden">
+    <div class="card">
+      <input id="ign" placeholder="Minecraft-Name des Spielers" spellcheck="false" autocomplete="off" maxlength="16">
+      <button class="big" id="makeBtn">Key erstellen</button>
+      <div id="makeMsg" class="msg"></div>
+      <div id="result" class="result">
+        <div class="who">✓ Key für <span id="resName"></span> – schon kopiert!</div>
+        <code id="resKey"></code>
+        <button class="btn" data-copy="resKey">Nochmal kopieren</button>
+      </div>
     </div>
 
-    <details id="genDetails">
-      <summary>Noch keinen Schlüssel? Einmalig ein neues Schlüsselpaar erzeugen</summary>
-      <div id="genWarn" class="status warn" style="display:block">
-        Nur <b>ein einziges Mal</b> machen! Ein neues Schlüsselpaar macht alle bisher verschickten Keys ungültig.
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button class="primary" id="genBtn">Neues Schlüsselpaar erzeugen</button>
-      </div>
-      <div id="genDone" class="hidden">
-        <ol class="steps">
-          <li><b>Privaten Schlüssel sichern:</b> <button class="small" id="dlPriv">Als Datei speichern</button>
-            oder in einen Passwort-Manager kopieren. <b>Nicht</b> in den Mod-Ordner oder ins Repository legen!</li>
-          <li><b>Auf GitHub als Secret eintragen</b> (für die Update-Signaturen): Repository → Settings → Secrets and variables →
-            Actions → New repository secret → Name <code>BLITZI_PRIVATE_KEY</code>, Wert = privater Schlüssel.</li>
-          <li><b>Öffentlichen Schlüssel in die Mod:</b> Er gehört in
-            <code>src/main/resources/assets/blitziessentials/license/public_key.txt</code> – oder schick ihn Claude, das trägt ihn ein.
-            Danach die Mod neu bauen: erst dann verlangt sie einen Key.</li>
-        </ol>
+    <h3 id="histTitle">Zuletzt erstellt</h3>
+    <div id="hist" class="hist"></div>
+
+    <details>
+      <summary>Mehr (Key prüfen, Schlüssel, Sicherung)</summary>
+      <div class="tools">
+        <div>
+          <b>Key prüfen</b>
+          <div style="display:grid; gap:8px; margin-top:8px">
+            <input id="vName" placeholder="Minecraft-Name" spellcheck="false">
+            <input id="vKey" placeholder="BLITZI-…" spellcheck="false">
+          </div>
+          <button class="btn" id="verifyBtn">Prüfen</button> <span id="vRes"></span>
+        </div>
+        <div>
+          <b>Code für die Mod</b> (öffentlicher Schlüssel, nicht geheim)
+          <div class="pub" id="pubMain"></div><button class="btn" data-copy="pubMain">Kopieren</button>
+        </div>
+        <div>
+          <button class="btn" id="backupBtn2">Sicherung nochmal speichern</button>
+          <button class="btn" id="csvBtn">Alle Keys als Liste speichern</button>
+        </div>
+        <div>
+          <button class="link" id="forgetBtn">Schlüssel von diesem PC entfernen</button>
+          <div class="warn">Nur machen, wenn du die Sicherung hast!</div>
+        </div>
       </div>
     </details>
-  </section>
-
-  <!-- 2: Keys erstellen -->
-  <section class="card">
-    <h2><span class="num">2</span> Key für Spieler erstellen</h2>
-    <p class="hint">Ein Key gilt für genau einen Minecraft-Namen (Groß-/Kleinschreibung egal) – für immer.</p>
-    <label for="igns">Minecraft-Name(n) – mehrere mit Komma oder je einer pro Zeile</label>
-    <textarea id="igns" placeholder="Steve&#10;Alex" spellcheck="false"></textarea>
-    <div class="row" style="margin-top:10px">
-      <button class="primary" id="makeBtn">Keys erstellen</button>
-      <span class="muted">Tipp: Strg + Enter</span>
-    </div>
-    <div id="makeStatus" class="status"></div>
-    <div id="made" class="keys"></div>
-  </section>
-
-  <!-- 3: Key prüfen -->
-  <section class="card">
-    <h2><span class="num">3</span> Key prüfen</h2>
-    <p class="hint">Prüft, ob ein Key zu einem Namen passt – genau wie die Mod.</p>
-    <label for="vIgn">Minecraft-Name</label>
-    <input type="text" id="vIgn" spellcheck="false">
-    <label for="vKey">Key</label>
-    <input type="text" id="vKey" placeholder="BLITZI-XXXXX-XXXXX-…" spellcheck="false">
-    <label for="vPub">Öffentlicher Schlüssel (wird aus Schritt 1 übernommen)</label>
-    <input type="text" id="vPub" spellcheck="false">
-    <div class="row" style="margin-top:10px"><button id="verifyBtn">Prüfen</button></div>
-    <div id="verifyStatus" class="status"></div>
-  </section>
-
-  <!-- 4: Verlauf -->
-  <section class="card">
-    <div class="hist-head">
-      <h2 style="margin:0">Verlauf</h2>
-      <div class="row">
-        <button class="small" id="exportBtn">Als CSV speichern</button>
-        <button class="small danger" id="clearBtn">Verlauf löschen</button>
-      </div>
-    </div>
-    <p class="muted" style="margin:6px 0 0">Alle erstellten Keys (nur in diesem Browser gespeichert, ohne privaten Schlüssel).</p>
-    <div id="hist" class="keys"></div>
-  </section>
+  </div>
 </div>
 <div id="toast" class="toast"></div>
 
@@ -311,145 +281,116 @@ const b64 = u => btoa(String.fromCharCode(...u));
 const unb64 = s => { const t = atob(s.trim()); return Uint8Array.from(t, c => c.charCodeAt(0)); };
 
 
-// ===================== Oberfläche =====================
+// ===================== Oberfläche (einfach) =====================
 const $ = id => document.getElementById(id);
 const LS_PRIV = 'blitzi.keygen.private', LS_HIST = 'blitzi.keygen.history';
 let seed = null;
 
-function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1600);
-}
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1600); }
 function copy(text) {
-  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Kopiert ✓'), () => {
-    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); ta.remove(); toast('Kopiert ✓');
-  });
+  const ok = () => toast('Kopiert ✓');
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+  function fallback() { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); ok(); }
 }
-function setStatus(el, kind, html) { el.className = 'status ' + kind; el.innerHTML = html; }
-function clearStatus(el) { el.className = 'status'; el.innerHTML = ''; }
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-// Privaten Schlüssel einlesen -> öffentlichen Schlüssel anzeigen
-function loadPrivate() {
-  const raw = $('priv').value.trim();
-  seed = null;
-  $('pubBox').classList.add('hidden');
-  if (!raw) { clearStatus($('privStatus')); return; }
-  let s;
-  try { s = unb64(raw); } catch (e) { s = null; }
-  if (!s || s.length !== 32) {
-    setStatus($('privStatus'), 'err', 'Das ist kein gültiger privater Schlüssel (erwartet: eine Base64-Zeile mit 32 Byte, so wie ihn der Workflow oder dieses Programm erzeugt).');
-    return;
-  }
-  seed = s;
-  const pub = b64(publicFromSeed(seed));
-  $('pubOut').textContent = pub;
-  $('pubBox').classList.remove('hidden');
-  $('vPub').value = pub;
-  setStatus($('privStatus'), 'ok', '✓ Schlüssel geladen – du kannst jetzt Keys erstellen.');
-  if ($('remember').checked) localStorage.setItem(LS_PRIV, raw);
-}
-$('priv').addEventListener('input', loadPrivate);
-$('showPriv').onclick = () => { const p = $('priv'); p.type = p.type === 'password' ? 'text' : 'password'; };
-$('remember').onchange = () => {
-  if ($('remember').checked) {
-    if ($('priv').value.trim()) localStorage.setItem(LS_PRIV, $('priv').value.trim());
-    toast('Wird in diesem Browser gemerkt');
-  } else { localStorage.removeItem(LS_PRIV); toast('Gespeicherten Schlüssel gelöscht'); }
-};
-
-// Neues Schlüsselpaar
-$('genBtn').onclick = () => {
-  if ($('priv').value.trim() && !confirm('Im Feld steht schon ein Schlüssel. Wirklich ein NEUES Schlüsselpaar erzeugen?\n\nAlle Keys, die mit dem alten Schlüssel erstellt wurden, funktionieren dann in einer neu gebauten Mod nicht mehr.')) return;
-  if (!confirm('Neues Schlüsselpaar erzeugen?\n\nDas machst du nur EINMAL. Sichere den privaten Schlüssel danach gut.')) return;
-  const s = new Uint8Array(32);
-  crypto.getRandomValues(s);
-  $('priv').value = b64(s);
-  $('priv').type = 'text';
-  loadPrivate();
-  $('genDone').classList.remove('hidden');
-  toast('Schlüsselpaar erzeugt');
-};
-$('dlPriv').onclick = () => {
-  if (!seed) return;
-  const txt = '# Blitzi Essentials – PRIVATER Schlüssel. Geheim halten! Niemals ins Repository.\n# GitHub-Secret-Name: BLITZI_PRIVATE_KEY\n'
-    + b64(seed) + '\n\n# Öffentlicher Schlüssel (kommt in die Mod):\n# ' + b64(publicFromSeed(seed)) + '\n';
+function download(name, text, type) {
   const a = document.createElement('a');
-  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
-  a.download = 'blitzi_private_key.txt';
-  a.click();
-};
-
-// Keys erstellen
-function history() { try { return JSON.parse(localStorage.getItem(LS_HIST) || '[]'); } catch (e) { return []; } }
-function saveHistory(h) { localStorage.setItem(LS_HIST, JSON.stringify(h.slice(0, 500))); }
-function keyRow(ign, key, extra) {
-  const d = document.createElement('div'); d.className = 'keyrow';
-  d.innerHTML = `<div class="ign">${esc(ign)}${extra ? `<div class="muted">${esc(extra)}</div>` : ''}</div><code>${esc(key)}</code>`;
-  const b = document.createElement('button'); b.className = 'small'; b.textContent = 'Kopieren'; b.onclick = () => copy(key);
-  d.appendChild(b); return d;
+  a.href = 'data:' + type + ';charset=utf-8,' + encodeURIComponent(text); a.download = name; a.click();
 }
-function make() {
-  const st = $('makeStatus'), out = $('made');
-  out.innerHTML = '';
-  if (!seed) { setStatus(st, 'err', 'Bitte zuerst oben in Schritt 1 deinen privaten Schlüssel einfügen.'); return; }
-  const names = $('igns').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
-  if (!names.length) { setStatus(st, 'err', 'Bitte mindestens einen Minecraft-Namen eingeben.'); return; }
-  const bad = names.filter(n => !validIgn(n));
-  const good = [...new Set(names.filter(validIgn).map(n => n))];
-  const h = history();
-  const pub = publicFromSeed(seed);
-  for (const ign of good) {
-    const key = formatKey(sign(seed, ignMessage(ign)));
-    if (!verify(pub, ignMessage(ign), parseKey(key))) { setStatus(st, 'err', 'Interner Fehler bei ' + esc(ign)); return; }
-    out.appendChild(keyRow(ign, key));
-    h.unshift({ ign, key, date: new Date().toLocaleString('de-DE'), pub: b64(pub).slice(0, 8) });
+function seedFrom(text) {
+  // akzeptiert die Base64-Zeile oder die ganze Sicherungsdatei (Kommentarzeilen werden ignoriert)
+  for (const line of text.split(/\r?\n/)) {
+    const l = line.trim();
+    if (!l || l.startsWith('#')) continue;
+    try { const s = unb64(l); if (s.length === 32) return s; } catch (e) {}
   }
-  saveHistory(h); renderHistory();
-  if (bad.length) setStatus(st, 'warn', 'Übersprungen (kein gültiger Minecraft-Name, erlaubt: 3–16 Zeichen A–Z, 0–9, _): ' + bad.map(esc).join(', '));
-  else setStatus(st, 'ok', `✓ ${good.length} Key${good.length === 1 ? '' : 's'} erstellt.`);
-  if (good.length === 1) { copy(formatKey(sign(seed, ignMessage(good[0])))); }
+  return null;
+}
+const pubText = () => b64(publicFromSeed(seed));
+
+function show(view) {
+  $('setup').classList.toggle('hidden', view !== 'setup');
+  $('main').classList.toggle('hidden', view !== 'main');
+  if (view === 'main') { $('pubMain').textContent = pubText(); renderHistory(); $('ign').focus(); }
+}
+
+// ---- Erster Start ----
+$('createBtn').onclick = () => {
+  const s = new Uint8Array(32); crypto.getRandomValues(s);
+  seed = s; localStorage.setItem(LS_PRIV, b64(seed));
+  $('pubSetup').textContent = pubText();
+  $('setupStart').classList.add('hidden'); $('setupBackup').classList.remove('hidden');
+};
+function saveBackup() {
+  download('blitzi_schluessel_SICHERUNG.txt',
+    '# Blitzi Essentials – dein geheimer Schlüssel (Sicherung). NIEMANDEM geben, nicht ins Repository!\n'
+    + '# Wiederherstellen: Key-Generator öffnen → "Ich habe schon einen Schlüssel" → diese Zeile einfügen.\n'
+    + '# (Auf GitHub heißt das Secret BLITZI_PRIVATE_KEY.)\n' + b64(seed) + '\n', 'text/plain');
+}
+$('backupBtn').onclick = () => { saveBackup(); $('doneBtn').disabled = false; $('doneHint').classList.add('hidden'); };
+$('doneBtn').onclick = () => show('main');
+$('haveBtn').onclick = () => { $('haveBox').classList.remove('hidden'); $('haveInput').focus(); };
+$('haveOk').onclick = () => {
+  const s = seedFrom($('haveInput').value);
+  if (!s) { $('haveMsg').style.display = 'block'; return; }
+  seed = s; localStorage.setItem(LS_PRIV, b64(seed)); show('main');
+};
+$('haveInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('haveOk').click(); });
+
+// ---- Key erstellen ----
+function history() { try { return JSON.parse(localStorage.getItem(LS_HIST) || '[]'); } catch (e) { return []; } }
+function make() {
+  const name = $('ign').value.trim(), msg = $('makeMsg');
+  msg.style.display = 'none';
+  if (!validIgn(name)) {
+    msg.textContent = name ? 'Das ist kein gültiger Minecraft-Name (3–16 Zeichen: Buchstaben, Zahlen, _).' : 'Bitte einen Minecraft-Namen eingeben.';
+    msg.style.display = 'block'; $('result').style.display = 'none'; return;
+  }
+  const key = formatKey(sign(seed, ignMessage(name)));
+  $('resName').textContent = name; $('resKey').textContent = key; $('result').style.display = 'block';
+  copy(key);
+  const h = history().filter(e => e.ign.toLowerCase() !== name.toLowerCase());
+  h.unshift({ ign: name, key, date: new Date().toLocaleDateString('de-DE') });
+  localStorage.setItem(LS_HIST, JSON.stringify(h.slice(0, 500)));
+  renderHistory();
+  $('ign').select();
 }
 $('makeBtn').onclick = make;
-$('igns').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); make(); } });
+$('ign').addEventListener('keydown', e => { if (e.key === 'Enter') make(); });
 
-// Prüfen
-$('verifyBtn').onclick = () => {
-  const st = $('verifyStatus');
-  const ign = $('vIgn').value.trim(), key = $('vKey').value.trim(), pubS = $('vPub').value.trim();
-  if (!ign || !key || !pubS) { setStatus(st, 'err', 'Bitte Name, Key und öffentlichen Schlüssel eingeben.'); return; }
-  let pub; try { pub = unb64(pubS); } catch (e) { pub = null; }
-  if (!pub || pub.length !== 32) { setStatus(st, 'err', 'Der öffentliche Schlüssel hat ein falsches Format.'); return; }
-  const sig = parseKey(key);
-  if (!sig) { setStatus(st, 'err', '✗ Der Key hat ein falsches Format.'); return; }
-  if (verify(pub, ignMessage(ign), sig)) setStatus(st, 'ok', `✓ GÜLTIG – der Key passt zu <b>${esc(ign)}</b>.`);
-  else setStatus(st, 'err', `✗ UNGÜLTIG – der Key passt nicht zu <b>${esc(ign)}</b> (oder zu einem anderen Schlüssel).`);
-};
-
-// Verlauf
 function renderHistory() {
   const h = history(), el = $('hist');
+  $('histTitle').classList.toggle('hidden', !h.length);
   el.innerHTML = '';
-  if (!h.length) { el.innerHTML = '<p class="muted">Noch keine Keys erstellt.</p>'; return; }
-  for (const e of h) el.appendChild(keyRow(e.ign, e.key, e.date));
+  for (const e of h.slice(0, 30)) {
+    const d = document.createElement('div'); d.className = 'h';
+    d.innerHTML = `<span class="name">${esc(e.ign)}</span><code>${esc(e.key)}</code>`;
+    const b = document.createElement('button'); b.className = 'btn'; b.style.marginTop = '0'; b.textContent = 'Kopieren';
+    b.onclick = () => copy(e.key); d.appendChild(b); el.appendChild(d);
+  }
 }
-$('clearBtn').onclick = () => { if (confirm('Verlauf wirklich löschen? (Die Keys bleiben gültig.)')) { localStorage.removeItem(LS_HIST); renderHistory(); } };
-$('exportBtn').onclick = () => {
-  const h = history();
-  if (!h.length) { toast('Verlauf ist leer'); return; }
-  const csv = 'Name;Key;Datum\n' + h.map(e => `${e.ign};${e.key};${e.date}`).join('\n');
-  const a = document.createElement('a');
-  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + csv);
-  a.download = 'blitzi_keys.csv'; a.click();
+
+// ---- Mehr ----
+$('verifyBtn').onclick = () => {
+  const sig = parseKey($('vKey').value), name = $('vName').value.trim();
+  const ok = sig && name && verify(publicFromSeed(seed), ignMessage(name), sig);
+  $('vRes').innerHTML = ok ? '<span style="color:var(--green)">✓ gültig</span>' : '<span style="color:#ff8a95">✗ ungültig</span>';
+};
+$('backupBtn2').onclick = saveBackup;
+$('csvBtn').onclick = () => {
+  const h = history(); if (!h.length) { toast('Noch keine Keys'); return; }
+  download('blitzi_keys.csv', '\ufeffName;Key;Datum\n' + h.map(e => `${e.ign};${e.key};${e.date}`).join('\n'), 'text/csv');
+};
+$('forgetBtn').onclick = () => {
+  if (!confirm('Schlüssel wirklich von diesem PC entfernen?\n\nDu brauchst danach deine Sicherungsdatei, um wieder Keys zu erstellen.')) return;
+  localStorage.removeItem(LS_PRIV); seed = null;
+  $('setupStart').classList.remove('hidden'); $('setupBackup').classList.add('hidden'); show('setup');
 };
 document.addEventListener('click', e => { const id = e.target.dataset && e.target.dataset.copy; if (id) copy($(id).textContent); });
 
-// Start
-const saved = localStorage.getItem(LS_PRIV);
-if (saved) { $('priv').value = saved; $('remember').checked = true; }
-loadPrivate();
-renderHistory();
+// ---- Start ----
+seed = seedFrom(localStorage.getItem(LS_PRIV) || '');
+show(seed ? 'main' : 'setup');
 </script>
 </body>
 </html>
