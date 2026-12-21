@@ -277,6 +277,13 @@ Am sichersten ist Weg A: Der private Schlüssel wird dabei nie angezeigt.
 
 Am PC geht es auch lokal: `BLITZI_PRIVATE_KEY=… python3 tools/blitzi_keys.py sign <IGN>` (braucht `pip install cryptography`).
 
+**Ohne GitHub, am PC im Browser:** `tools/blitzi-keygen.html` doppelklicken (Chrome, Firefox oder Edge). Das Programm läuft komplett offline
+(nichts wird gesendet) und kann:
+- einmalig ein Schlüsselpaar erzeugen (privaten Schlüssel als Datei sichern, öffentlichen Schlüssel für die Mod kopieren),
+- Keys für einen oder viele Minecraft-Namen auf einmal erstellen (mit Kopieren-Knopf und Verlauf, CSV-Export),
+- Keys prüfen, genau wie die Mod.
+Den privaten Schlüssel fügst du dort selbst ein; auf Wunsch merkt sich der Browser ihn (nur auf diesem PC).
+
 > Ehrlicher Hinweis: Jede Mod-Datei kann man auseinandernehmen. Das Key-System hält normale Nutzer ab,
 > aber jemand mit Java-Kenntnissen könnte die Prüfung aus der .jar entfernen. Keys selbst kann ohne
 > den privaten Schlüssel niemand fälschen.

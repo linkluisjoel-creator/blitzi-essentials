@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Sicherheit: Die Seite darf NICHTS aus dem Internet laden oder senden. Alles läuft nur in deinem Browser. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blitzi Key-Generator</title>
+<style>
+  :root {
+    --bg: #140e1e; --panel: #2a1f3d; --tile: #1f162d; --border: #5a4580; --text: #fff; --dim: #c4b8de;
+    --pink: #ff6fb5; --red: #ff4d5e; --green: #3ddc84; --field: #120c1a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at top, #2a1840 0%, var(--bg) 60%); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  header { text-align: center; margin-bottom: 26px; }
+  h1 { font-size: 40px; margin: 0; letter-spacing: -0.5px; }
+  h1 .b { background: linear-gradient(90deg, var(--pink), var(--red)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--dim); margin-top: 4px; }
+  .badge { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+           color: var(--green); border: 1px solid #3ddc8466; background: #3ddc8414; }
+  .card { background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid #5a458099; border-radius: 12px;
+          padding: 20px 22px; margin-bottom: 18px; box-shadow: 0 10px 30px #0006; }
+  .card h2 { margin: 0 0 4px; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--pink); color: #1a0d18; font-size: 14px; font-weight: 800; }
+  .hint { color: var(--dim); margin: 0 0 14px; font-size: 14px; }
+  label { display: block; font-size: 13px; color: var(--dim); margin: 12px 0 5px; font-weight: 600; }
+  input[type=text], input[type=password], textarea {
+    width: 100%; background: var(--field); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font: 14px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; outline: none; }
+  textarea { resize: vertical; min-height: 84px; }
+  input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px #ff6fb522; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > input { flex: 1; }
+  button { background: #3a2b52; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 16px;
+           font: 600 14px system-ui, sans-serif; cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, transform .05s; }
+  button:hover { background: #48366a; border-color: var(--pink); }
+  button:active { transform: translateY(1px); }
+  button.primary { background: linear-gradient(90deg, var(--pink), #ff5c8f); color: #1a0d18; border: none; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { border-color: #ff4d5e88; color: #ffb3bb; }
+  button.danger:hover { background: #5a1f2a; }
+  button.small { padding: 5px 10px; font-size: 12px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--dim); font-size: 14px; cursor: pointer; }
+  .check input { accent-color: var(--pink); width: 16px; height: 16px; }
+  .status { margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 14px; display: none; }
+  .status.ok { display: block; color: var(--green); background: #3ddc8414; border: 1px solid #3ddc8455; }
+  .status.err { display: block; color: #ff8a95; background: #ff4d5e14; border: 1px solid #ff4d5e55; }
+  .status.warn { display: block; color: #ffd27a; background: #ffc21a12; border: 1px solid #ffc21a55; }
+  .out { margin-top: 10px; background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+         font: 14px ui-monospace, Consolas, monospace; word-break: break-all; display: flex; gap: 10px; align-items: center; }
+  .out span { flex: 1; }
+  .keys { margin-top: 12px; display: grid; gap: 8px; }
+  .keyrow { background: var(--tile); border: 1px solid #5a458088; border-radius: 8px; padding: 10px 12px; display: grid;
+            grid-template-columns: 160px 1fr auto; gap: 12px; align-items: center; }
+  .keyrow .ign { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+  .keyrow code { font: 13px ui-monospace, Consolas, monospace; word-break: break-all; color: #ffd0e6; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--pink); font-weight: 600; }
+  .steps { margin: 10px 0 0; padding-left: 20px; color: var(--dim); font-size: 14px; }
+  .steps b { color: var(--text); }
+  .muted { color: var(--dim); font-size: 13px; }
+  .hist-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: var(--panel);
+           border: 1px solid var(--pink); padding: 9px 18px; border-radius: 999px; opacity: 0; transition: .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .hidden { display: none !important; }
+  @media (max-width: 640px) { .keyrow { grid-template-columns: 1fr; } h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="b">Blitzi</span> Key-Generator</h1>
+    <div class="sub">Lizenz-Keys für Blitzi Essentials erstellen und prüfen</div>
+    <div class="badge">● Offline – nichts wird ins Internet gesendet</div>
+  </header>
+
+  <!-- 1: privater Schlüssel -->
+  <section class="card">
+    <h2><span class="num">1</span> Dein privater Schlüssel</h2>
+    <p class="hint">Damit werden die Keys unterschrieben. Er bleibt nur bei dir – niemals weitergeben, niemals ins Repository.</p>
+    <label for="priv">Privater Schlüssel (eine Base64-Zeile)</label>
+    <div class="row">
+      <input type="password" id="priv" placeholder="z. B. 3q2+7w…  (oder unten ein neues Schlüsselpaar erzeugen)" autocomplete="off" spellcheck="false">
+      <button id="showPriv" title="Anzeigen / verstecken">👁</button>
+    </div>
+    <label class="check"><input type="checkbox" id="remember"> Auf diesem PC merken (nur in diesem Browser gespeichert)</label>
+    <div id="privStatus" class="status"></div>
+    <div id="pubBox" class="hidden">
+      <label>Dazugehöriger öffentlicher Schlüssel (kommt in die Mod – darf jeder sehen)</label>
+      <div class="out"><span id="pubOut"></span><button class="small" data-copy="pubOut">Kopieren</button></div>
+    </div>
+
+    <details id="genDetails">
+      <summary>Noch keinen Schlüssel? Einmalig ein neues Schlüsselpaar erzeugen</summary>
+      <div id="genWarn" class="status warn" style="display:block">
+        Nur <b>ein einziges Mal</b> machen! Ein neues Schlüsselpaar macht alle bisher verschickten Keys ungültig.
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="genBtn">Neues Schlüsselpaar erzeugen</button>
+      </div>
+      <div id="genDone" class="hidden">
+        <ol class="steps">
+          <li><b>Privaten Schlüssel sichern:</b> <button class="small" id="dlPriv">Als Datei speichern</button>
+            oder in einen Passwort-Manager kopieren. <b>Nicht</b> in den Mod-Ordner oder ins Repository legen!</li>
+          <li><b>Auf GitHub als Secret eintragen</b> (für die Update-Signaturen): Repository → Settings → Secrets and variables →
+            Actions → New repository secret → Name <code>BLITZI_PRIVATE_KEY</code>, Wert = privater Schlüssel.</li>
+          <li><b>Öffentlichen Schlüssel in die Mod:</b> Er gehört in
+            <code>src/main/resources/assets/blitziessentials/license/public_key.txt</code> – oder schick ihn Claude, das trägt ihn ein.
+            Danach die Mod neu bauen: erst dann verlangt sie einen Key.</li>
+        </ol>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2: Keys erstellen -->
+  <section class="card">
+    <h2><span class="num">2</span> Key für Spieler erstellen</h2>
+    <p class="hint">Ein Key gilt für genau einen Minecraft-Namen (Groß-/Kleinschreibung egal) – für immer.</p>
+    <label for="igns">Minecraft-Name(n) – mehrere mit Komma oder je einer pro Zeile</label>
+    <textarea id="igns" placeholder="Steve&#10;Alex" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="makeBtn">Keys erstellen</button>
+      <span class="muted">Tipp: Strg + Enter</span>
+    </div>
+    <div id="makeStatus" class="status"></div>
+    <div id="made" class="keys"></div>
+  </section>
+
+  <!-- 3: Key prüfen -->
+  <section class="card">
+    <h2><span class="num">3</span> Key prüfen</h2>
+    <p class="hint">Prüft, ob ein Key zu einem Namen passt – genau wie die Mod.</p>
+    <label for="vIgn">Minecraft-Name</label>
+    <input type="text" id="vIgn" spellcheck="false">
+    <label for="vKey">Key</label>
+    <input type="text" id="vKey" placeholder="BLITZI-XXXXX-XXXXX-…" spellcheck="false">
+    <label for="vPub">Öffentlicher Schlüssel (wird aus Schritt 1 übernommen)</label>
+    <input type="text" id="vPub" spellcheck="false">
+    <div class="row" style="margin-top:10px"><button id="verifyBtn">Prüfen</button></div>
+    <div id="verifyStatus" class="status"></div>
+  </section>
+
+  <!-- 4: Verlauf -->
+  <section class="card">
+    <div class="hist-head">
+      <h2 style="margin:0">Verlauf</h2>
+      <div class="row">
+        <button class="small" id="exportBtn">Als CSV speichern</button>
+        <button class="small danger" id="clearBtn">Verlauf löschen</button>
+      </div>
+    </div>
+    <p class="muted" style="margin:6px 0 0">Alle erstellten Keys (nur in diesem Browser gespeichert, ohne privaten Schlüssel).</p>
+    <div id="hist" class="keys"></div>
+  </section>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const SHA_K=[0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n];
+const SHA_H=[0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n];
+// ===== Blitzi Key-Generator: Krypto-Kern (SHA-512 + Ed25519 nach RFC 8032, reines JavaScript, offline) =====
+// Muss exakt zu tools/blitzi_keys.py und LicenseKeys.java passen.
+
+// ---------- SHA-512 ----------
+const M64 = (1n << 64n) - 1n;
+const rotr = (x, n) => ((x >> n) | (x << (64n - n))) & M64;
+function sha512(bytes) {
+  const len = bytes.length;
+  const padLen = ((len + 17 + 127) >> 7) << 7;
+  const m = new Uint8Array(padLen);
+  m.set(bytes);
+  m[len] = 0x80;
+  let bitLen = BigInt(len) * 8n;
+  for (let i = 0; i < 16; i++) { m[padLen - 1 - i] = Number(bitLen & 0xffn); bitLen >>= 8n; }
+  const h = SHA_H.slice();
+  const w = new Array(80);
+  for (let off = 0; off < padLen; off += 128) {
+    for (let i = 0; i < 16; i++) {
+      let v = 0n;
+      for (let j = 0; j < 8; j++) v = (v << 8n) | BigInt(m[off + i * 8 + j]);
+      w[i] = v;
+    }
+    for (let i = 16; i < 80; i++) {
+      const s0 = rotr(w[i - 15], 1n) ^ rotr(w[i - 15], 8n) ^ (w[i - 15] >> 7n);
+      const s1 = rotr(w[i - 2], 19n) ^ rotr(w[i - 2], 61n) ^ (w[i - 2] >> 6n);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & M64;
+    }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 80; i++) {
+      const S1 = rotr(e, 14n) ^ rotr(e, 18n) ^ rotr(e, 41n);
+      const ch = (e & f) ^ (~e & M64 & g);
+      const t1 = (hh + S1 + ch + SHA_K[i] + w[i]) & M64;
+      const S0 = rotr(a, 28n) ^ rotr(a, 34n) ^ rotr(a, 39n);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) & M64;
+      hh = g; g = f; f = e; e = (d + t1) & M64; d = c; c = b; b = a; a = (t1 + t2) & M64;
+    }
+    const v = [a, b, c, d, e, f, g, hh];
+    for (let i = 0; i < 8; i++) h[i] = (h[i] + v[i]) & M64;
+  }
+  const out = new Uint8Array(64);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) out[i * 8 + j] = Number((h[i] >> BigInt(56 - 8 * j)) & 0xffn);
+  return out;
+}
+
+// ---------- Ed25519 ----------
+const P = 2n ** 255n - 19n;
+const L = 2n ** 252n + 27742317777372353535851937790883648493n;
+const mod = (a, m = P) => { const r = a % m; return r >= 0n ? r : r + m; };
+function pow(b, e, m = P) { let r = 1n; b = mod(b, m); while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }
+const inv = a => pow(a, P - 2n);
+const D = mod(-121665n * inv(121666n));
+const SQRT_M1 = pow(2n, (P - 1n) / 4n);
+
+function recoverX(y, sign) {
+  const xx = mod((y * y - 1n) * inv(D * y * y + 1n));
+  let x = pow(xx, (P + 3n) / 8n);
+  if (mod(x * x - xx) !== 0n) x = mod(x * SQRT_M1);
+  if (mod(x * x - xx) !== 0n) return null;
+  if (x === 0n && sign) return null;
+  if (Number(x & 1n) !== sign) x = P - x;
+  return x;
+}
+const GY = mod(4n * inv(5n));
+const GX = recoverX(GY, 0);
+const G = [GX, GY, 1n, mod(GX * GY)];
+const ZERO = [0n, 1n, 1n, 0n];
+
+function add(p, q) {
+  const A = mod((p[1] - p[0]) * (q[1] - q[0])), B = mod((p[1] + p[0]) * (q[1] + q[0]));
+  const C = mod(2n * p[3] * q[3] * D), DD = mod(2n * p[2] * q[2]);
+  const E = B - A, F = DD - C, Gg = DD + C, H = B + A;
+  return [mod(E * F), mod(Gg * H), mod(F * Gg), mod(E * H)];
+}
+function mul(s, p) { let q = ZERO; while (s > 0n) { if (s & 1n) q = add(q, p); p = add(p, p); s >>= 1n; } return q; }
+function eq(p, q) { return mod(p[0] * q[2] - q[0] * p[2]) === 0n && mod(p[1] * q[2] - q[1] * p[2]) === 0n; }
+
+const leToInt = b => { let r = 0n; for (let i = b.length - 1; i >= 0; i--) r = (r << 8n) | BigInt(b[i]); return r; };
+const intToLe = (n, len) => { const o = new Uint8Array(len); for (let i = 0; i < len; i++) { o[i] = Number(n & 0xffn); n >>= 8n; } return o; };
+function encode(p) {
+  const zi = inv(p[2]), x = mod(p[0] * zi), y = mod(p[1] * zi);
+  const b = intToLe(y, 32);
+  b[31] |= Number(x & 1n) << 7;
+  return b;
+}
+function decode(b) {
+  if (b.length !== 32) return null;
+  const c = b.slice(); const sign = c[31] >> 7; c[31] &= 0x7f;
+  const y = leToInt(c);
+  if (y >= P) return null;
+  const x = recoverX(y, sign);
+  return x === null ? null : [x, y, 1n, mod(x * y)];
+}
+const concat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let k = 0; for (const x of a) { o.set(x, k); k += x.length; } return o; };
+
+function secretScalar(seed) {
+  const h = sha512(seed);
+  const a = h.slice(0, 32);
+  a[0] &= 248; a[31] &= 127; a[31] |= 64;
+  return { a: leToInt(a), prefix: h.slice(32) };
+}
+function publicFromSeed(seed) { return encode(mul(secretScalar(seed).a, G)); }
+function sign(seed, msg) {
+  const { a, prefix } = secretScalar(seed);
+  const A = encode(mul(a, G));
+  const r = mod(leToInt(sha512(concat(prefix, msg))), L);
+  const R = encode(mul(r, G));
+  const k = mod(leToInt(sha512(concat(R, A, msg))), L);
+  const S = mod(r + k * a, L);
+  return concat(R, intToLe(S, 32));
+}
+function verify(pub, msg, sig) {
+  if (sig.length !== 64) return false;
+  const A = decode(pub), R = decode(sig.slice(0, 32));
+  if (!A || !R) return false;
+  const S = leToInt(sig.slice(32));
+  if (S >= L) return false;
+  const k = mod(leToInt(sha512(concat(sig.slice(0, 32), pub, msg))), L);
+  return eq(mul(S, G), add(R, mul(k, A)));
+}
+
+// ---------- Key-Format (wie tools/blitzi_keys.py) ----------
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function b32encode(data) {
+  let bits = 0n; for (const x of data) bits = (bits << 8n) | BigInt(x);
+  let nbits = data.length * 8; const pad = (5 - nbits % 5) % 5; bits <<= BigInt(pad); nbits += pad;
+  let out = '';
+  for (let i = 0; i < nbits / 5; i++) out += ALPHABET[Number((bits >> BigInt(nbits - 5 * (i + 1))) & 31n)];
+  return out;
+}
+function formatKey(sig) { const s = b32encode(sig); const g = []; for (let i = 0; i < s.length; i += 5) g.push(s.slice(i, i + 5)); return 'BLITZI-' + g.join('-'); }
+function parseKey(key) {
+  let k = key.trim().toUpperCase().replace(/[\s-]/g, '');
+  if (k.startsWith('BLITZI')) k = k.slice(6);
+  k = k.replace(/O/g, '0').replace(/I/g, '1').replace(/L/g, '1');
+  const nbits = k.length * 5;
+  if (nbits < 512 || nbits - 512 >= 5) return null;
+  let bits = 0n;
+  for (const c of k) { const v = ALPHABET.indexOf(c); if (v < 0) return null; bits = (bits << 5n) | BigInt(v); }
+  bits >>= BigInt(nbits - 512);
+  const o = new Uint8Array(64); for (let i = 63; i >= 0; i--) { o[i] = Number(bits & 0xffn); bits >>= 8n; }
+  return o;
+}
+const ignMessage = ign => new TextEncoder().encode(ign.trim().toLowerCase());
+const validIgn = ign => /^[A-Za-z0-9_]{3,16}$/.test(ign.trim());
+const b64 = u => btoa(String.fromCharCode(...u));
+const unb64 = s => { const t = atob(s.trim()); return Uint8Array.from(t, c => c.charCodeAt(0)); };
+
+
+// ===================== Oberfläche =====================
+const $ = id => document.getElementById(id);
+const LS_PRIV = 'blitzi.keygen.private', LS_HIST = 'blitzi.keygen.history';
+let seed = null;
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1600);
+}
+function copy(text) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Kopiert ✓'), () => {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); toast('Kopiert ✓');
+  });
+}
+function setStatus(el, kind, html) { el.className = 'status ' + kind; el.innerHTML = html; }
+function clearStatus(el) { el.className = 'status'; el.innerHTML = ''; }
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Privaten Schlüssel einlesen -> öffentlichen Schlüssel anzeigen
+function loadPrivate() {
+  const raw = $('priv').value.trim();
+  seed = null;
+  $('pubBox').classList.add('hidden');
+  if (!raw) { clearStatus($('privStatus')); return; }
+  let s;
+  try { s = unb64(raw); } catch (e) { s = null; }
+  if (!s || s.length !== 32) {
+    setStatus($('privStatus'), 'err', 'Das ist kein gültiger privater Schlüssel (erwartet: eine Base64-Zeile mit 32 Byte, so wie ihn der Workflow oder dieses Programm erzeugt).');
+    return;
+  }
+  seed = s;
+  const pub = b64(publicFromSeed(seed));
+  $('pubOut').textContent = pub;
+  $('pubBox').classList.remove('hidden');
+  $('vPub').value = pub;
+  setStatus($('privStatus'), 'ok', '✓ Schlüssel geladen – du kannst jetzt Keys erstellen.');
+  if ($('remember').checked) localStorage.setItem(LS_PRIV, raw);
+}
+$('priv').addEventListener('input', loadPrivate);
+$('showPriv').onclick = () => { const p = $('priv'); p.type = p.type === 'password' ? 'text' : 'password'; };
+$('remember').onchange = () => {
+  if ($('remember').checked) {
+    if ($('priv').value.trim()) localStorage.setItem(LS_PRIV, $('priv').value.trim());
+    toast('Wird in diesem Browser gemerkt');
+  } else { localStorage.removeItem(LS_PRIV); toast('Gespeicherten Schlüssel gelöscht'); }
+};
+
+// Neues Schlüsselpaar
+$('genBtn').onclick = () => {
+  if ($('priv').value.trim() && !confirm('Im Feld steht schon ein Schlüssel. Wirklich ein NEUES Schlüsselpaar erzeugen?\n\nAlle Keys, die mit dem alten Schlüssel erstellt wurden, funktionieren dann in einer neu gebauten Mod nicht mehr.')) return;
+  if (!confirm('Neues Schlüsselpaar erzeugen?\n\nDas machst du nur EINMAL. Sichere den privaten Schlüssel danach gut.')) return;
+  const s = new Uint8Array(32);
+  crypto.getRandomValues(s);
+  $('priv').value = b64(s);
+  $('priv').type = 'text';
+  loadPrivate();
+  $('genDone').classList.remove('hidden');
+  toast('Schlüsselpaar erzeugt');
+};
+$('dlPriv').onclick = () => {
+  if (!seed) return;
+  const txt = '# Blitzi Essentials – PRIVATER Schlüssel. Geheim halten! Niemals ins Repository.\n# GitHub-Secret-Name: BLITZI_PRIVATE_KEY\n'
+    + b64(seed) + '\n\n# Öffentlicher Schlüssel (kommt in die Mod):\n# ' + b64(publicFromSeed(seed)) + '\n';
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
+  a.download = 'blitzi_private_key.txt';
+  a.click();
+};
+
+// Keys erstellen
+function history() { try { return JSON.parse(localStorage.getItem(LS_HIST) || '[]'); } catch (e) { return []; } }
+function saveHistory(h) { localStorage.setItem(LS_HIST, JSON.stringify(h.slice(0, 500))); }
+function keyRow(ign, key, extra) {
+  const d = document.createElement('div'); d.className = 'keyrow';
+  d.innerHTML = `<div class="ign">${esc(ign)}${extra ? `<div class="muted">${esc(extra)}</div>` : ''}</div><code>${esc(key)}</code>`;
+  const b = document.createElement('button'); b.className = 'small'; b.textContent = 'Kopieren'; b.onclick = () => copy(key);
+  d.appendChild(b); return d;
+}
+function make() {
+  const st = $('makeStatus'), out = $('made');
+  out.innerHTML = '';
+  if (!seed) { setStatus(st, 'err', 'Bitte zuerst oben in Schritt 1 deinen privaten Schlüssel einfügen.'); return; }
+  const names = $('igns').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+  if (!names.length) { setStatus(st, 'err', 'Bitte mindestens einen Minecraft-Namen eingeben.'); return; }
+  const bad = names.filter(n => !validIgn(n));
+  const good = [...new Set(names.filter(validIgn).map(n => n))];
+  const h = history();
+  const pub = publicFromSeed(seed);
+  for (const ign of good) {
+    const key = formatKey(sign(seed, ignMessage(ign)));
+    if (!verify(pub, ignMessage(ign), parseKey(key))) { setStatus(st, 'err', 'Interner Fehler bei ' + esc(ign)); return; }
+    out.appendChild(keyRow(ign, key));
+    h.unshift({ ign, key, date: new Date().toLocaleString('de-DE'), pub: b64(pub).slice(0, 8) });
+  }
+  saveHistory(h); renderHistory();
+  if (bad.length) setStatus(st, 'warn', 'Übersprungen (kein gültiger Minecraft-Name, erlaubt: 3–16 Zeichen A–Z, 0–9, _): ' + bad.map(esc).join(', '));
+  else setStatus(st, 'ok', `✓ ${good.length} Key${good.length === 1 ? '' : 's'} erstellt.`);
+  if (good.length === 1) { copy(formatKey(sign(seed, ignMessage(good[0])))); }
+}
+$('makeBtn').onclick = make;
+$('igns').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); make(); } });
+
+// Prüfen
+$('verifyBtn').onclick = () => {
+  const st = $('verifyStatus');
+  const ign = $('vIgn').value.trim(), key = $('vKey').value.trim(), pubS = $('vPub').value.trim();
+  if (!ign || !key || !pubS) { setStatus(st, 'err', 'Bitte Name, Key und öffentlichen Schlüssel eingeben.'); return; }
+  let pub; try { pub = unb64(pubS); } catch (e) { pub = null; }
+  if (!pub || pub.length !== 32) { setStatus(st, 'err', 'Der öffentliche Schlüssel hat ein falsches Format.'); return; }
+  const sig = parseKey(key);
+  if (!sig) { setStatus(st, 'err', '✗ Der Key hat ein falsches Format.'); return; }
+  if (verify(pub, ignMessage(ign), sig)) setStatus(st, 'ok', `✓ GÜLTIG – der Key passt zu <b>${esc(ign)}</b>.`);
+  else setStatus(st, 'err', `✗ UNGÜLTIG – der Key passt nicht zu <b>${esc(ign)}</b> (oder zu einem anderen Schlüssel).`);
+};
+
+// Verlauf
+function renderHistory() {
+  const h = history(), el = $('hist');
+  el.innerHTML = '';
+  if (!h.length) { el.innerHTML = '<p class="muted">Noch keine Keys erstellt.</p>'; return; }
+  for (const e of h) el.appendChild(keyRow(e.ign, e.key, e.date));
+}
+$('clearBtn').onclick = () => { if (confirm('Verlauf wirklich löschen? (Die Keys bleiben gültig.)')) { localStorage.removeItem(LS_HIST); renderHistory(); } };
+$('exportBtn').onclick = () => {
+  const h = history();
+  if (!h.length) { toast('Verlauf ist leer'); return; }
+  const csv = 'Name;Key;Datum\n' + h.map(e => `${e.ign};${e.key};${e.date}`).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + csv);
+  a.download = 'blitzi_keys.csv'; a.click();
+};
+document.addEventListener('click', e => { const id = e.target.dataset && e.target.dataset.copy; if (id) copy($(id).textContent); });
+
+// Start
+const saved = localStorage.getItem(LS_PRIV);
+if (saved) { $('priv').value = saved; $('remember').checked = true; }
+loadPrivate();
+renderHistory();
+</script>
+</body>
+</html>
