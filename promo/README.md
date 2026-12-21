@@ -14,3 +14,18 @@ python3 render.py frames 12 45.5               # einzelne Testbilder nach shots/
 ```
 
 The timeline (scenes, cuts, impacts, sound effects) is in `tl.py`, in beats (210 beats = 90 s).
+
+## Großes Vorstell-Video (alle Funktionen)
+
+`blitzi_essentials_video.mp4`: 1920x1080, 30 fps, about 3 min, with sound. Built from real in-game screenshots: 8 chapters (main menu, Blitzi Styles, Cosmetics, kill animations, PvP, Optik, HUD & companions, settings & design). Each chapter starts with its own chapter card, and the shots crossfade into each other. Sound effects match the scene: wing flaps, impacts for kill animations, a lock sound for the key.
+
+The screenshots go in `promo/hd`, `promo/hd2` and `promo/hd3` (not in Git, recorded with the self-test).
+
+```
+cd promo/generator
+python3 tour2_audio.py tour2_audio.wav                          # Musik + Soundeffekte
+python3 tour2.py ../blitzi_essentials_video.mp4 tour2_audio.wav # ca. 20 Minuten auf 4 Kernen
+python3 tour2.py frames 17.3 58 83                              # einzelne Testbilder
+```
+
+Scenes, durations and captions are in the `CH` list at the top of `tour2.py`.

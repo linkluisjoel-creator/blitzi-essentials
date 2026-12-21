@@ -14,3 +14,4 @@ promo/*.mp4
 promo/generator/*.wav
 promo/generator/shots/
 promo/generator/__pycache__/
+promo/hd*/
