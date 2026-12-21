@@ -47,7 +47,7 @@ def s_presents(img, lt):
 # ======================= 2. Hook =======================
 def s_hook(img, lt):
     b = bt(lt)
-    jit = clamp((b - 4) / 2) * 7
+    jit = clamp((b - 4) / 2) * 3
     rnd = random.Random(int(lt * 60))
     jx = lambda: rnd.uniform(-jit, jit)
     # gekreuzte Schwerter hinter PVP
@@ -55,11 +55,11 @@ def s_hook(img, lt):
         p = eo((b - 4) / 0.6)
         paste_spr(img, 'sword', 540 - 260 * p + jx(), 1230, 20, 0.55 * p)
         paste_spr(img, 'sword', 540 + 260 * p + jx(), 1230, 20, 0.55 * p, sx=-1)
-    slam(img, 'THIS', 540 + jx(), 430 + jx(), 175, lt, T(0))
-    slam(img, 'MOD', 540 + jx(), 610 + jx(), 175, lt, T(1))
-    slam(img, 'CHANGES', 540 + jx(), 795 + jx(), 165, lt, T(2), fill=WHITE)
-    slam(img, 'MINECRAFT', 540 + jx(), 985 + jx(), 150, lt, T(3))
-    slam(img, 'PVP', 540 + jx(), 1235 + jx(), 330, lt, T(4), fill=GREEN, w='bi')
+    slam(img, 'THIS', 540 + jx(), 430 + jx(), 175, lt, T(0), hard=True)
+    slam(img, 'MOD', 540 + jx(), 610 + jx(), 175, lt, T(1), hard=True)
+    slam(img, 'CHANGES', 540 + jx(), 795 + jx(), 165, lt, T(2), fill=WHITE, hard=True)
+    slam(img, 'MINECRAFT', 540 + jx(), 985 + jx(), 150, lt, T(3), hard=True)
+    slam(img, 'PVP', 540 + jx(), 1235 + jx(), 330, lt, T(4), fill=GREEN, w='bi', hard=True)
     if b >= 4:
         Burst(40, 21, speed=(400, 1200), grav=1400).draw(img, 540, 1235, lt - T(4))
 
@@ -681,7 +681,7 @@ def sky_image(lt, mode_f):
         circle(im, 690, 200, 40 * f, fill=(185, 130, 235))
         ring(im, 720, 230, 190 * f, 45 * f, 10, (230, 200, 255), f)
     else:
-        circle(im, 760, 180, 70, fill=dim((255, 240, 150), 1 - min(1, mode_f)))
+        circle(im, 760, 180, 70, fill=(255, 240, 150), alpha=1 - min(1, mode_f))
     land = LAND.crop((0, 0, RW, RH))
     la = np.asarray(land)
     sky_mask = Image.fromarray(((la[..., 2] < 200) | (la[..., 0] > 200)).astype(np.uint8) * 255)

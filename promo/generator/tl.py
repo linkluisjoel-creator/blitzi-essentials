@@ -16,11 +16,11 @@ SCENES = [
 ]
 
 # Schnitte: Beat -> Art ('flash', 'glitch', 'big', 'soft')
-CUTS = {6: 'flash', 12: 'big', 22: 'glitch', 36: 'flash', 46: 'glitch', 58: 'flash',
-        72: 'big', 78: 'glitch', 84: 'glitch', 90: 'glitch', 96: 'glitch',
-        104: 'soft', 124: 'big', 128: 'glitch', 133: 'flash', 138: 'glitch', 143: 'flash',
-        148: 'glitch', 153: 'flash', 158: 'glitch', 163: 'flash', 168: 'flash',
-        175: 'glitch', 184: 'glitch', 196: 'big'}
+CUTS = {6: 'whip', 12: 'big', 22: 'whip', 36: 'whip', 46: 'whip', 58: 'whip',
+        72: 'big', 78: 'side', 84: 'side', 90: 'side', 96: 'side',
+        104: 'soft', 124: 'big', 128: 'side', 133: 'side', 138: 'side', 143: 'side',
+        148: 'side', 153: 'side', 158: 'side', 163: 'side', 168: 'whip',
+        175: 'side', 184: 'whip', 196: 'big'}
 
 # Einschlaege (Kamera-Shake), Beat -> Staerke
 IMPACTS = {1: 0.35, 6: 0.3, 7: 0.3, 8: 0.3, 9: 0.35, 10: 0.6, 12: 1.0, 16: 0.35, 20: 0.35,

@@ -106,21 +106,24 @@ def text(img, s, x, y, size, fill=WHITE, alpha=1.0, w='black', anchor='mm', rot=
         px, py = int(x - m.width + pad), int(y - m.height / 2)
     if shadow:
         o = max(2, int(size * 0.05))
-        img.paste((0, 0, 0), (px + o, py + o, px + o + m.width, py + o + m.height), amask(m, 0.55))
+        img.paste((0, 0, 0), (px + o, py + o, px + o + m.width, py + o + m.height), amask(m, 0.3))
     img.paste(fill, (px, py, px + m.width, py + m.height), m)
 
 
-def slam(img, s, x, y, size, t, t0, fill=WHITE, w='black', maxw=980, soft=False, dur=0.17):
-    """Text knallt rein (gross -> normal) oder blendet weich ein."""
+def slam(img, s, x, y, size, t, t0, fill=WHITE, w='black', maxw=980, soft=False, dur=0.17, hard=False):
+    """Text-Einblendung. Standard: sauber von unten hochgleiten. hard=True: knallt gross rein (nur Hook/Drops)."""
     if t < t0:
         return
-    if soft:
+    if hard:
+        p = clamp((t - t0) / dur)
+        sc = 1 + 0.6 * (1 - eo(p))
+        text(img, s, x, y, size * sc, fill, min(1, p * 2), w, maxw=maxw * sc)
+    elif soft:
         a = eo((t - t0) / 0.6)
         text(img, s, x, y + 40 * (1 - a), size, fill, a, w, maxw=maxw)
     else:
-        p = clamp((t - t0) / dur)
-        sc = 1 + 0.75 * (1 - eo(p))
-        text(img, s, x, y, size * sc, fill, min(1, p * 2), w, maxw=maxw * sc)
+        p = eo((t - t0) / 0.32)
+        text(img, s, x, y + 55 * (1 - p), size * (1.06 - 0.06 * p), fill, min(1, p * 1.6), w, maxw=maxw)
 
 
 def tracked(img, s, cx, cy, size, track, fill, t, t0, per=0.05, w='sb'):
@@ -308,7 +311,16 @@ def spr_base(name):
             for x, c in enumerate(r):
                 if c != '.' and c in pal:
                     px[x, y] = pal[c] + (255,)
-        _base[name] = im
+        # 1-Pixel-Umriss: macht die Pixel-Grafik klar und sauber
+        a = im.getchannel('A')
+        big = Image.new('L', (im.width + 2, im.height + 2))
+        big.paste(a, (1, 1))
+        ring = big.filter(ImageFilter.MaxFilter(3))
+        out = Image.new('RGBA', big.size, (12, 14, 18, 0))
+        out.putalpha(ring)
+        out.alpha_composite(Image.new('RGBA', big.size, (0, 0, 0, 0)))
+        out.paste(im, (1, 1), im)
+        _base[name] = out
     return _base[name]
 
 
@@ -509,7 +521,7 @@ def chip(img, s, cx, cy, size, col, alpha=1.0, fill_a=0.22, txt=WHITE):
     wd = tw(s, size, 'xb') + size * 1.4
     h = size * 1.7
     rrect(img, (cx - wd / 2, cy - h / 2, cx + wd / 2, cy + h / 2), h / 2, fill=dim(col, fill_a * alpha + 0.02))
-    rrect(img, (cx - wd / 2, cy - h / 2, cx + wd / 2, cy + h / 2), h / 2, outline=dim(col, alpha), width=4)
+    rrect(img, (cx - wd / 2, cy - h / 2, cx + wd / 2, cy + h / 2), h / 2, outline=dim(col, alpha * 0.8), width=3)
     text(img, s, cx, cy - size * 0.04, size, dim(txt, alpha), 1.0, 'xb', shadow=False)
 
 

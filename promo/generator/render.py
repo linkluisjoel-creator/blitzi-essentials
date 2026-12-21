@@ -19,13 +19,18 @@ VIG = (np.clip(1.22 - 0.5 * r, 0.45, 1.0) * 256).astype(np.uint16)[..., None]
 del yy, xx, fy, r
 TINT = np.array([170, 256, 200], np.uint16)
 
-prng = np.random.default_rng(1)
-PN = 60
-P_X = prng.uniform(0, W, PN)
-P_Y = prng.uniform(0, H, PN)
-P_S = prng.uniform(5, 16, PN)
-P_V = prng.uniform(30, 120, PN)
-P_C = prng.integers(0, 3, PN)
+# Weiche, unscharfe Lichtpunkte (Bokeh), einmal vorberechnet und langsam verschoben
+_bk = Image.new('RGB', (W, 2 * H))
+_d = ImageDraw.Draw(_bk)
+prng = np.random.default_rng(3)
+for _i in range(16):
+    _x, _y = prng.uniform(-100, W + 100), prng.uniform(0, 2 * H)
+    _r = prng.uniform(50, 170)
+    _c = [(20, 70, 44), (16, 52, 56), (34, 60, 48)][_i % 3]
+    _d.ellipse((_x - _r, _y - _r, _x + _r, _y + _r), fill=_c)
+BOKEH = (np.asarray(_bk.filter(ImageFilter.GaussianBlur(60)), np.uint16) * 6) // 10
+BOKEH = np.concatenate([BOKEH, BOKEH], 0)
+del _bk, _d
 
 DROPS = [(12, 22), (72, 104), (124, 168)]
 
@@ -50,22 +55,15 @@ def background(t, beat, name, lt):
         k *= 0.7
     else:
         g = RADG
-    arr = BG0 + ((g * int(k * 256)) >> 8)
-    img = Image.fromarray(arr.astype(np.uint8))
-    d = ImageDraw.Draw(img)
-    for i in range(PN):
-        y = (P_Y[i] - P_V[i] * t) % (H + 80) - 40
-        x = P_X[i] + math.sin(t * 0.7 + i) * 18
-        s = P_S[i]
-        c = ((26, 70, 46), (40, 52, 60), (60, 110, 80))[P_C[i]]
-        d.rectangle((x, y, x + s, y + s), fill=c)
-    return img
+    off = int(t * 22) % (2 * H)
+    arr = BG0 + ((g * int(k * 256)) >> 8) + BOKEH[off:off + H]
+    return Image.fromarray(np.minimum(arr, 255).astype(np.uint8))
 
 
 def glow(img):
     sm = img.resize((W // 4, H // 4), Image.BILINEAR)
     a = np.asarray(sm).astype(np.int16)
-    a = np.clip((a - 105) * 1.7, 0, 255).astype(np.uint8)
+    a = np.clip((a - 135) * 2.0, 0, 255).astype(np.uint8)
     s = Image.fromarray(a)
     g1 = s.filter(ImageFilter.GaussianBlur(4)).resize((W, H), Image.BILINEAR)
     g2 = s.resize((W // 16, H // 16), Image.BILINEAR).filter(ImageFilter.GaussianBlur(3)).resize((W, H), Image.BILINEAR)
@@ -82,14 +80,37 @@ def cam(t):
         dt = t - T(b)
         if 0 <= dt < 0.7:
             e = s * math.exp(-dt * 7)
-            dx += e * 42 * math.sin(dt * 75 + b)
-            dy += e * 42 * math.cos(dt * 61 + b * 1.7)
-            z += 0.07 * s * math.exp(-dt * 9)
+            dx += e * 24 * math.sin(dt * 75 + b)
+            dy += e * 24 * math.cos(dt * 61 + b * 1.7)
+            z += 0.045 * s * math.exp(-dt * 9)
     for c, kind in CUTS.items():
         dt = t - T(c)
         if 0 <= dt < 0.4:
-            z += (0.08 if kind == 'big' else 0.05) * (1 - eo(dt / 0.4))
+            z += (0.06 if kind == 'big' else 0.03) * (1 - eo(dt / 0.4))
     return dx, dy, z
+
+
+WHIP_IN, WHIP_OUT = 0.13, 0.17
+
+
+def whip(t):
+    """Wisch-Uebergang: (dx, dy, Unschaerfe 0-1, Richtung) fuer den Schnitt in der Naehe von t."""
+    for c, kind in CUTS.items():
+        if kind not in ('whip', 'side'):
+            continue
+        dt = t - T(c)
+        if -WHIP_IN <= dt < WHIP_OUT:
+            if dt < 0:
+                p = (dt + WHIP_IN) / WHIP_IN
+                o = -(p ** 2.2)          # altes Bild beschleunigt raus
+            else:
+                p = dt / WHIP_OUT
+                o = (1 - p) ** 2.6       # neues Bild bremst rein
+            amt = abs(o)
+            if kind == 'whip':
+                return 0.0, o * 520, amt, 'v'
+            return -o * 640, 0.0, amt, 'h'
+    return 0.0, 0.0, 0.0, None
 
 
 def render(fi):
@@ -105,6 +126,9 @@ def render(fi):
         z0 = 1.0
     arr = glow(img)
     dx, dy, z = cam(t)
+    wx, wy, wamt, wdir = whip(t)
+    dx += wx
+    dy += wy
     z *= z0
     if abs(dx) > 0.3 or abs(dy) > 0.3 or z > 1.001:
         z = max(z, 1 + (abs(dx) + 3) / (W / 2), 1 + (abs(dy) + 3) / (H / 2))
@@ -113,29 +137,24 @@ def render(fi):
         a = 1 / z
         im = im.transform((W, H), Image.AFFINE, (a, 0, cx - (cx + dx) * a, 0, a, cy - (cy + dy) * a), Image.BILINEAR)
         arr = np.asarray(im)
+    if wamt > 0.02:   # Bewegungsunschaerfe in Wischrichtung
+        im = Image.fromarray(arr)
+        sm = im.resize((W, max(8, H // 24)) if wdir == 'v' else (max(8, W // 24), H), Image.BILINEAR).resize((W, H), Image.BILINEAR)
+        arr = np.asarray(Image.blend(im, sm, min(1.0, wamt * 1.4)))
     arr = arr.astype(np.float32)
-    # Blitz/Glitch bei Schnitten
+    if wamt > 0.02:
+        arr *= 1 - 0.25 * wamt
+    # Lichtblitz nur noch bei den Drops (kurz und weich)
     fl = 0.0
     for c, kind in CUTS.items():
         dt = t - T(c)
-        if kind in ('flash', 'big', 'soft') and -0.03 <= dt < 0.4:
-            amp = {'flash': 0.75, 'big': 1.0, 'soft': 0.4}[kind]
-            fl = max(fl, amp * (math.exp(-max(0, dt) * 10) if dt >= 0 else (dt + 0.03) / 0.03))
-        if kind in ('glitch', 'big') and 0 <= dt < 0.16:
-            rnd = np.random.default_rng(int(t * 1000))
-            k = int(14 * (1 - dt / 0.16)) + 4
-            arr[..., 0] = np.roll(arr[..., 0], k, axis=1)
-            arr[..., 2] = np.roll(arr[..., 2], -k, axis=1)
-            for _ in range(7):
-                y0 = int(rnd.integers(0, H - 60))
-                h = int(rnd.integers(20, 120))
-                arr[y0:y0 + h] = np.roll(arr[y0:y0 + h], int(rnd.integers(-80, 80)), axis=1)
-            if dt < 0.05:
-                fl = max(fl, 0.25)
+        if kind in ('big', 'soft') and -0.03 <= dt < 0.35:
+            amp = {'big': 0.7, 'soft': 0.35}[kind]
+            fl = max(fl, amp * (math.exp(-max(0, dt) * 13) if dt >= 0 else (dt + 0.03) / 0.03))
     for b in (12, 72, 124, 196):   # Lichtblitz bei Drops zusaetzlich gruen
         dt = t - T(b)
         if 0 <= dt < 0.5:
-            arr[..., 1] += 40 * math.exp(-dt * 6)
+            arr[..., 1] += 26 * math.exp(-dt * 7)
     if fl > 0:
         arr = arr + (255 - arr) * min(1.0, fl)
     # Ein-/Ausblenden
