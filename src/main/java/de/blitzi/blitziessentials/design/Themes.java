@@ -18,7 +18,9 @@ public final class Themes {
     public static final Map<String, Design.Colors> PRESETS = new LinkedHashMap<>();
 
     static {
-        // Blitzi: Weiß-Grün (Standard)
+        // Sakura: dunkles Violett mit rosa Kirschblüten (Standard), Titel-Verlauf pink → rot
+        PRESETS.put("sakura", new Design.Colors(0xFF140E1E, 0xFF2A1F3D, 0xFFFF6FB5, 0xFFFF4D5E, 0xFFFFFFFF, 0xFF5A4580, 1));
+        // Blitzi: Weiß-Grün
         PRESETS.put("blitzi", new Design.Colors(0xFF0A100C, 0xFF121B16, 0xFF3DDC84, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF25392D, 1));
         PRESETS.put("dark", new Design.Colors(0xFF0B0C10, 0xFF181A22, 0xFFFFC21A, 0xFFFF9F1C, 0xFFFFFFFF, 0xFF2C2F3B, 0));
         PRESETS.put("light", new Design.Colors(0xFFDDE3EA, 0xFFF7F9FC, 0xFF2F80ED, 0xFF56CCF2, 0xFF1B1F27, 0xFFC3CCD8, 0));
@@ -34,7 +36,7 @@ public final class Themes {
 
     public static Design.Colors preset(String id) {
         Design.Colors c = PRESETS.get(id);
-        return c != null ? c : PRESETS.get("blitzi");
+        return c != null ? c : PRESETS.get("sakura");
     }
 
     public static Design design() {
@@ -59,8 +61,9 @@ public final class Themes {
         Theme.HEADER_LINE = (text & 0xFFFFFF) | 0x40000000;
         Theme.PANEL = ((int) (d.panelOpacity * 255) << 24) | (panel & 0xFFFFFF);
         Theme.PANEL_BORDER = border;
-        Theme.TILE = mix(panel, text, 0.04f);
-        Theme.TILE_HOVER = mix(panel, text, 0.10f);
+        // Kacheln etwas dunkler als das Panel, beim Hover etwas heller
+        Theme.TILE = mix(panel, bg, 0.45f);
+        Theme.TILE_HOVER = mix(panel, text, 0.08f);
         Theme.BUTTON = mix(panel, text, 0.08f);
         Theme.BUTTON_HOVER = mix(panel, text, 0.15f);
         Theme.BUTTON_DISABLED = mix(panel, bg, 0.5f);
@@ -76,6 +79,8 @@ public final class Themes {
         Theme.ACCENT = Theme.ACCENT_BASE;
         Theme.ACCENT_2 = c.accent2 | 0xFF000000;
         Theme.ACCENT_MODE = c.accentMode;
+        // Deko: im Sakura-Theme klassisches Kirschblüten-Rosa, sonst ein heller Ton der Akzentfarbe
+        Theme.DECO = "sakura".equals(d.theme) ? 0xFFF4A7C3 : mix(c.accent | 0xFF000000, 0xFFFFFFFF, 0.35f);
         Theme.RAINBOW_SPEED = c.rainbowSpeed;
         Theme.TEXT_ON_ACCENT = luminance(Theme.ACCENT_BASE) > 0.55f ? 0xFF111111 : 0xFFFFFFFF;
         Theme.RADIUS = d.radius;

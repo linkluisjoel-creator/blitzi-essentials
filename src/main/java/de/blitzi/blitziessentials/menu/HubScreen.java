@@ -30,17 +30,26 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Das Hauptmenü (Taste M) als kompaktes Fenster in der Bildschirmmitte:
- *  - oben Titel, Version und ein Suchfeld über die ganze Breite
- *  - darunter ein Raster aus Kacheln (Symbol oben, Name darunter), jede in ihrer eigenen Farbe
- *  - unten eine Leiste: Einstellungen | Design | Begleiter, darunter der Lizenz-Status
- *  - oben rechts ein X zum Schließen, im Hintergrund fliegen kleine Blitz-Funken
+ * Das Hauptmenü (Taste M) als ruhiges, halbtransparentes Fenster in der Bildschirmmitte (Theme "Sakura"):
+ *  - oben großer Titel ("Blitzi" im Farbverlauf, "Essentials" weiß), darunter "by Blitzi · Version"
+ *  - Suchleiste über die volle Breite, Platzhalter mittig
+ *  - Raster aus 4 gleich großen Kacheln pro Zeile (Symbol oben, Name darunter), scrollbar
+ *  - unten drei gleich breite Buttons: Einstellungen | Design | Begleiter, darunter der Lizenz-Status
+ *  - Kirschblüten-Zweige in den oberen Ecken, langsam fallende Blütenblätter hinter den Kacheln
+ * Alle Abstände folgen einem festen Raster: 12 px Innenrand, 8 px zwischen den Elementen.
  * Die Suche findet Funktionen UND einzelne Einstellungen, springt hin und hebt sie hervor.
  */
 public class HubScreen extends BlitziScreen {
 
-    private static final int GAP = 4;
-    private static final int TILE_H = 40;
+    /** Innenrand des Fensters und Abstand zwischen allen Elementen. */
+    private static final int PAD = 12;
+    private static final int GAP = 8;
+    /** Kachelhöhe: normal 58, kompakt (wenig Platz in der Höhe) 44. */
+    private int TILE_H = 58;
+    private static final int SEARCH_H = 18;
+    private static final int BTN_H = 20;
+    /** Höhe des unteren Bereichs: Abstand + Buttons + Abstand + Lizenz-Zeile + Rand. */
+    private static final int FOOT = GAP + BTN_H + 6 + 9 + PAD - 2;
     private static final int RESULT_H = 18;
 
     /** Platz für Hinweise (z. B. Updates) zwischen Suche und Kacheln. Kann von außen genutzt werden. */
@@ -62,6 +71,9 @@ public class HubScreen extends BlitziScreen {
     // Fenster und Raster
     private int px, py, pw, ph;
     private int cols, tileW, gridX, gridW, areaTop, areaBottom, resultsTop;
+    /** Titelgröße (2x, auf schmalen Bildschirmen 1.5x) und Oberkante der Suchleiste. */
+    private float titleScale = 2f;
+    private int searchY;
 
     private record Result(Entry entry, String setting) {}
 
@@ -100,12 +112,26 @@ public class HubScreen extends BlitziScreen {
         int h = 0;
         for (HubBanner b : BANNERS) {
             int bh = b.height();
-            if (bh > 0) h += bh + 4;
+            if (bh > 0) h += bh + GAP;
         }
         return h;
     }
 
     // ===================== Aufbau =====================
+
+    /** Nur ganz leicht abdunkeln: die Welt soll hinter dem Fenster sichtbar bleiben. */
+    @Override
+    protected float backdropOpacity() {
+        return super.backdropOpacity() * 0.3f;
+    }
+
+    private static Component titleA() {
+        return Component.literal("Blitzi ").withStyle(net.minecraft.ChatFormatting.BOLD);
+    }
+
+    private static Component titleB() {
+        return Component.literal("Essentials").withStyle(net.minecraft.ChatFormatting.BOLD);
+    }
 
     @Override
     protected boolean showFooter() {
@@ -125,26 +151,39 @@ public class HubScreen extends BlitziScreen {
     protected void initContent() {
         HubFeatures.openFeature = null; // zurück im Hub: keine Funktion mehr "offen"
 
-        pw = Math.min(width - 12, 420);
-        cols = pw >= 300 ? 4 : pw >= 220 ? 3 : 2;
-        tileW = (pw - 16 - (cols - 1) * GAP) / cols;
+        pw = Math.min(width - 12, 448);
+        int inner = pw - 2 * PAD;
+        cols = inner >= 280 ? 4 : inner >= 200 ? 3 : 2;
+        tileW = (inner - (cols - 1) * GAP) / cols;
         gridW = cols * tileW + (cols - 1) * GAP;
         int rows = Math.max(1, (allTiles().size() + cols - 1) / cols);
-        int head = 53 + bannerHeight();
-        int foot = 42;
-        ph = Math.min(height - 8, head + rows * (TILE_H + GAP) - GAP + 6 + foot);
+
+        // Kopf: Titel, Unterzeile, Suche (+ Banner)
+        // Kompakt, wenn das volle Fenster nicht in die Höhe passt (Handy, hohe GUI-Skalierung)
+        int fullH = PAD + 18 + 3 + 9 + GAP + SEARCH_H + GAP + bannerHeight() + rows * (58 + GAP) - GAP + FOOT;
+        boolean compact = fullH > height - 8;
+        TILE_H = compact ? 44 : 58;
+        int titleW = font.width(titleA()) + font.width(titleB());
+        titleScale = !compact && titleW * 2f <= gridW - 2 * 48 ? 2f : 1.5f;
+        int subRel = PAD + Math.round(9 * titleScale) + 3;
+        int searchRel = subRel + 9 + GAP;
+        int head = searchRel + SEARCH_H + GAP + bannerHeight();
+
+        ph = Math.min(height - 8, head + rows * (TILE_H + GAP) - GAP + FOOT);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         gridX = px + (pw - gridW) / 2;
+        searchY = py + searchRel;
 
-        // X oben rechts
-        addRenderableWidget(new RoundedButton(px + pw - 22, py + 6, 16, 16, Component.literal("×"), b -> navigate(parent))
+        // X oben rechts (quadratisch)
+        int topY = py + PAD - 2;
+        addRenderableWidget(new RoundedButton(px + pw - PAD - 18, topY, 18, 18, Component.literal("×"), b -> navigate(parent))
                 .tooltip(Component.translatable("blitziessentials.common.close")));
 
         // EN/DE: schnell die Sprache der Mod umschalten (wechselt zur nächsten Sprache in der Liste)
         var langs = de.blitzi.blitziessentials.lang.BlitziLang.LANGUAGES;
         String code = de.blitzi.blitziessentials.lang.BlitziLang.code();
-        addRenderableWidget(new RoundedButton(px + pw - 46, py + 6, 22, 16, Component.literal(code.toUpperCase(Locale.ROOT)), b -> {
+        addRenderableWidget(new RoundedButton(px + pw - PAD - 18 - 4 - 22, topY, 22, 18, Component.literal(code.toUpperCase(Locale.ROOT)), b -> {
             int idx = 0;
             for (int k = 0; k < langs.size(); k++) if (langs.get(k).code().equals(code)) idx = k;
             de.blitzi.blitziessentials.settings.LanguageScreen.switchTo(langs.get((idx + 1) % langs.size()).code());
@@ -153,7 +192,9 @@ public class HubScreen extends BlitziScreen {
         // Suchfeld über die ganze Breite
         String old = search != null ? search.getValue() : query;
         boolean focused = search != null && search.isFocused();
-        search = new SearchField(font, gridX, py + 33, gridW, 16, Component.translatable("blitziessentials.hub.search.hint"));
+        search = new SearchField(font, gridX, searchY, gridW, SEARCH_H, Component.translatable("blitziessentials.hub.search.hint"));
+        search.centerHint(Component.translatable("blitziessentials.hub.search.short"));
+        search.tooltip(Component.translatable("blitziessentials.hub.search.short.tip"));
         search.setValue(old);
         search.setResponder(v -> {
             String q = v.trim();
@@ -167,27 +208,27 @@ public class HubScreen extends BlitziScreen {
         if (focused) setFocused(search);
 
         // Banner (z. B. Update-Hinweis) zwischen Suche und Kacheln
-        int y = py + 53;
+        int y = searchY + SEARCH_H + GAP;
         for (HubBanner b : BANNERS) {
             int bh = b.height();
             if (bh > 0) {
                 b.init(this, gridX, y, gridW);
-                y += bh + 4;
+                y += bh + GAP;
             }
         }
         areaTop = py + head;
-        areaBottom = py + ph - foot;
+        areaBottom = py + ph - FOOT;
 
-        // Leiste unten: Einstellungen | Design | Begleiter
-        int by = py + ph - 34;
-        int bw = (gridW - 2 * 6) / 3;
-        addRenderableWidget(new RoundedButton(gridX, by, bw, 18, Component.translatable("blitziessentials.tile.settings"),
-                b -> openFixed("settings", MenuRegistry.settingsFactory().apply(this))).accent(0xFF8B93B0));
-        addRenderableWidget(new RoundedButton(gridX + bw + 6, by, gridW - 2 * bw - 12, 18, Component.translatable("blitziessentials.hub.cat.design"),
-                b -> openFixed("design", new de.blitzi.blitziessentials.design.DesignScreen(this)))
-                .accent(Theme.ACCENT));
-        addRenderableWidget(new RoundedButton(gridX + gridW - bw, by, bw, 18, Component.translatable("blitziessentials.footer.companions"),
-                b -> openFixed("companions", MenuRegistry.companionsFactory().apply(this))).accent(Theme.BLUE));
+        // Untere Leiste: drei gleich breite, flache Buttons (Einstellungen | Design | Begleiter)
+        int by = areaBottom + GAP;
+        int bw = (gridW - 2 * GAP) / 3;
+        int midW = gridW - 2 * bw - 2 * GAP;
+        addRenderableWidget(new RoundedButton(gridX, by, bw, BTN_H, Component.translatable("blitziessentials.tile.settings"),
+                b -> openFixed("settings", MenuRegistry.settingsFactory().apply(this))));
+        addRenderableWidget(new RoundedButton(gridX + bw + GAP, by, midW, BTN_H, Component.translatable("blitziessentials.hub.cat.design"),
+                b -> openFixed("design", new de.blitzi.blitziessentials.design.DesignScreen(this))));
+        addRenderableWidget(new RoundedButton(gridX + gridW - bw, by, bw, BTN_H, Component.translatable("blitziessentials.footer.companions"),
+                b -> openFixed("companions", MenuRegistry.companionsFactory().apply(this))));
 
         updateList();
     }
@@ -218,8 +259,8 @@ public class HubScreen extends BlitziScreen {
             }
         }
         int rows = (tiles.size() + cols - 1) / cols;
-        int tilesH = rows * (TILE_H + GAP);
-        resultsTop = tilesH;
+        int tilesH = rows > 0 ? rows * (TILE_H + GAP) - GAP : 0; // kein Abstand nach der letzten Zeile
+        resultsTop = rows > 0 ? tilesH + GAP : 0;
         int contentH = results.isEmpty() ? tilesH : resultsTop + 13 + results.size() * (RESULT_H + 3);
         if (!query.isEmpty() && tiles.isEmpty() && results.isEmpty()) contentH = 20;
         scroll.setBounds(contentH, areaBottom - areaTop);
@@ -306,35 +347,29 @@ public class HubScreen extends BlitziScreen {
 
         renderWindow(g, a);
 
-        // Titel: "Blitzi" in Akzentfarbe, "Essentials" weiß
-        Component t1 = Component.literal("Blitzi ");
-        Component t2 = Component.literal("Essentials");
-        float scale = 1.5f;
-        float tw = (font.width(t1) + font.width(t2)) * scale;
-        float tx = px + (pw - tw) / 2f;
-        RenderUtil.drawScaledLeft(g, font, t1, tx, py + 7, scale, col(Theme.ACCENT));
-        RenderUtil.drawScaledLeft(g, font, t2, tx + font.width(t1) * scale, py + 7, scale, col(Theme.TEXT));
-        Component sub = Component.translatable("blitziessentials.hub.version", UpdateChecker.currentVersion());
-        g.drawCenteredString(font, sub, px + pw / 2, py + 22, col(Theme.TEXT_DIM));
+        // Titel: "Blitzi" im Farbverlauf (Theme-Akzent), "Essentials" weiß – fett, mit leichtem Schatten
+        renderTitleText(g);
+        Component sub = Component.translatable("blitziessentials.hub.byline", UpdateChecker.currentVersion());
+        g.drawCenteredString(font, sub, px + pw / 2, py + PAD + Math.round(9 * titleScale) + 3, col(Theme.TEXT_DIM));
 
         // Banner
-        int by = py + 53;
+        int by = searchY + SEARCH_H + GAP;
         for (HubBanner b : BANNERS) {
             int bh = b.height();
             if (bh > 0) {
                 b.render(g, gridX, by, gridW, a);
-                by += bh + 4;
+                by += bh + GAP;
             }
         }
 
         boolean overlayOpen = overlay() != null;
         int mx = overlayOpen ? -1 : mouseX, my = overlayOpen ? -1 : mouseY;
         int hovered = hoveredTile(mx, my);
-        g.enableScissor(px, areaTop - 2, px + pw, areaBottom);
+        g.enableScissor(px, areaTop - 3, px + pw, areaBottom);
         for (int i = 0; i < tiles.size(); i++) {
             int y = tileY(i);
             if (y + TILE_H < areaTop || y > areaBottom) continue;
-            float h = anim("tile_" + tiles.get(i).id(), Anim.HOVER && i == hovered, 14f, dt);
+            float h = anim("tile_" + tiles.get(i).id(), Anim.HOVER && i == hovered, 20f, dt); // ca. 120 ms
             renderTile(g, tiles.get(i), tileX(i), y, h, i == hovered && onDot(i, mx, my), dt, a);
         }
         if (!results.isEmpty()) {
@@ -351,75 +386,155 @@ public class HubScreen extends BlitziScreen {
             g.drawCenteredString(font, Component.translatable("blitziessentials.hub.search.none", query), px + pw / 2, areaTop + 6, col(Theme.TEXT_DIM));
         }
         g.disableScissor();
-        if (scroll.maxScroll() > 0) scroll.renderBar(g, px + pw - 5, areaTop, a);
+        if (scroll.maxScroll() > 0) scroll.renderBar(g, px + pw - PAD / 2 - 2, areaTop, a);
 
-        // Lizenz-Status ganz unten
+        // Lizenz-Status ganz unten, klein und gedämpft
         Component lic = LicenseManager.state() == LicenseManager.State.VALID
                 ? Component.translatable("blitziessentials.hub.license.active", LicenseManager.ign())
                 : Component.translatable("blitziessentials.hub.license.free");
-        int lc = LicenseManager.state() == LicenseManager.State.VALID ? Theme.GREEN : Theme.TEXT_DIM;
-        g.drawCenteredString(font, lic, px + pw / 2, py + ph - 12, col(lc));
+        g.drawCenteredString(font, lic, px + pw / 2, py + ph - PAD - 7, col(Theme.TEXT_DIM));
     }
 
-    /** Fenster mit leichtem Farbverlauf, Akzent-Rahmen und fliegenden Blitz-Funken. */
-    private void renderWindow(GuiGraphics g, float a) {
-        // Schatten
-        for (int i = 1; i <= 4; i++) {
-            RenderUtil.roundedRect(g, px - i, py - i + 2, pw + 2 * i, ph + 2 * i, 10 + i, RenderUtil.withAlpha(0x22000000, a));
+    /** Großer Titel: jeder Buchstabe von "Blitzi" bekommt seine Farbe aus dem Akzent-Verlauf. */
+    private void renderTitleText(GuiGraphics g) {
+        Component a1 = titleA(), a2 = titleB();
+        String word = a1.getString();
+        float s = titleScale;
+        float tw = (font.width(a1) + font.width(a2)) * s;
+        float x = px + (pw - tw) / 2f;
+        float y = py + PAD;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(s, s);
+        int cx = 0;
+        int n = Math.max(1, word.trim().length() - 1);
+        for (int i = 0; i < word.length(); i++) {
+            Component ch = Component.literal(String.valueOf(word.charAt(i))).withStyle(net.minecraft.ChatFormatting.BOLD);
+            int c = Anim.lerpColor(Theme.ACCENT, Theme.ACCENT_2, Theme.ACCENT_MODE == 0 ? 0f : i / (float) n);
+            if (Theme.ACCENT_MODE == 2) c = Theme.accentAt(i / (float) n);
+            g.drawString(font, ch, cx, 0, col(c), true);
+            cx += font.width(ch);
         }
-        RenderUtil.roundedBox(g, px, py, pw, ph, 10, col(Theme.PANEL), col(Anim.lerpColor(Theme.PANEL_BORDER, Theme.ACCENT, 0.35f)));
-        // Verlauf von oben (Akzentfarbe) nach unten
-        int top = Anim.lerpColor((Theme.PANEL | 0xFF000000), Theme.ACCENT, 0.12f);
-        g.fillGradient(px + 2, py + 2, px + pw - 2, py + ph / 2, col(top), col((Theme.PANEL | 0xFF000000)));
-        // Akzent-Linie oben
-        RenderUtil.roundedRect(g, px + 20, py, pw - 40, 2, 1, col(Theme.ACCENT));
+        g.drawString(font, a2, cx, 0, col(Theme.TEXT), true);
+        g.pose().popMatrix();
+    }
 
-        // Blitz-Funken: fallen langsam durch das Fenster (rein aus der Zeit berechnet, kein Zustand)
-        if (Anim.enabled()) {
-            long t = Anim.now();
-            int[] colors = {Theme.ACCENT, Theme.TEXT, Theme.ACCENT, Theme.ACCENT_2};
-            for (int i = 0; i < 18; i++) {
-                float seed = (i * 0.6180339f) % 1f;
-                float speed = 0.010f + ((i * 37) % 11) / 1100f;
-                float fy = ((t * speed / 10f) + seed * ph) % ph;
-                float sway = (float) Math.sin(t / 900.0 + i) * 6f;
-                int sx = px + 6 + (int) (((i * 0.3819660f) % 1f) * (pw - 12) + sway);
-                int sy = py + (int) fy;
-                float fade = Math.min(1f, Math.min(fy / 20f, (ph - fy) / 20f));
-                int c = RenderUtil.withAlpha(colors[i % colors.length], a * 0.35f * fade);
-                if (i % 3 == 0) { // kleiner Zickzack-Blitz
-                    g.fill(sx, sy, sx + 1, sy + 2, c);
-                    g.fill(sx - 1, sy + 2, sx, sy + 3, c);
-                    g.fill(sx, sy + 3, sx + 1, sy + 5, c);
-                } else {
-                    g.fill(sx, sy, sx + 1, sy + 1, c);
-                }
+    /** Fenster: abgerundet, halbtransparent, feiner Rand, weicher Schatten, Kirschblüten-Deko. */
+    private void renderWindow(GuiGraphics g, float a) {
+        int r = Theme.RADIUS;
+        // weicher Schatten außen (mehrere, nach außen schwächer werdende Lagen)
+        for (int i = 6; i >= 1; i--) {
+            RenderUtil.roundedRect(g, px - i, py - i + 3, pw + 2 * i, ph + 2 * i, r + i, RenderUtil.withAlpha(0xFF000000, a * 0.06f * (7 - i) / 6f));
+        }
+        RenderUtil.roundedRect(g, px, py, pw, ph, r, col(Theme.PANEL));
+        RenderUtil.roundedOutline(g, px, py, pw, ph, r, RenderUtil.withAlpha(Theme.PANEL_BORDER, a * 0.6f));
+
+        // fallende Blütenblätter: im Panel, hinter Kacheln und Texten
+        if (Anim.enabled() && de.blitzi.blitziessentials.config.BlitziConfig.get().general.menuParticles) {
+            g.enableScissor(px + 1, py + 1, px + pw - 1, py + ph - 1);
+            renderPetals(g, a);
+            g.disableScissor();
+        }
+        // Kirschblüten-Zweige in den oberen Ecken
+        renderBranch(g, a, false);
+        renderBranch(g, a, true);
+    }
+
+    /** 14 Blütenblätter, rein aus der Zeit berechnet (kein Zustand): fallen langsam, schaukeln und drehen sich. */
+    private void renderPetals(GuiGraphics g, float a) {
+        long t = Anim.now();
+        for (int i = 0; i < 14; i++) {
+            float seed = (i * 0.6180339f) % 1f;
+            float speed = 0.0065f + ((i * 37) % 11) / 2200f;      // Pixel pro ms
+            float fy = ((t * speed) + seed * (ph + 20)) % (ph + 20) - 10;
+            float sway = (float) Math.sin(t / 1300.0 + i * 1.7) * 9f;
+            float fx = px + 8 + ((i * 0.3819660f) % 1f) * (pw - 16) + sway;
+            float fade = Math.max(0f, Math.min(1f, Math.min((fy + 10) / 30f, (ph - fy) / 30f)));
+            float alpha = (0.4f + 0.2f * ((i * 7) % 5) / 4f) * fade * a;   // 40–60 % Deckkraft
+            int c = RenderUtil.withAlpha(Theme.DECO, alpha);
+            int tip = RenderUtil.withAlpha(Anim.lerpColor(Theme.DECO, 0xFFFFFFFF, 0.45f), alpha);
+            float angle = (float) (t / (900.0 + i * 70) + i);
+            g.pose().pushMatrix();
+            g.pose().translate(fx, py + fy);
+            g.pose().rotate(angle);
+            // kleines ovales Blatt (4×3) mit hellerer Spitze
+            g.fill(-1, -1, 1, 0, c);
+            g.fill(-2, 0, 2, 1, c);
+            g.fill(-1, 1, 1, 2, c);
+            g.fill(1, 0, 2, 1, tip);
+            g.pose().popMatrix();
+        }
+    }
+
+    /** Blüte 7×7 (Pixel-Art): P = Blatt, L = hellere Innenseite, C = Mitte. */
+    private static final String[] FLOWER = {
+            ".PP.PP.",
+            "PPLPLPP",
+            "PLLLLLP",
+            ".PLCLP.",
+            "PLLLLLP",
+            "PPLPLPP",
+            ".PP.PP."};
+    /** Kleine Blüte 5×5. */
+    private static final String[] FLOWER_S = {
+            ".P.P.",
+            "PLLLP",
+            ".LCL.",
+            "PLLLP",
+            ".P.P."};
+
+    /** Kirschblüten-Zweig in der linken bzw. (gespiegelt) rechten oberen Ecke, sitzt auf dem Fensterrand. */
+    private void renderBranch(GuiGraphics g, float a, boolean right) {
+        int wood = col(Anim.lerpColor(Theme.DECO, 0xFF3A1E2C, 0.55f));
+        // Ast: am Eck 2 px dick, nach innen dünner, mit kleinem Seitenzweig
+        int[][] branch = {{-4, 5, 6, 2}, {2, 4, 6, 2}, {8, 3, 7, 1}, {15, 2, 7, 1}, {22, 1, 6, 1}, {28, 0, 4, 1}, {10, 4, 2, 1}, {12, 5, 2, 1}};
+        for (int[] seg : branch) bx(g, right, seg[0], seg[1], seg[2], seg[3], wood);
+        flower(g, right, FLOWER, -5, -1);
+        flower(g, right, FLOWER, 11, -4);
+        flower(g, right, FLOWER_S, 13, 5);
+        flower(g, right, FLOWER_S, 24, -3);
+        bx(g, right, 32, -2, 2, 2, col(Theme.DECO)); // Knospe
+    }
+
+    /** Rechteck relativ zur linken (bzw. gespiegelt zur rechten) oberen Ecke des Fensters. */
+    private void bx(GuiGraphics g, boolean right, int rx, int ry, int w, int h, int color) {
+        int x = right ? px + pw - rx - w : px + rx;
+        g.fill(x, py + ry, x + w, py + ry + h, color);
+    }
+
+    private void flower(GuiGraphics g, boolean right, String[] pattern, int ox, int oy) {
+        int petal = col(Theme.DECO);
+        int inner = col(Anim.lerpColor(Theme.DECO, 0xFFFFFFFF, 0.45f));
+        int core = col(0xFFFFE27A);
+        for (int r = 0; r < pattern.length; r++) {
+            for (int c = 0; c < pattern[r].length(); c++) {
+                char ch = pattern[r].charAt(c);
+                if (ch == '.') continue;
+                bx(g, right, ox + c, oy + r, 1, 1, ch == 'P' ? petal : ch == 'L' ? inner : core);
             }
         }
     }
 
-    private void renderTile(GuiGraphics g, Entry tile, int x, int y, float h, boolean dotHover, float dt, float a) {
-        int accent = tile.accent();
+    private void renderTile(GuiGraphics g, Entry tile, int x, int y0, float h, boolean dotHover, float dt, float a) {
+        // Hover: ganz leicht anheben, etwas heller, Rand in Akzentfarbe
+        float lift = 1.5f * h;
+        g.pose().pushMatrix();
+        g.pose().translate(0, -lift);
+        int y = y0;
         int base = Anim.lerpColor(Theme.TILE, Theme.TILE_HOVER, h);
-        // Leuchten beim Hover
-        if (h > 0.01f) {
-            RenderUtil.roundedRect(g, x - 1, y - 1, tileW + 2, TILE_H + 2, 7, RenderUtil.withAlpha((accent & 0xFFFFFF) | 0x40000000, a * h));
-        }
-        RenderUtil.roundedBox(g, x, y, tileW, TILE_H, 6, col(base), col(Anim.lerpColor(Anim.lerpColor(Theme.PANEL_BORDER, accent, 0.25f), accent, h)));
-        // Farbiger Verlauf von unten (Kachelfarbe) nach oben
-        g.fillGradient(x + 1, y + TILE_H / 2, x + tileW - 1, y + TILE_H - 1,
-                RenderUtil.withAlpha(base, a), RenderUtil.withAlpha(Anim.lerpColor(base, accent, 0.18f + 0.17f * h), a));
-        RenderUtil.roundedRect(g, x + 6, y + TILE_H - 2, tileW - 12, 1, 0, RenderUtil.withAlpha(accent, a * (0.5f + 0.5f * h)));
+        int border = Anim.lerpColor(Anim.lerpColor(Theme.TILE, Theme.PANEL_BORDER, 0.7f), Theme.ACCENT, h);
+        RenderUtil.roundedBox(g, x, y, tileW, TILE_H, Theme.RADIUS, col(base), col(border));
 
-        // Name (max. 2 Zeilen), Symbol darüber
-        List<FormattedCharSequence> lines = font.split(tile.title(), tileW - 6);
-        boolean two = lines.size() > 1;
-        float iconScale = (two ? 1f : 1.25f) + 0.1f * h;
+        // Symbol oben mittig (2-fach), Name darunter (max. 2 Zeilen) – zusammen senkrecht zentriert
+        List<FormattedCharSequence> lines = splitName(tile.title(), tileW - 8);
+        int nl = Math.min(2, lines.size());
+        float iconScale = TILE_H < 58 ? (nl > 1 ? 1.25f : 1.5f) : (nl > 1 ? 1.5f : 2f);
         float size = 16 * iconScale;
-        float iy = y + (two ? 3 : 4);
-        if (a > 0.5f) RenderUtil.renderItemScaled(g, tile.icon().get(), x + (tileW - size) / 2f, iy, iconScale);
-        int ty = two ? y + 21 : y + 27;
-        for (int l = 0; l < Math.min(2, lines.size()); l++) {
+        int blockH = Math.round(size) + 4 + nl * 9 - 1;
+        int top = y + (TILE_H - blockH) / 2;
+        if (a > 0.5f) RenderUtil.renderItemScaled(g, tile.icon().get(), x + (tileW - size) / 2f, top, iconScale);
+        int ty = top + Math.round(size) + 4;
+        for (int l = 0; l < nl; l++) {
             FormattedCharSequence line = lines.get(l);
             g.drawString(font, line, x + (tileW - font.width(line)) / 2, ty + l * 9, col(Theme.TEXT), Theme.shadow());
         }
@@ -434,7 +549,27 @@ public class HubScreen extends BlitziScreen {
             RenderUtil.roundedRect(g, dx, dy, 5, 5, 2, col(dc));
             if (dotHover) Tooltips.set(Component.translatable(on ? "blitziessentials.hub.tip.turn_off" : "blitziessentials.hub.tip.turn_on"));
         }
+        g.pose().popMatrix();
         if (h > 0.5f && !dotHover) Tooltips.set(tile.description());
+    }
+
+    /** Name auf max. 2 Zeilen: lange Wörter lieber am Bindestrich umbrechen ("Treffer-" / "Sounds") als mitten im Wort. */
+    private List<FormattedCharSequence> splitName(Component title, int maxW) {
+        String t = title.getString();
+        int dash = t.indexOf('-');
+        if (font.width(t) > maxW && dash > 0 && dash < t.length() - 1 && t.indexOf(' ') < 0) {
+            List<FormattedCharSequence> out = new ArrayList<>();
+            out.add(RenderUtil.ellipsize(font, Component.literal(t.substring(0, dash + 1)), maxW));
+            out.add(RenderUtil.ellipsize(font, Component.literal(t.substring(dash + 1)), maxW));
+            return out;
+        }
+        List<FormattedCharSequence> lines = font.split(title, maxW);
+        if (lines.size() > 2) { // mehr als 2 Zeilen: zweite Zeile mit "..." kürzen
+            lines = new ArrayList<>(lines.subList(0, 1));
+            String first = font.plainSubstrByWidth(t, maxW);
+            lines.add(RenderUtil.ellipsize(font, Component.literal(t.substring(Math.min(t.length(), first.length())).trim()), maxW));
+        }
+        return lines;
     }
 
     private void renderResult(GuiGraphics g, Result r, int x, int y, int w, float h, float a) {
@@ -465,7 +600,7 @@ public class HubScreen extends BlitziScreen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (overlay() != null) return super.mouseClicked(event, doubleClick);
-        if (event.button() == 0 && scroll.maxScroll() > 0 && scroll.startDrag(event.x(), event.y(), px + pw - 5, areaTop)) return true;
+        if (event.button() == 0 && scroll.maxScroll() > 0 && scroll.startDrag(event.x(), event.y(), px + pw - PAD / 2 - 2, areaTop)) return true;
         int i = hoveredTile(event.x(), event.y());
         if (i >= 0 && event.button() == 0) {
             Entry e = tiles.get(i);

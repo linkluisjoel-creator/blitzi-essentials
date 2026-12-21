@@ -107,6 +107,7 @@ public class SettingsScreen extends OptionsScreen {
         b.header(t("menu"));
         b.tip(t("performance.tip")).toggle("blitziessentials.settings.performance", () -> cfg.general.performanceMode, v -> cfg.general.performanceMode = v);
         b.tip(t("animations.tip")).toggle("blitziessentials.settings.animations", () -> cfg.general.animations, v -> cfg.general.animations = v);
+        b.tip(t("particles.tip")).toggle("blitziessentials.settings.particles", () -> cfg.general.menuParticles, v -> cfg.general.menuParticles = v);
         b.tip(t("opacity.tip")).slider(0.3, 1.0, 0.05, () -> cfg.general.backgroundOpacity, v -> cfg.general.backgroundOpacity = (float) v,
                 v -> t("opacity", Math.round(v * 100)));
         b.tip(t("reload.tip")).button(t("reload"), btn -> {

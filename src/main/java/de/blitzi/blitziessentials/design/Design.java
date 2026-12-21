@@ -47,10 +47,12 @@ public class Design {
         }
     }
 
-    /** Gewähltes Theme: "blitzi", "dark", "light", "ocean", "sunset", "samurai" oder "custom". */
-    public String theme = "blitzi";
+    /** Gewähltes Theme: "sakura", "blitzi", "dark", "light", "ocean", "sunset", "samurai" oder "custom". */
+    public String theme = "sakura";
+    /** Wurde der alte Standard ("blitzi") schon einmalig auf "sakura" umgestellt? */
+    public boolean sakuraDefault = false;
     /** Farben von "Eigenes". */
-    public Colors custom = Themes.preset("blitzi").copy();
+    public Colors custom = Themes.preset("sakura").copy();
     public List<Saved> saved = new ArrayList<>();
 
     // Layout
@@ -68,7 +70,7 @@ public class Design {
     /** Stärke der Unschärfe (1 – 10). */
     public int blurStrength = 5;
     /** Deckkraft der Panels (0.4 – 1.0). */
-    public float panelOpacity = 0.9f;
+    public float panelOpacity = 0.85f;
     /** Tempo der Animationen (0.5 – 2.0). */
     public float animSpeed = 1f;
     /** Hover-Effekt (Hervorheben beim Draufzeigen). */
@@ -78,14 +80,19 @@ public class Design {
 
     /** Fehlende Werte (alte Config) ergänzen. */
     public void fix() {
-        if (theme == null || (!theme.equals("custom") && Themes.presetOrNull(theme) == null)) theme = "blitzi";
-        if (custom == null) custom = Themes.preset("blitzi").copy();
+        if (theme == null || (!theme.equals("custom") && Themes.presetOrNull(theme) == null)) theme = "sakura";
+        // Einmalig: wer noch den alten Standard hatte, bekommt das neue Standard-Theme Sakura
+        if (!sakuraDefault) {
+            if ("blitzi".equals(theme)) theme = "sakura";
+            sakuraDefault = true;
+        }
+        if (custom == null) custom = Themes.preset("sakura").copy();
         if (saved == null) saved = new ArrayList<>();
         saved.removeIf(s -> s == null || s.colors == null || s.name == null);
         if (transition == null || !List.of("SLIDE", "FADE", "NONE").contains(transition)) transition = "SLIDE";
         uiScale = Math.max(0.75f, Math.min(1.25f, uiScale == 0 ? 1f : uiScale));
         blurStrength = Math.max(1, Math.min(10, blurStrength));
-        panelOpacity = Math.max(0.4f, Math.min(1f, panelOpacity == 0 ? 0.9f : panelOpacity));
+        panelOpacity = Math.max(0.4f, Math.min(1f, panelOpacity == 0 ? 0.85f : panelOpacity));
         animSpeed = Math.max(0.5f, Math.min(2f, animSpeed == 0 ? 1f : animSpeed));
         radius = Math.max(0, Math.min(10, radius));
     }

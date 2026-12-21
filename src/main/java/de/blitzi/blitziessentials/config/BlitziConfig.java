@@ -67,6 +67,8 @@ public class BlitziConfig {
         public String profile = "";
         /** Ein-/Ausblenden und Hover-Animationen in den Menüs. */
         public boolean animations = true;
+        /** Fallende Blütenblätter (Partikel) im Hauptmenü. */
+        public boolean menuParticles = true;
         /** Deckkraft des dunklen Menü-Hintergrunds (0.3 – 1.0). */
         public float backgroundOpacity = 0.75f;
         /** Updates automatisch herunterladen und beim Beenden installieren. */

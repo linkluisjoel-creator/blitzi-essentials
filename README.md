@@ -21,8 +21,9 @@ Alles läuft nur bei dir im Client – Server brauchen nichts.
 
 ### Hauptmenü (Taste M)
 - Taste **M** öffnet das Hauptmenü (änderbar unter *Optionen → Steuerung → Tastenbelegung → Blitzi Essentials*).
-- Ein Fenster in der Bildschirmmitte: oben **Blitzi Essentials** mit Version, darunter ein **Suchfeld** über die ganze Breite.
-- Darunter ein Raster aus farbigen Kacheln (Symbol oben, Name darunter). Jede Kachel hat ihre eigene Farbe und leuchtet beim Draufzeigen; die Beschreibung erscheint als Tooltip.
+- Ein ruhiges, halbtransparentes Fenster in der Bildschirmmitte (die Welt bleibt sichtbar), mit Kirschblüten-Zweigen in den oberen Ecken und langsam fallenden Blütenblättern hinter den Kacheln (abschaltbar: **Einstellungen → Partikel im Menü**).
+- Oben groß **Blitzi Essentials** („Blitzi“ im Farbverlauf des Themes), darunter „by Blitzi · Version“ und eine **Suchleiste** über die ganze Breite.
+- Darunter ein Raster aus 4 gleich großen Kacheln pro Zeile (Symbol oben, Name darunter). Beim Draufzeigen hebt sich die Kachel leicht an und bekommt einen Rand in Akzentfarbe; die Beschreibung erscheint als Tooltip. Auf kleinen Bildschirmen werden die Kacheln kompakter, und das Raster scrollt.
 - Der kleine **Punkt oben rechts** auf einer Kachel zeigt An (grün) / Aus (grau) – antippen schaltet die Funktion direkt um.
 - Die **Suche** findet Funktionen und einzelne Einstellungen; ein Klick springt hin und lässt die Einstellung kurz aufleuchten.
 - Unten im Fenster: **Einstellungen**, **Design** und **Begleiter**, darunter der Lizenz-Status. Oben rechts ein **X** zum Schließen. Escape leert zuerst die Suche, dann schließt es.
@@ -156,7 +157,7 @@ Rechts kannst du jeden Bestandteil einzeln an- und ausschalten. Alles sind nur P
 
 ### Design (Button im Hauptmenü oder *Einstellungen → Design öffnen*)
 Alle Änderungen gelten **sofort** und werden automatisch gespeichert. Rechts zeigt eine **Live-Vorschau** das Ergebnis.
-- **Themes:** Blitzi (Weiß-Grün, Standard), Dunkel, Hell, Ozean, Sunset, Samurai und Eigenes. Das aktive Theme hat einen Rahmen und einen Haken.
+- **Themes:** Sakura (dunkles Violett mit rosa Kirschblüten, Standard), Blitzi (Weiß-Grün), Dunkel, Hell, Ozean, Sunset, Samurai und Eigenes. Das aktive Theme hat einen Rahmen und einen Haken.
 - **Farben:** Hintergrund, Panels, Akzent, Akzent 2, Text und Rahmen mit dem Farbwähler (Farbkreis, Helligkeit, HEX, zuletzt benutzte Farben). Akzent einfarbig, als Verlauf oder als Regenbogen (Tempo einstellbar). „Als eigenes Theme speichern“ legt die Farben unter einem Namen ab.
 - **Layout:** Menü-Größe (75 – 125 %, wird beim Loslassen übernommen), Ecken-Radius, Kompakt-Modus, feste Buttons unten ein/aus.
 - **Effekte:** Unschärfe hinter dem Menü (an/aus und Stärke), Panel-Deckkraft, Hintergrund-Abdunklung, Animationen an/aus und Tempo, Hover-Effekt, Übergang (Gleiten, Blenden, Keiner).

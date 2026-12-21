@@ -323,7 +323,7 @@ public abstract class BlitziScreen extends Screen {
         g.pose().pushMatrix();
         float s = uiScale();
         if (s != 1f) g.pose().scale(s, s);
-        float opacity = BlitziConfig.get().general.backgroundOpacity;
+        float opacity = backdropOpacity();
         g.fill(0, 0, width, height, RenderUtil.withAlpha(Theme.BACKDROP, opacity * renderAlpha));
         // feine Linien unter dem Titel und über der festen Leiste (das Hauptmenü hat ein eigenes Panel)
         if (showFooter()) {
@@ -331,6 +331,11 @@ public abstract class BlitziScreen extends Screen {
             g.fill(0, height - FOOTER_HEIGHT, width, height - FOOTER_HEIGHT + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
         }
         g.pose().popMatrix();
+    }
+
+    /** Wie stark die Welt hinter dem Menü abgedunkelt wird (das Hauptmenü dunkelt nur leicht ab). */
+    protected float backdropOpacity() {
+        return BlitziConfig.get().general.backgroundOpacity;
     }
 
     @Override

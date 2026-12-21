@@ -48,6 +48,9 @@ public final class Theme {
     /** Eingabefelder (Text, HEX, Dropdown-Liste). */
     public static int FIELD = 0xFF101218;
 
+    /** Deko (Kirschblüten-Zweige, fallende Blütenblätter im Hauptmenü). */
+    public static int DECO = 0xFFF4A7C3;
+
     /** Auswahl in Listen. */
     public static int SELECTED = 0xFF2F3550;
 

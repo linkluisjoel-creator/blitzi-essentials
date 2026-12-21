@@ -33,6 +33,36 @@ public final class RenderUtil {
         roundedRect(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), fill);
     }
 
+    /**
+     * Nur der 1-Pixel-Rand eines abgerundeten Rechtecks (ohne Füllung).
+     * Für halbtransparente Panels: Rand und Füllung überlagern sich so nicht.
+     */
+    public static void roundedOutline(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        if (w <= 2 || h <= 2 || ((color >>> 24) & 0xFF) == 0) return;
+        r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        int[] inset = new int[r + 1];
+        for (int i = 0; i < r; i++) {
+            double dy = r - i - 0.5;
+            inset[i] = (int) Math.round(r - Math.sqrt(r * r - dy * dy));
+        }
+        inset[r] = 0;
+        // oben und unten: volle Linie
+        g.fill(x + inset[0], y, x + w - inset[0], y + 1, color);
+        g.fill(x + inset[0], y + h - 1, x + w - inset[0], y + h, color);
+        // Ecken: pro Zeile das Stück bis zum Einzug der nächsten Zeile
+        for (int i = 1; i < r; i++) {
+            int a = inset[i];
+            int len = Math.max(1, inset[i - 1] - a);
+            g.fill(x + a, y + i, x + a + len, y + i + 1, color);
+            g.fill(x + w - a - len, y + i, x + w - a, y + i + 1, color);
+            g.fill(x + a, y + h - i - 1, x + a + len, y + h - i, color);
+            g.fill(x + w - a - len, y + h - i - 1, x + w - a, y + h - i, color);
+        }
+        // Seiten
+        g.fill(x, y + r, x + 1, y + h - r, color);
+        g.fill(x + w - 1, y + r, x + w, y + h - r, color);
+    }
+
     /** Nur ein Rahmen (eckig), z. B. um Inventar-Slots. */
     public static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {
         g.renderOutline(x, y, w, h, color);

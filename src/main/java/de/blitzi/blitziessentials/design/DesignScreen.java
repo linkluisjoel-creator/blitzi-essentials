@@ -152,6 +152,7 @@ public class DesignScreen extends OptionsScreen {
         b.tip(t("background.tip")).slider(0.3, 1, 0.05, () -> g.backgroundOpacity, v -> g.backgroundOpacity = (float) v,
                 v -> t("background", Math.round(v * 100)));
         b.tip(t("animations.tip")).toggle("blitziessentials.design.animations", () -> g.animations, v -> g.animations = v);
+        b.tip(t("particles.tip")).toggle("blitziessentials.design.particles", () -> g.menuParticles, v -> g.menuParticles = v);
         b.tip(t("anim_speed.tip")).slider(0.5, 2, 0.1, () -> d.animSpeed, v -> d.animSpeed = (float) v,
                 v -> t("anim_speed", Math.round(v * 100)));
         b.tip(t("hover.tip")).toggle("blitziessentials.design.hover", () -> d.hover, v -> d.hover = v);
