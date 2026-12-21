@@ -175,7 +175,7 @@ in PojavLauncher unter *Spielordner öffnen*). Am PC geht es auch über die Butt
 **Eigene Treffer-Sounds**
 1. Sound als **.ogg** speichern (Ogg Vorbis; MP3/WAV z. B. mit einer Konverter-App oder Audacity umwandeln).
 2. Datei nach `config/blitziessentials/sounds/` kopieren, z. B. `Mein Hit.ogg`.
-3. Im Menü **Treffer-Sounds** auf „Neu laden“ drücken – der Sound erscheint in der Liste und kann jedem Ereignis zugewiesen werden.
+3. Im Menü **Treffer-Sounds** auf „Ordner neu laden“ drücken – der Sound erscheint in der Liste und kann jedem Ereignis zugewiesen werden.
    Kurze Sounds (unter 1 Sekunde) klingen am besten.
 
 **Eigene Himmel**
