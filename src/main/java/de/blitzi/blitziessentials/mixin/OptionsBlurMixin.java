@@ -15,6 +15,6 @@ public class OptionsBlurMixin {
     @Inject(method = "getMenuBackgroundBlurriness", at = @At("HEAD"), cancellable = true)
     private void blitzi$blur(CallbackInfoReturnable<Integer> cir) {
         var design = BlitziConfig.get().design;
-        if (design.blur && Minecraft.getInstance().screen instanceof BlitziScreen) cir.setReturnValue(design.blurStrength);
+        if (design.blur && !BlitziConfig.get().general.performanceMode && Minecraft.getInstance().screen instanceof BlitziScreen) cir.setReturnValue(design.blurStrength);
     }
 }

@@ -42,6 +42,7 @@ public class BlitziEssentialsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BlitziConfig.load();
+        de.blitzi.blitziessentials.settings.ConfigProfiles.backupOnStart(); // automatisches Backup (die letzten 5)
         de.blitzi.blitziessentials.lang.BlitziLang.init(); // eigene Mod-Sprache (Standard: Englisch)
 
         FeatureManager.registerAll();

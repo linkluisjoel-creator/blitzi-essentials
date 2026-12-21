@@ -163,9 +163,12 @@ Alle Änderungen gelten **sofort** und werden automatisch gespeichert. Rechts ze
 - **Teilen:** Theme als Code exportieren (`BLITZI-THEME:…`) und importieren, gespeicherte Themes laden, umbenennen und löschen, „Design auf Standard zurücksetzen“ (mit Bestätigung).
 
 ### Einstellungen
-- Ganz oben **Language / Sprache** (immer zweisprachig beschriftet): öffnet das Sprach-Menü, siehe [Sprache](#sprache-englisch--deutsch).
-- Animationen an/aus, Deckkraft des Menü-Hintergrunds, Config neu laden, **Automatisch aktualisieren**.
-- Kits: Geister-Items, Kit-Anzeige oben und Kit-Tooltips jeweils an/aus.
+Reiter **Allgemein · Tasten · Profile · Backups · Über**:
+- **Allgemein:** ganz oben **Language / Sprache** und **Design öffnen**, dann **Leistungsmodus** (für schwache Geräte wie Handys: Menü-Animationen, Unschärfe und animierte Himmel aus), Animationen, Hintergrund-Abdunklung, Config neu laden, Kit-Anzeigen und **Automatisch aktualisieren**.
+- **Tasten:** alle Tasten der Mod auf einer Seite (Hauptmenü, Zoom, HUD-Editor, Fullbright, dazu die Wegwerf-Taste für Slot Lock). Antippen und neue Taste drücken, Escape entfernt die Belegung. **Doppelt belegte Tasten sind rot**; der Tooltip sagt, womit sie sich überschneiden (F3-Kombinationen zählen nicht). Hinweis: Minecraft belegt G standardmäßig auch mit „Schnellaktionen“, deshalb ist Fullbright (G) dort rot, bis du eine der beiden Tasten änderst.
+- **Profile:** aktuelle Einstellungen als Profil speichern (z. B. „PvP“, „Aufnahme“), Profile laden und löschen, alle Einstellungen als Code exportieren/importieren (`BLITZI-CFG:…`, z. B. für ein anderes Gerät) und **Alles zurücksetzen** (mit Bestätigung). Der Lizenz-Key ist nie in Profilen, Codes oder Backups enthalten.
+- **Backups:** Bei jedem Start wird automatisch gesichert, die letzten 5 bleiben erhalten und können wiederhergestellt werden.
+- **Über:** Version, Update-Status (mit „Nach Updates suchen“), Key-Status („Aktiviert für <IGN>“), aktives Profil und Sprache.
 
 ## Alle Tasten
 
@@ -355,6 +358,8 @@ Neue Texte für Entwickler: `python3 tools/lang_merge.py neu.json` mit dem Forma
 | `config/blitziessentials/kits.json` | Alle gespeicherten Kits und das aktive Kit |
 | `config/blitziessentials/item_sizes.json` | Item-Größen (nur geänderte Items) und eigene Presets |
 | `config/blitziessentials/license.json` | Dein Key |
+| `config/blitziessentials/profiles/` | Gespeicherte Config-Profile |
+| `config/blitziessentials/backups/` | Automatische Backups (die letzten 5) |
 | `config/blitziessentials/update/` | Bereitgelegtes Update (wird nach der Installation gelöscht) |
 
 Ältere Config-Dateien der ersten Version werden automatisch übernommen.
@@ -414,7 +419,8 @@ Zoom, Hit Color (Mobs, Vorschau), Treffer-Sounds (eigene .ogg wird gefunden und 
 Ziehen mit Einrasten, Element-Panel, Elemente-Liste, Export/Import, Balken-Modus), Custom Sky (alle 7 Himmel, eigenes Panorama
 mit richtiger Ausrichtung, Tageszeit-Wechsel, Nether, Vorschaubilder), Fullbright (Nacht, Unterwasser, Überblenden), Sprachsystem (Englisch beim ersten Start auch bei deutschem Minecraft,
 sofortiger Wechsel auf Deutsch und zurück, Tastenbelegungen bleiben in der Minecraft-Sprache), Design-Menü (alle 7 Themes,
-Farben, Layout, Effekte, Export/Import, gespeicherte Themes, Menü-Größe und Unschärfe).
+Farben, Layout, Effekte, Export/Import, gespeicherte Themes, Menü-Größe und Unschärfe), Einstellungen (Tasten mit
+Doppelbelegungs-Anzeige, Profile speichern/laden, Export/Import, Backups beim Start, Über-Seite).
 
 **Ideen zum Verbessern:**
 - Design: Schriftgröße lässt sich noch nicht einstellen (die Menü-Größe skaliert Schrift und Elemente zusammen). Einige ältere Menüs haben noch feste dunkle Farben und passen erst nach dem Umbau (Design Teil 5) ganz zum hellen Theme.

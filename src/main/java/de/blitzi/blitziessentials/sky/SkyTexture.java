@@ -94,7 +94,7 @@ public final class SkyTexture implements AutoCloseable {
         }
         long now = System.currentTimeMillis();
         boolean idle = job == null || job.isDone();
-        if (job == null || (def.animated() && idle && pending == null && now - lastJobStart > 80)) {
+        if (job == null || (def.animated() && !de.blitzi.blitziessentials.config.BlitziConfig.get().general.performanceMode && idle && pending == null && now - lastJobStart > 80)) {
             lastJobStart = now;
             float t = (System.nanoTime() - START) / 1_000_000_000f;
             boolean first = job == null;

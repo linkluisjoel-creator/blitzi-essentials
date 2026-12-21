@@ -27,7 +27,8 @@ public final class Anim {
 
     /** Sind Animationen in den Einstellungen eingeschaltet? */
     public static boolean enabled() {
-        return BlitziConfig.get().general.animations;
+        var g = BlitziConfig.get().general;
+        return g.animations && !g.performanceMode;
     }
 
     /**

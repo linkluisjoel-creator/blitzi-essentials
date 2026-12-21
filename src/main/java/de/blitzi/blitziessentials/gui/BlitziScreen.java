@@ -268,7 +268,7 @@ public abstract class BlitziScreen extends Screen {
         renderAlpha = computeAlpha();
         var design = BlitziConfig.get().design;
         // Unschärfe der Welt dahinter (Stärke über OptionsBlurMixin)
-        if (design.blur && minecraft.level != null) g.blurBeforeThisStratum();
+        if (design.blur && !BlitziConfig.get().general.performanceMode && minecraft.level != null) g.blurBeforeThisStratum();
         g.pose().pushMatrix();
         float s = uiScale();
         if (s != 1f) g.pose().scale(s, s);
