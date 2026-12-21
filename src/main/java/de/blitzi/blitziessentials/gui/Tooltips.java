@@ -27,6 +27,11 @@ public final class Tooltips {
         if (text != null) pending = text;
     }
 
+    /** Wurde in diesem Bild schon ein Tooltip gesetzt? */
+    public static boolean has() {
+        return pending != null;
+    }
+
     public static void render(GuiGraphics g, int mouseX, int mouseY, int screenW, int screenH) {
         Component text = pending;
         pending = null;

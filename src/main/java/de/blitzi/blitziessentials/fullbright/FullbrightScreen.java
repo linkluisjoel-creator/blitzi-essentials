@@ -37,4 +37,14 @@ public class FullbrightScreen extends OptionsScreen {
     protected void changed() {
         BlitziConfig.save();
     }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("fullbright");
+    }
 }

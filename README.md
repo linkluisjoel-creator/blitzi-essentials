@@ -170,6 +170,16 @@ Reiter **Allgemein · Tasten · Profile · Backups · Über**:
 - **Backups:** Bei jedem Start wird automatisch gesichert, die letzten 5 bleiben erhalten und können wiederhergestellt werden.
 - **Über:** Version, Update-Status (mit „Nach Updates suchen“), Key-Status („Aktiviert für <IGN>“), aktives Profil und Sprache.
 
+### Bedienung in allen Menüs
+- **Tooltips:** Jede Einstellung erklärt sich selbst. Kurz mit der Maus drüberfahren (oder antippen und halten), dann erscheint der Tooltip in der eingestellten Sprache (Englisch oder Deutsch).
+- **Diese Seite zurücksetzen:** oben rechts in jedem Einstellungsmenü. Erster Klick fragt „Sicher?“, der zweite setzt nur diese Seite auf Standard zurück. Was erhalten bleibt:
+  - bei Kits: die gespeicherten Kits
+  - bei Item-Größe: die eigenen Presets
+  - in den Einstellungen: Sprache, Favoriten und Profilname
+- **Escape** geht immer eine Ebene zurück: Zuerst schließt es ein offenes Popup oder Dropdown, dann geht es zurück ins vorherige Menü und zuletzt ins Spiel.
+- **Handy / PojavLauncher:** Alle Knöpfe sind mindestens 20 Pixel hoch und gut antippbar. Ist der Bildschirm sehr klein, verkleinern sich die Menüs automatisch so weit, dass nichts unter die Leiste unten rutscht.
+- Ist ein Popup oder Dropdown offen, bekommt es alle Klicks. Dahinter wird nichts aus Versehen ausgelöst.
+
 ## Alle Tasten
 
 Alle Tasten lassen sich unter *Optionen → Steuerung → Tastenbelegung → Blitzi Essentials* ändern.
@@ -420,10 +430,12 @@ Ziehen mit Einrasten, Element-Panel, Elemente-Liste, Export/Import, Balken-Modus
 mit richtiger Ausrichtung, Tageszeit-Wechsel, Nether, Vorschaubilder), Fullbright (Nacht, Unterwasser, Überblenden), Sprachsystem (Englisch beim ersten Start auch bei deutschem Minecraft,
 sofortiger Wechsel auf Deutsch und zurück, Tastenbelegungen bleiben in der Minecraft-Sprache), Design-Menü (alle 7 Themes,
 Farben, Layout, Effekte, Export/Import, gespeicherte Themes, Menü-Größe und Unschärfe), Einstellungen (Tasten mit
-Doppelbelegungs-Anzeige, Profile speichern/laden, Export/Import, Backups beim Start, Über-Seite).
+Doppelbelegungs-Anzeige, Profile speichern/laden, Export/Import, Backups beim Start, Über-Seite), Bedienung in allen Menüs
+(ein Selbsttest öffnet jedes Menü und findet keine Einstellung ohne Tooltip, „Seite zurücksetzen“ mit Bestätigung,
+Darstellung auf sehr kleinem Bildschirm).
 
 **Ideen zum Verbessern:**
-- Design: Schriftgröße lässt sich noch nicht einstellen (die Menü-Größe skaliert Schrift und Elemente zusammen). Einige ältere Menüs haben noch feste dunkle Farben und passen erst nach dem Umbau (Design Teil 5) ganz zum hellen Theme.
+- Design: Schriftgröße lässt sich noch nicht einstellen (die Menü-Größe skaliert Schrift und Elemente zusammen). Ein paar Ziergrafiken behalten im hellen Theme ihre eigenen Farben, zum Beispiel das Podest bei den Cosmetics und die Flaggen bei der Sprache.
 - Kill-Effekte wurden nur mit der Vorschau getestet (ein zweiter echter Spieler fehlte im Test). Die Erkennung nutzt das Todes-Ereignis des Servers und die Lebenspunkte.
 - Der Pixel-Zerfall könnte die echten Skin-Farben des Spielers benutzen statt fester Farben.
 - Begleiter laufen nicht um Hindernisse herum (sie gleiten zur Zielposition und springen bei großer Entfernung hinterher).

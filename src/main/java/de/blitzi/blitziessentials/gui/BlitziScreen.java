@@ -71,8 +71,16 @@ public abstract class BlitziScreen extends Screen {
 
     /** Größe aller Blitzi-Menüs (Design-Menü → Layout). Mausposition wird im MouseHandlerScaleMixin umgerechnet. */
     public static float uiScale() {
-        return BlitziConfig.get().design.uiScale;
+        float s = BlitziConfig.get().design.uiScale;
+        // Kleine Bildschirme (Handy/PojavLauncher): so weit verkleinern, dass jedes Menü
+        // mindestens MIN_W x MIN_H Platz hat – sonst ragen Knöpfe unter die feste Leiste.
+        var win = net.minecraft.client.Minecraft.getInstance().getWindow();
+        float fit = Math.min(win.getGuiScaledWidth() / (float) MIN_W, win.getGuiScaledHeight() / (float) MIN_H);
+        return Math.max(0.5f, Math.min(s, fit));
     }
+
+    /** Mindestgröße (in GUI-Pixeln), für die alle Menüs gebaut sind. */
+    public static final int MIN_W = 330, MIN_H = 236;
 
     @Override
     protected final void init() {
@@ -97,6 +105,49 @@ public abstract class BlitziScreen extends Screen {
             pendingHighlight = null;
         }
         initFooter();
+        initResetButton();
+    }
+
+    // ===================== "Diese Seite zurücksetzen" =====================
+
+    /** Menüs, die ihre Werte auf Standard zurücksetzen können, geben true zurück. */
+    protected boolean canResetPage() {
+        return false;
+    }
+
+    /** Setzt die Werte dieser Seite zurück (Speichern und Neuaufbau macht BlitziScreen). */
+    protected void resetPage() {
+    }
+
+    /** Oben rechts: Zurücksetzen-Button mit Sicherheitsabfrage (zweiter Klick führt aus). */
+    private void initResetButton() {
+        if (!canResetPage()) return;
+        Component label = Component.translatable("blitziessentials.reset.page");
+        boolean narrow = width < 400; // kleine Bildschirme/Handy: nur Symbol
+        int w = narrow ? 24 : Math.min(140, font.width(label) + 22);
+        addRenderableWidget(new RoundedButton(width - w - 6, 6, w, 22,
+                narrow ? Component.literal("\u21BA") : label, b -> {
+            resetPage();
+            BlitziConfig.save();
+            Toasts.success(Component.translatable("blitziessentials.reset.done"));
+            refresh();
+        }).danger().confirm(Component.translatable(narrow ? "blitziessentials.reset.sure_short" : "blitziessentials.common.sure"))
+                .tooltip(Component.translatable("blitziessentials.reset.page.tip")));
+    }
+
+    /**
+     * Automatischer Tooltip: Hat die Beschriftung den Schlüssel "x.y", wird "x.y.tip" gezeigt (falls vorhanden).
+     * So bekommt jede Einstellung ihren Tooltip, ohne dass jedes Menü ihn einzeln setzen muss.
+     */
+    @Nullable
+    public static Component autoTip(net.minecraft.client.gui.components.AbstractWidget w) {
+        if (w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc) {
+            String k = tc.getKey() + ".tip";
+            if (de.blitzi.blitziessentials.lang.BlitziLang.handles(k) && de.blitzi.blitziessentials.lang.BlitziLang.get(k) != null) {
+                return Component.translatable(k);
+            }
+        }
+        return null;
     }
 
     // ===================== Globale Suche: Einstellungen finden und hervorheben =====================
@@ -305,11 +356,15 @@ public abstract class BlitziScreen extends Screen {
         if (overlay != null) {
             g.nextStratum();
             overlay.render(g, mouseX, mouseY, partialTick);
-        } else {
+        } else if (!Tooltips.has()) {
             for (var child : children()) {
-                if (child instanceof Tooltipped t && child instanceof net.minecraft.client.gui.components.AbstractWidget w
-                        && w.visible && w.isMouseOver(mouseX, mouseY)) {
-                    Tooltips.set(t.tooltip());
+                if (child instanceof net.minecraft.client.gui.components.AbstractWidget w && w.visible && w.isMouseOver(mouseX, mouseY)) {
+                    Component tip = child instanceof Tooltipped t ? t.tooltip() : null;
+                    if (tip == null) tip = autoTip(w);
+                    if (tip != null) {
+                        Tooltips.set(tip);
+                        break;
+                    }
                 }
             }
         }

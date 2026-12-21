@@ -15,7 +15,14 @@ import java.util.function.IntSupplier;
 /**
  * Farbwahl: Raster aus Farbfeldern (Theme.PALETTE). Die aktuelle Farbe ist weiß umrandet.
  */
-public class ColorPalette extends AbstractWidget {
+public class ColorPalette extends AbstractWidget implements de.blitzi.blitziessentials.gui.BlitziScreen.Tooltipped {
+
+    /** Allgemeiner Tooltip für alle Farbpaletten. */
+    @Override
+    public net.minecraft.network.chat.Component tooltip() {
+        return net.minecraft.network.chat.Component.translatable("blitziessentials.common.palette.tip");
+    }
+
 
     private static final int COLUMNS = 8;
     private final IntSupplier current;

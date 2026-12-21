@@ -86,6 +86,7 @@ public class SkyPickerScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         if (super.mouseClicked(event, doubleClick)) return true;
         double mx = event.x(), my = event.y();
         if (my < contentTop() || my >= contentBottom()) return false;
@@ -103,6 +104,7 @@ public class SkyPickerScreen extends BlitziScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overlay() != null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY); // offenes Popup hat Vorrang
         scroll.scroll(scrollY);
         return true;
     }

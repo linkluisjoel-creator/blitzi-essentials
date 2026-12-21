@@ -57,10 +57,10 @@ public class CompanionsScreen extends BlitziScreen {
 
         int bottom = contentBottom() - 2;
         int x = panelX + 6, w = panelW - 12;
-        addRenderableWidget(new RoundedButton(x, bottom - 20, w, 18, Component.translatable("blitziessentials.companions.settings"),
+        addRenderableWidget(new RoundedButton(x, bottom - 21, w, 21, Component.translatable("blitziessentials.companions.settings"),
                 b -> navigate(new CompanionSettingsScreen(this))).accent(Theme.BLUE));
         boolean isActive = cfg.enabled && selected.id().equals(cfg.species);
-        addRenderableWidget(new RoundedButton(x, bottom - 41, w, 18,
+        addRenderableWidget(new RoundedButton(x, bottom - 45, w, 21,
                 Component.translatable(isActive ? "blitziessentials.companions.active" : "blitziessentials.companions.choose"), b -> {
             if (cfg.enabled && selected.id().equals(cfg.species)) {
                 cfg.enabled = false;
@@ -71,7 +71,7 @@ public class CompanionsScreen extends BlitziScreen {
             BlitziConfig.save();
             refresh();
         }).accent(Theme.GREEN).selected(isActive));
-        addRenderableWidget(new ToggleSwitch(x, bottom - 62, w, 17, Component.translatable("blitziessentials.companions.enabled"),
+        addRenderableWidget(new ToggleSwitch(x, bottom - 69, w, 21, Component.translatable("blitziessentials.companions.enabled"),
                 () -> cfg.enabled, v -> { cfg.enabled = v; BlitziConfig.save(); refresh(); }));
     }
 
@@ -123,7 +123,7 @@ public class CompanionsScreen extends BlitziScreen {
         if (!cfg.name.isBlank() && selected.id().equals(cfg.species)) {
             g.drawCenteredString(font, Component.literal("„" + cfg.name + "“"), panelX + panelW / 2, top + 28, col(Theme.ACCENT));
         }
-        int previewBottom = contentBottom() - 2 - 66;
+        int previewBottom = contentBottom() - 2 - 72;
         if (!draggingPreview) bigYaw += 0.6f * Math.min(1f, partialTick + 0.5f);
         if (a > 0.3f && previewBottom - (top + 38) > 20) {
             CompanionPreview.render(g, selected, panelX + 6, top + 38, panelX + panelW - 6, previewBottom, bigYaw, cfg.armorColor, time);
@@ -134,6 +134,7 @@ public class CompanionsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         if (event.button() == 0 && scroll.startDrag(event.x(), event.y(), gridX + gridW - 6, gridY + 3)) return true;
         double mx = event.x(), my = event.y();
         if (mx >= gridX && mx < gridX + gridW - 8 && my >= gridY && my < gridY + gridH) {
@@ -162,6 +163,7 @@ public class CompanionsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (overlay() != null) return super.mouseDragged(event, dx, dy); // offenes Popup hat Vorrang
         if (draggingPreview) {
             bigYaw += (float) dx * 2.5f;
             return true;
@@ -179,7 +181,18 @@ public class CompanionsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overlay() != null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY); // offenes Popup hat Vorrang
         scroll.scroll(scrollY);
         return true;
+    }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("companions");
     }
 }

@@ -79,7 +79,7 @@ public class EffectsScreen extends BlitziScreen {
         panelH = contentBottom() - panelY - 2;
         int colW = (panelW - 24) / 2;
         int lx = panelX + 8, rx = panelX + 16 + colW;
-        int step = 20, h = 17;
+        int step = 21, h = 20; // groß genug zum Antippen
         int ly = panelY + 18;
 
         // ---- Linke Spalte ----
@@ -89,13 +89,13 @@ public class EffectsScreen extends BlitziScreen {
         addRenderableWidget(new RoundedSlider(lx, ly, colW, h, 0, 1, 0.05, s.volume,
                 v -> Component.translatable("blitziessentials.effects.volume", Math.round(v * 100)),
                 v -> { s.volume = (float) v; BlitziConfig.save(); }));
-        ly += step + 2;
+        ly += step;
         int palW = Math.min(colW, 128);
         addRenderableWidget(new ColorPalette(lx, ly, palW, () -> s.color, c -> { s.color = c; BlitziConfig.save(); }));
-        ly += ColorPalette.rowsHeight(palW) + 4;
-        addRenderableWidget(new RoundedButton(lx, ly, colW, 18, Component.translatable("blitziessentials.effects.preview"), b -> preview())
+        ly += ColorPalette.rowsHeight(palW) + 3;
+        addRenderableWidget(new RoundedButton(lx, ly, colW, 20, Component.translatable("blitziessentials.effects.preview"), b -> preview())
                 .accent(Theme.ACCENT).icon(() -> new ItemStack(Items.ENDER_EYE)));
-        ly += step + 2;
+        ly += step;
 
         // Zusatz-Option je Effekt
         switch (selected) {
@@ -110,7 +110,7 @@ public class EffectsScreen extends BlitziScreen {
 
         // ---- Rechte Spalte: Bestandteile ----
         int ry = panelY + 18;
-        int partStep = Math.max(18, Math.min(20, (panelY + panelH - ry - 4) / Math.max(1, s.parts.size())));
+        int partStep = Math.max(21, Math.min(23, (panelY + panelH - ry - 4) / Math.max(1, s.parts.size())));
         for (String part : s.parts.keySet()) {
             addRenderableWidget(new ToggleSwitch(rx, ry, colW, Math.min(h, partStep - 2),
                     Component.translatable("blitziessentials.effects.part." + selected.id + "." + part),
@@ -152,5 +152,15 @@ public class EffectsScreen extends BlitziScreen {
             g.drawString(font, Component.translatable("blitziessentials.effects.disabled_hint"), panelX + 16 + colW,
                     panelY + panelH - 12, col(Theme.TEXT_DIM), false);
         }
+    }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("effects");
     }
 }

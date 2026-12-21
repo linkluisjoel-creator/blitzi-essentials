@@ -122,6 +122,7 @@ public class SlotLockScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         int index = getSlotAt(event.x(), event.y());
         if (index >= 0 && event.button() == 0) {
             BlitziConfig.get().slotLock.toggle(index);
@@ -153,5 +154,15 @@ public class SlotLockScreen extends BlitziScreen {
     private static Component slotName(int index) {
         if (index < 9) return Component.translatable("blitziessentials.slotlock.slot_hotbar", index + 1);
         return Component.translatable("blitziessentials.slotlock.slot_main", index - 8);
+    }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("slotLock");
     }
 }

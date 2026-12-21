@@ -331,4 +331,14 @@ public class SettingsScreen extends OptionsScreen {
         g.drawString(font, label, x + 4, y, col(Theme.TEXT_DIM), false);
         g.drawString(font, value, x + 110, y, col(color), false);
     }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("general");
+    }
 }

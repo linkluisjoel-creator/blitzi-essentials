@@ -76,7 +76,7 @@ public class ItemDisplayScreen extends BlitziScreen {
         idBox.setValue(oldId);
         addRenderableWidget(idBox);
         addRenderableWidget(new RoundedButton(listX + listW - 66, top, 20, 18, Component.literal("+"), b -> addRule(idBox.getValue()))
-                .accent(Theme.GREEN));
+                .accent(Theme.GREEN).tooltip(Component.translatable("blitziessentials.itemdisplay.add.tip")));
         addRenderableWidget(new RoundedButton(listX + listW - 42, top, 42, 18, Component.translatable("blitziessentials.itemdisplay.hand"), b -> {
             ItemStack hand = minecraft.player != null ? minecraft.player.getMainHandItem() : ItemStack.EMPTY;
             if (hand.isEmpty()) {
@@ -151,6 +151,7 @@ public class ItemDisplayScreen extends BlitziScreen {
         y += 10 + palette.getHeight() + 4;
         hexBox = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, editX, y, editW - 76, 18, Component.literal("Hex"));
         hexBox.setMaxLength(7);
+        ((de.blitzi.blitziessentials.gui.widget.BlitziTextField) hexBox).tooltip(Component.translatable("blitziessentials.itemdisplay.hex.tip"));
         hexBox.setValue(RenderUtil.toHex(getter.getAsInt()));
         hexBox.setResponder(text -> {
             int c = RenderUtil.parseHex(text);
@@ -265,6 +266,7 @@ public class ItemDisplayScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         if (event.button() == 0 && scroll.startDrag(event.x(), event.y(), listX + listW - 6, listY + 2)) return true;
         double mx = event.x(), my = event.y();
         if (mx >= listX && mx < listX + listW - 6 && my >= listY && my < listY + listH) {
@@ -281,6 +283,7 @@ public class ItemDisplayScreen extends BlitziScreen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (overlay() != null) return super.mouseDragged(event, dx, dy); // offenes Popup hat Vorrang
         if (scroll.drag(event.y(), listY + 2)) return true;
         return super.mouseDragged(event, dx, dy);
     }
@@ -293,10 +296,21 @@ public class ItemDisplayScreen extends BlitziScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overlay() != null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY); // offenes Popup hat Vorrang
         if (mouseX >= listX && mouseX < listX + listW) {
             scroll.scroll(scrollY);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("itemDisplay");
     }
 }

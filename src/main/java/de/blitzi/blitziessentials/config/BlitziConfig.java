@@ -416,6 +416,42 @@ public class BlitziConfig {
         json.addProperty("configVersion", CURRENT_VERSION);
     }
 
+    /**
+     * Setzt einen Bereich auf Standard zurück ("Diese Seite zurücksetzen" in den Menüs).
+     * Sprache, Favoriten, Verlauf und Profilname bleiben bei "general" erhalten.
+     */
+    public void resetSection(String id) {
+        switch (id) {
+            case "general" -> {
+                General old = general;
+                general = new General();
+                general.language = old.language;
+                general.favorites = old.favorites;
+                general.recentFeatures = old.recentFeatures;
+                general.recentColors = old.recentColors;
+                general.profile = old.profile;
+            }
+            case "slotLock" -> slotLock = new SlotLock();
+            case "itemDisplay" -> itemDisplay = new ItemDisplay();
+            case "kits" -> kits = new Kits();
+            case "effects" -> effects = new Effects();
+            case "companions" -> companions = new Companions();
+            case "cosmetics" -> cosmetics = new Cosmetics();
+            case "zoom" -> zoom = new Zoom();
+            case "hitColor" -> hitColor = new HitColor();
+            case "hitSounds" -> hitSounds = new HitSounds();
+            case "sky" -> sky = new Sky();
+            case "fullbright" -> {
+                boolean on = fullbright.on; // aktueller An/Aus-Zustand bleibt
+                fullbright = new Fullbright();
+                fullbright.on = on;
+            }
+            case "design" -> design = new de.blitzi.blitziessentials.design.Design();
+            default -> throw new IllegalArgumentException("Unbekannter Bereich: " + id);
+        }
+        validate();
+    }
+
     /** Repariert ungültige oder fehlende Werte. */
     private void validate() {
         if (general == null) general = new General();

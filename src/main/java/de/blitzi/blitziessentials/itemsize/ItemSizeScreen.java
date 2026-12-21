@@ -72,7 +72,7 @@ public class ItemSizeScreen extends BlitziScreen {
         gridW = panelX - 10 - gridX;
 
         // Suche (live)
-        EditBox search = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, gridX, top, gridW, 16, Component.translatable("blitziessentials.itemsize.search"));
+        EditBox search = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, gridX, top, gridW, 18, Component.translatable("blitziessentials.itemsize.search"));
         search.setHint(Component.translatable("blitziessentials.itemsize.search_hint"));
         search.setMaxLength(50);
         search.setValue(query);
@@ -200,7 +200,7 @@ public class ItemSizeScreen extends BlitziScreen {
     private void sizeRow(int x, int y, int w, java.util.function.Supplier<Float> getter, Consumer<Float> setter,
                          java.util.function.Function<Float, Component> label, boolean enabled) {
         int fieldW = 38;
-        EditBox field = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, x + w - fieldW, y + 1, fieldW, 16, Component.translatable("blitziessentials.itemsize.exact"));
+        EditBox field = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, x + w - fieldW, y, fieldW, 18, Component.translatable("blitziessentials.itemsize.exact"));
         RoundedSlider slider = new RoundedSlider(x, y, w - fieldW - 4, 18, ItemSizes.MIN, ItemSizes.MAX, ItemSizes.STEP, getter.get(),
                 v -> label.apply((float) v), v -> {
             setter.accept((float) v);
@@ -438,6 +438,7 @@ public class ItemSizeScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         double mx = event.x(), my = event.y();
         if (event.button() == 0 && scroll.startDrag(mx, my, gridX + gridW - 6, gridY + 2)) return true;
 
@@ -468,6 +469,7 @@ public class ItemSizeScreen extends BlitziScreen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (overlay() != null) return super.mouseDragged(event, dx, dy); // offenes Popup hat Vorrang
         if (scroll.drag(event.y(), gridY + 2)) return true;
         return super.mouseDragged(event, dx, dy);
     }
@@ -480,6 +482,7 @@ public class ItemSizeScreen extends BlitziScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overlay() != null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY); // offenes Popup hat Vorrang
         if (mouseX >= gridX && mouseX < gridX + gridW && mouseY >= gridY && mouseY < gridY + gridH) {
             scroll.scroll(scrollY);
             return true;
@@ -492,5 +495,21 @@ public class ItemSizeScreen extends BlitziScreen {
         String s = String.format(Locale.ROOT, "%.2f", v);
         s = s.replaceAll("0+$", "");
         return s.endsWith(".") ? s.substring(0, s.length() - 1) : s;
+    }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        // Größen zurück auf Standard – eigene Presets bleiben erhalten
+        ItemSizes.Data d = ItemSizes.data();
+        d.enabled = true;
+        d.global = 1f;
+        d.enchanted = 1f;
+        d.items.clear();
+        ItemSizes.save();
     }
 }

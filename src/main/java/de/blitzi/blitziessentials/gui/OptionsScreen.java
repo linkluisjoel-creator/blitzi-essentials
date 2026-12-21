@@ -34,7 +34,12 @@ public abstract class OptionsScreen extends BlitziScreen {
 
     /** Zeilenhöhe (kompakter Modus im Design-Menü: weniger Abstand). */
     protected static int row() {
-        return de.blitzi.blitziessentials.config.BlitziConfig.get().design.compact ? 20 : 22;
+        return de.blitzi.blitziessentials.config.BlitziConfig.get().design.compact ? 22 : 26;
+    }
+
+    /** Höhe eines Widgets in einer Zeile (groß genug zum Antippen auf dem Handy). */
+    protected static int widgetH() {
+        return row() - 4;
     }
 
     /** Eine Zeile im Menü (Widget oder Überschrift) mit ihrer Position ohne Scrollen. */
@@ -128,8 +133,9 @@ public abstract class OptionsScreen extends BlitziScreen {
                 g.drawString(font, r.header, r.x, y + 4, col(Theme.ACCENT), false);
                 g.fill(r.x + font.width(r.header) + 6, y + 8, r.x + r.w, y + 9, col(Theme.HEADER_LINE));
             }
-            if (r.widget != null && r.widget.visible && r.tooltip != null && r.widget.isHovered()) {
-                de.blitzi.blitziessentials.gui.Tooltips.set(r.tooltip);
+            if (r.widget != null && r.widget.visible && r.widget.isHovered()) {
+                Component tip = r.tooltip != null ? r.tooltip : autoTip(r.widget);
+                if (tip != null) de.blitzi.blitziessentials.gui.Tooltips.set(tip);
             }
         }
         scroll.renderBar(g, width - rightReserved() - 8, areaTop, alpha() * 0.8f);
@@ -142,6 +148,7 @@ public abstract class OptionsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overlay() != null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY); // offenes Popup hat Vorrang
         if (mouseX < width - rightReserved() && mouseY >= areaTop && mouseY < areaBottom && scroll.maxScroll() > 0) {
             scroll.scroll(scrollY);
             return true;
@@ -151,12 +158,14 @@ public abstract class OptionsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         if (event.button() == 0 && scroll.startDrag(event.x(), event.y(), width - rightReserved() - 8, areaTop)) return true;
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (overlay() != null) return super.mouseDragged(event, dx, dy);
         if (scroll.drag(event.y(), areaTop)) return true;
         return super.mouseDragged(event, dx, dy);
     }
@@ -233,6 +242,7 @@ public abstract class OptionsScreen extends BlitziScreen {
             int x = left + (full || !twoCols ? 0 : col * (colW + 8));
             widget.setX(x);
             widget.setWidth(full || !twoCols ? width : colW);
+            if (widget.getHeight() < widgetH()) widget.setHeight(widgetH());
             rows.add(new Row(widget, null, x, y, widget.getWidth(), nextTooltip));
             nextTooltip = null;
             if (full || !twoCols) {
@@ -246,16 +256,16 @@ public abstract class OptionsScreen extends BlitziScreen {
         }
 
         public ToggleSwitch toggle(String key, BooleanSupplier get, Consumer<Boolean> set) {
-            return add(new ToggleSwitch(0, 0, colW, 18, Component.translatable(key), get, v -> { set.accept(v); changed(); }));
+            return add(new ToggleSwitch(0, 0, colW, widgetH(), Component.translatable(key), get, v -> { set.accept(v); changed(); }));
         }
 
         public RoundedSlider slider(double min, double max, double step, DoubleSupplier get, DoubleConsumer set, DoubleFunction<Component> label) {
-            return add(new RoundedSlider(0, 0, colW, 18, min, max, step, get.getAsDouble(), label, v -> { set.accept(v); changed(); }));
+            return add(new RoundedSlider(0, 0, colW, widgetH(), min, max, step, get.getAsDouble(), label, v -> { set.accept(v); changed(); }));
         }
 
         /** Auswahl-Button, der bei jedem Klick zum nächsten Wert springt. */
         public <E> RoundedButton cycle(E[] values, Supplier<E> get, Consumer<E> set, java.util.function.Function<E, Component> label) {
-            return add(new RoundedButton(0, 0, colW, 18, label.apply(get.get()), b -> {
+            return add(new RoundedButton(0, 0, colW, widgetH(), label.apply(get.get()), b -> {
                 E cur = get.get();
                 int i = 0;
                 for (int k = 0; k < values.length; k++) if (values[k] == cur) i = k;
@@ -267,7 +277,7 @@ public abstract class OptionsScreen extends BlitziScreen {
         }
 
         public RoundedButton button(Component label, Consumer<RoundedButton> action) {
-            return add(new RoundedButton(0, 0, colW, 18, label, action));
+            return add(new RoundedButton(0, 0, colW, widgetH(), label, action));
         }
 
         /** Hohes Widget in einer Zelle (z. B. Farbkreis); die Zeile wird entsprechend höher. */

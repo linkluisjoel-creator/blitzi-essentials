@@ -1,5 +1,6 @@
 package de.blitzi.blitziessentials.cosmetics;
 
+import de.blitzi.blitziessentials.config.BlitziConfig;
 import de.blitzi.blitziessentials.gui.BlitziScreen;
 import de.blitzi.blitziessentials.gui.RenderUtil;
 import de.blitzi.blitziessentials.gui.Theme;
@@ -49,7 +50,7 @@ public class CosmeticsScreen extends BlitziScreen {
         int bw = (panelW - (cols - 1) * 4) / cols;
         int y = top + 14;
         int rows = (items.size() + cols - 1) / cols;
-        int rowH = Mth.clamp((contentBottom() - 2 - 30 - y) / rows, 18, 24);
+        int rowH = Mth.clamp((contentBottom() - 2 - 30 - y) / rows, 23, 26); // mind. 20 px hohe Knöpfe
         CosmeticItem current = CosmeticSelection.selected();
         for (int i = 0; i < items.size(); i++) {
             CosmeticItem item = items.get(i);
@@ -122,6 +123,7 @@ public class CosmeticsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         if (event.x() >= previewX && event.x() < previewX + previewW && event.y() >= contentTop() && event.y() < contentBottom() - 28) {
             dragging = true;
             return true;
@@ -131,6 +133,7 @@ public class CosmeticsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (overlay() != null) return super.mouseDragged(event, dx, dy); // offenes Popup hat Vorrang
         if (dragging) {
             yaw += (float) dx * 2.5f;
             return true;
@@ -142,5 +145,15 @@ public class CosmeticsScreen extends BlitziScreen {
     public boolean mouseReleased(MouseButtonEvent event) {
         dragging = false;
         return super.mouseReleased(event);
+    }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("cosmetics");
     }
 }

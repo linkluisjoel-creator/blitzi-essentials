@@ -138,4 +138,14 @@ public class HitColorScreen extends OptionsScreen {
         HitColorController.previewUntil = 0;
         super.removed();
     }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("hitColor");
+    }
 }

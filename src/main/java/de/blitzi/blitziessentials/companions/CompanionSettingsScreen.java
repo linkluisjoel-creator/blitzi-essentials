@@ -37,20 +37,20 @@ public class CompanionSettingsScreen extends BlitziScreen {
         leftX = width / 2 - colW - 5;
         rightX = width / 2 + 5;
         int y = contentTop() + 14;
-        int step = 21;
+        int step = 25; // groß genug zum Antippen
 
-        EditBox name = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, leftX, y, colW, 17, Component.translatable("blitziessentials.companions.name"));
+        EditBox name = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, leftX, y, colW, 21, Component.translatable("blitziessentials.companions.name"));
         name.setMaxLength(24);
         name.setValue(cfg.name);
         name.setHint(Component.translatable("blitziessentials.companions.name_hint"));
         name.setResponder(v -> { cfg.name = v; BlitziConfig.save(); });
         addRenderableWidget(name);
         y += step;
-        addRenderableWidget(new RoundedSlider(leftX, y, colW, 17, BlitziConfig.Companions.MIN_SIZE, BlitziConfig.Companions.MAX_SIZE, 0.05, cfg.size,
+        addRenderableWidget(new RoundedSlider(leftX, y, colW, 21, BlitziConfig.Companions.MIN_SIZE, BlitziConfig.Companions.MAX_SIZE, 0.05, cfg.size,
                 v -> Component.translatable("blitziessentials.companions.size", Math.round(v * 100)),
                 v -> { cfg.size = (float) v; BlitziConfig.save(); }));
         y += step;
-        addRenderableWidget(new RoundedButton(leftX, y, colW, 17,
+        addRenderableWidget(new RoundedButton(leftX, y, colW, 21,
                 Component.translatable("blitziessentials.companions.position", Component.translatable("blitziessentials.companions.pos." + cfg.position.toLowerCase())),
                 b -> {
                     int i = java.util.Arrays.asList(POSITIONS).indexOf(cfg.position);
@@ -59,7 +59,7 @@ public class CompanionSettingsScreen extends BlitziScreen {
                     refresh();
                 }));
         y += step;
-        addRenderableWidget(new ToggleSwitch(leftX, y, colW, 17, Component.translatable("blitziessentials.companions.trail"),
+        addRenderableWidget(new ToggleSwitch(leftX, y, colW, 21, Component.translatable("blitziessentials.companions.trail"),
                 () -> cfg.trail, v -> { cfg.trail = v; BlitziConfig.save(); }));
 
         int palW = Math.min(colW, 136);
@@ -81,5 +81,15 @@ public class CompanionSettingsScreen extends BlitziScreen {
             float time = (Util.getMillis() % 1_000_000L) / 50f;
             CompanionPreview.render(g, s, rightX + 4, top + 4, rightX + colW - 4, bottom - 4, 30f + time * 2f, cfg.armorColor, time);
         }
+    }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("companions");
     }
 }

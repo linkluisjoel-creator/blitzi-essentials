@@ -234,6 +234,7 @@ public class KitsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         if (event.button() == 0 && scroll.startDrag(event.x(), event.y(), listX + listW - 6, listY + 3)) return true;
         double mx = event.x(), my = event.y();
         if (mx >= listX && mx < listX + listW - 8 && my >= listY && my < listY + listH) {
@@ -254,6 +255,7 @@ public class KitsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (overlay() != null) return super.mouseDragged(event, dx, dy); // offenes Popup hat Vorrang
         if (scroll.drag(event.y(), listY + 3)) return true;
         return super.mouseDragged(event, dx, dy);
     }
@@ -266,7 +268,20 @@ public class KitsScreen extends BlitziScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overlay() != null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY); // offenes Popup hat Vorrang
         scroll.scroll(scrollY);
         return true;
+    }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        // Nur Anzeige-Optionen und das aktive Kit – gespeicherte Kits bleiben erhalten
+        de.blitzi.blitziessentials.config.BlitziConfig.get().resetSection("kits");
+        KitManager.setActive(null);
     }
 }

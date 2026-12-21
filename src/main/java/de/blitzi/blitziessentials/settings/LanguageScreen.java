@@ -168,6 +168,7 @@ public class LanguageScreen extends BlitziScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() != null) return super.mouseClicked(event, doubleClick); // offenes Popup hat Vorrang
         if (overlay() == null && event.button() == 0) {
             int i = cardAt(event.x(), event.y());
             if (i >= 0) {

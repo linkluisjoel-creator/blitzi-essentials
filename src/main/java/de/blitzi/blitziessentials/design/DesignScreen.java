@@ -425,4 +425,15 @@ public class DesignScreen extends OptionsScreen {
             defaultButtonNarrationText(output);
         }
     }
+
+    @Override
+    protected boolean canResetPage() {
+        return true;
+    }
+
+    @Override
+    protected void resetPage() {
+        BlitziConfig.get().resetSection("design");
+        Themes.apply();
+    }
 }
