@@ -223,7 +223,7 @@ public class HudEditorScreen extends Screen {
             rebuildWidgets();
         }));
         int palH = ColorPalette.rowsHeight(colW);
-        EditBox hex = new EditBox(font, x1, y + 45 + palH, colW, 16, t("hex"));
+        EditBox hex = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, x1, y + 45 + palH, colW, 16, t("hex"));
         hex.setMaxLength(7);
         hex.setValue(RenderUtil.toHex(s.color));
         hex.setResponder(v -> {
@@ -494,6 +494,8 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        de.blitzi.blitziessentials.gui.BlitziScreen.resetAlpha();
+        de.blitzi.blitziessentials.gui.Theme.tick();
         HudElement hovered = dragging != null ? dragging : (overPanel(mouseX, mouseY) || showList ? null : elementAt(mouseX, mouseY));
         for (HudElement e : HudElements.ALL) {
             HudConfig.ElementSettings s = HudConfig.get(e);

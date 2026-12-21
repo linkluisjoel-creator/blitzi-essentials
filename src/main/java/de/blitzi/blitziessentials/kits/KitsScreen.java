@@ -57,7 +57,7 @@ public class KitsScreen extends BlitziScreen {
         int importW = 70;
         int saveW = Math.max(110, Math.min(210, total - importW - 8 - 110));
         String old = nameBox != null ? nameBox.getValue() : "";
-        nameBox = new EditBox(font, listX, top, total - saveW - importW - 8, 18, Component.translatable("blitziessentials.kits.name"));
+        nameBox = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, listX, top, total - saveW - importW - 8, 18, Component.translatable("blitziessentials.kits.name"));
         nameBox.setHint(Component.translatable("blitziessentials.kits.name_hint"));
         nameBox.setMaxLength(32);
         nameBox.setValue(old);

@@ -11,6 +11,7 @@
     "ClientPacketListenerMixin",
     "CloudRendererMixin",
     "CreativeModeInventoryScreenMixin",
+    "EditBoxMixin",
     "EntityTurnMixin",
     "FogRendererMixin",
     "FoxInvoker",

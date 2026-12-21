@@ -39,7 +39,7 @@ public class CompanionSettingsScreen extends BlitziScreen {
         int y = contentTop() + 14;
         int step = 21;
 
-        EditBox name = new EditBox(font, leftX, y, colW, 17, Component.translatable("blitziessentials.companions.name"));
+        EditBox name = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, leftX, y, colW, 17, Component.translatable("blitziessentials.companions.name"));
         name.setMaxLength(24);
         name.setValue(cfg.name);
         name.setHint(Component.translatable("blitziessentials.companions.name_hint"));

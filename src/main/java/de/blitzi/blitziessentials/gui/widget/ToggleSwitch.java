@@ -48,14 +48,14 @@ public class ToggleSwitch extends AbstractButton {
         hover = Anim.approach(hover, isHoveredOrFocused() ? 1f : 0f, 14f, dt);
 
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-        RenderUtil.roundedBox(g, x, y, w, h, Math.min(6, h / 2),
+        RenderUtil.roundedBox(g, x, y, w, h, Theme.radius(h),
                 RenderUtil.withAlpha(Anim.lerpColor(Theme.BUTTON, Theme.BUTTON_HOVER, hover), a),
                 RenderUtil.withAlpha(Anim.lerpColor(Theme.BUTTON_BORDER, Theme.ACCENT, hover), a));
 
         // Schalter rechts
         int sw = 22, sh = 10;
         int sx = x + w - sw - 6, sy = y + (h - sh) / 2;
-        RenderUtil.roundedRect(g, sx, sy, sw, sh, 5, RenderUtil.withAlpha(Anim.lerpColor(0xFF3A3E50, Theme.GREEN, knob), a));
+        RenderUtil.roundedRect(g, sx, sy, sw, sh, 5, RenderUtil.withAlpha(Anim.lerpColor(0xFF3A3E50, Theme.ON, knob), a));
         int kx = sx + 1 + (int) ((sw - 10) * knob);
         RenderUtil.roundedRect(g, kx, sy + 1, 8, 8, 4, RenderUtil.withAlpha(Theme.TEXT, a));
 

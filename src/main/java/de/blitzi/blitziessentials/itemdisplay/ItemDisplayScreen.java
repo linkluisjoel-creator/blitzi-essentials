@@ -70,7 +70,7 @@ public class ItemDisplayScreen extends BlitziScreen {
 
         // --- Links oben: Item hinzufügen ---
         String oldId = idBox != null ? idBox.getValue() : "";
-        idBox = new EditBox(font, listX, top, listW - 70, 18, Component.translatable("blitziessentials.itemdisplay.item_id"));
+        idBox = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, listX, top, listW - 70, 18, Component.translatable("blitziessentials.itemdisplay.item_id"));
         idBox.setHint(Component.translatable("blitziessentials.itemdisplay.item_id_hint"));
         idBox.setMaxLength(100);
         idBox.setValue(oldId);
@@ -149,7 +149,7 @@ public class ItemDisplayScreen extends BlitziScreen {
         });
         addRenderableWidget(palette);
         y += 10 + palette.getHeight() + 4;
-        hexBox = new EditBox(font, editX, y, editW - 76, 18, Component.literal("Hex"));
+        hexBox = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, editX, y, editW - 76, 18, Component.literal("Hex"));
         hexBox.setMaxLength(7);
         hexBox.setValue(RenderUtil.toHex(getter.getAsInt()));
         hexBox.setResponder(text -> {

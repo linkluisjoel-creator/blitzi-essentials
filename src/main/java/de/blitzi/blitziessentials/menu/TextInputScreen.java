@@ -77,7 +77,7 @@ public class TextInputScreen extends BlitziScreen {
         int y = contentTop() + 30;
 
         String old = box != null ? box.getValue() : initialValue;
-        box = new EditBox(font, x, y, w, 20, title);
+        box = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, x, y, w, 20, title);
         box.setMaxLength(maxLength);
         box.setValue(old);
         addRenderableWidget(box);

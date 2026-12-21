@@ -44,6 +44,14 @@ public class BlitziEssentialsClient implements ClientModInitializer {
         BlitziConfig.load();
 
         FeatureManager.registerAll();
+        // Toasts (oben rechts) auch im Spiel anzeigen, wenn kein Menü offen ist
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "toasts"), (g, delta) -> {
+                    if (net.minecraft.client.Minecraft.getInstance().screen == null) {
+                        de.blitzi.blitziessentials.gui.BlitziScreen.resetAlpha();
+                        de.blitzi.blitziessentials.gui.Toasts.render(g, g.guiWidth());
+                    }
+                });
         FeatureManager.initAll();
 
         // Auto-Update (GitHub Releases)

@@ -36,7 +36,7 @@ public class LicenseScreen extends Screen {
         boxY = Math.max(8, (height - boxH) / 2);
         int x = boxX + 12, w = boxW - 24;
         String old = input != null ? input.getValue() : "";
-        input = new EditBox(font, x, boxY + 58, w, 18, Component.translatable("blitziessentials.license.input"));
+        input = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, x, boxY + 58, w, 18, Component.translatable("blitziessentials.license.input"));
         input.setMaxLength(200);
         input.setValue(old);
         input.setHint(Component.literal("BLITZI-XXXXX-XXXXX-…"));

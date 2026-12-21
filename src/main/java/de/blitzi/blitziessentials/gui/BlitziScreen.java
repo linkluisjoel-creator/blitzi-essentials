@@ -4,6 +4,9 @@ import de.blitzi.blitziessentials.config.BlitziConfig;
 import de.blitzi.blitziessentials.gui.widget.RoundedButton;
 import de.blitzi.blitziessentials.menu.MenuRegistry;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -38,6 +41,11 @@ public abstract class BlitziScreen extends Screen {
     protected BlitziScreen(Component title, @Nullable Screen parent) {
         super(title);
         this.parent = parent;
+    }
+
+    /** Für Menüs, die nicht von BlitziScreen erben (z. B. HUD-Editor): Widgets voll deckend zeichnen. */
+    public static void resetAlpha() {
+        renderAlpha = 1f;
     }
 
     /** Deckkraft für Widgets (0 – 1). */
@@ -139,7 +147,7 @@ public abstract class BlitziScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        if (closingAt >= 0 && Anim.now() - closingAt >= FADE_MS) {
+        if (closingAt >= 0 && (Anim.now() - closingAt) * Anim.SPEED >= FADE_MS) {
             closingAt = -1;
             minecraft.setScreen(closeTarget);
         }
@@ -153,9 +161,9 @@ public abstract class BlitziScreen extends Screen {
     /** Berechnet die aktuelle Deckkraft aus Ein- und Ausblenden. */
     private float computeAlpha() {
         if (!Anim.enabled()) return 1f;
-        float in = Anim.easeOutCubic((Anim.now() - openedAt) / (float) FADE_MS);
+        float in = Anim.easeOutCubic((Anim.now() - openedAt) * Anim.SPEED / (float) FADE_MS);
         if (closingAt >= 0) {
-            float out = 1f - Math.min(1f, (Anim.now() - closingAt) / (float) FADE_MS);
+            float out = 1f - Math.min(1f, (Anim.now() - closingAt) * Anim.SPEED / (float) FADE_MS);
             return Math.min(in, out);
         }
         return in;
@@ -175,6 +183,7 @@ public abstract class BlitziScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        Theme.tick();
         renderAlpha = computeAlpha();
         // Beim Einblenden gleitet alles leicht von unten nach oben
         float slide = (1f - renderAlpha) * 8f;
@@ -186,6 +195,109 @@ public abstract class BlitziScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick); // Widgets
 
         g.pose().popMatrix();
+
+        // Ganz oben: Overlay (Dropdown, Popup), Tooltip, Toasts
+        if (overlay != null) {
+            g.nextStratum();
+            overlay.render(g, mouseX, mouseY, partialTick);
+        } else {
+            for (var child : children()) {
+                if (child instanceof Tooltipped t && child instanceof net.minecraft.client.gui.components.AbstractWidget w
+                        && w.visible && w.isMouseOver(mouseX, mouseY)) {
+                    Tooltips.set(t.tooltip());
+                }
+            }
+        }
+        Tooltips.render(g, mouseX, mouseY, width, height);
+        g.nextStratum();
+        Toasts.render(g, width);
+    }
+
+    // ===================== Overlay & Eingaben =====================
+
+    @Nullable private Overlay overlay;
+
+    /** Widgets mit Tooltip im Blitzi-Design. */
+    public interface Tooltipped {
+        @Nullable Component tooltip();
+    }
+
+    /** Widgets, die gerade eine Taste "fangen" (z. B. Tastenbelegung): bekommen auch Escape. */
+    public interface KeyCapture {
+        boolean capturing();
+
+        boolean captureKey(KeyEvent event);
+    }
+
+    /** Öffnet ein Overlay (ersetzt ein offenes). */
+    public void openOverlay(Overlay o) {
+        if (overlay != null) overlay.onClose();
+        overlay = o;
+    }
+
+    public void closeOverlay() {
+        if (overlay != null) overlay.onClose();
+        overlay = null;
+    }
+
+    @Nullable
+    public Overlay overlay() {
+        return overlay;
+    }
+
+    /** Das gerade offene Blitzi-Menü (für Widgets, die ein Overlay öffnen wollen). */
+    @Nullable
+    public static BlitziScreen current() {
+        return net.minecraft.client.Minecraft.getInstance().screen instanceof BlitziScreen b ? b : null;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (overlay != null) {
+            if (!overlay.mouseClicked(event, doubleClick)) closeOverlay();
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (overlay != null) return overlay.mouseDragged(event, dx, dy);
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (overlay != null) {
+            overlay.mouseReleased(event);
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overlay != null) return overlay.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (overlay != null) {
+            if (overlay.keyPressed(event)) return true;
+            if (event.isEscape()) { // Escape schließt zuerst das Overlay
+                closeOverlay();
+                return true;
+            }
+        }
+        if (getFocused() instanceof KeyCapture k && k.capturing()) return k.captureKey(event);
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (overlay != null && overlay.charTyped(event)) return true;
+        return super.charTyped(event);
     }
 
     /** Eigene Inhalte zeichnen (vor den Widgets). Standard: nichts. */

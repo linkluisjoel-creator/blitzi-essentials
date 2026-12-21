@@ -60,7 +60,7 @@ public class HitColorScreen extends OptionsScreen {
             if (hex != null) hex.setValue(RenderUtil.toHex(rgb));
             changed();
         }), 64);
-        hex = new EditBox(font, 0, 0, 80, 18, Component.literal("Hex"));
+        hex = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, 0, 0, 80, 18, Component.literal("Hex"));
         hex.setMaxLength(7);
         hex.setValue(RenderUtil.toHex(t.color));
         hex.setResponder(text -> {

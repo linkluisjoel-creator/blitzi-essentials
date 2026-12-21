@@ -72,7 +72,7 @@ public class ItemSizeScreen extends BlitziScreen {
         gridW = panelX - 10 - gridX;
 
         // Suche (live)
-        EditBox search = new EditBox(font, gridX, top, gridW, 16, Component.translatable("blitziessentials.itemsize.search"));
+        EditBox search = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, gridX, top, gridW, 16, Component.translatable("blitziessentials.itemsize.search"));
         search.setHint(Component.translatable("blitziessentials.itemsize.search_hint"));
         search.setMaxLength(50);
         search.setValue(query);
@@ -200,7 +200,7 @@ public class ItemSizeScreen extends BlitziScreen {
     private void sizeRow(int x, int y, int w, java.util.function.Supplier<Float> getter, Consumer<Float> setter,
                          java.util.function.Function<Float, Component> label, boolean enabled) {
         int fieldW = 38;
-        EditBox field = new EditBox(font, x + w - fieldW, y + 1, fieldW, 16, Component.translatable("blitziessentials.itemsize.exact"));
+        EditBox field = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, x + w - fieldW, y + 1, fieldW, 16, Component.translatable("blitziessentials.itemsize.exact"));
         RoundedSlider slider = new RoundedSlider(x, y, w - fieldW - 4, 18, ItemSizes.MIN, ItemSizes.MAX, ItemSizes.STEP, getter.get(),
                 v -> label.apply((float) v), v -> {
             setter.accept((float) v);

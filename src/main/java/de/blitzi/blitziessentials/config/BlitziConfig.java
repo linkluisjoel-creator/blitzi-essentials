@@ -64,6 +64,8 @@ public class BlitziConfig {
         public float backgroundOpacity = 0.75f;
         /** Updates automatisch herunterladen und beim Beenden installieren. */
         public boolean autoUpdate = true;
+        /** Zuletzt benutzte Farben im Farbwähler (0xRRGGBB, neueste zuerst). */
+        public java.util.List<Integer> recentColors = new java.util.ArrayList<>();
     }
 
     /** Slot Lock: gesperrte Inventar-Slots. */
@@ -402,6 +404,7 @@ public class BlitziConfig {
     /** Repariert ungültige oder fehlende Werte. */
     private void validate() {
         if (general == null) general = new General();
+        if (general.recentColors == null) general.recentColors = new java.util.ArrayList<>();
         if (slotLock == null) slotLock = new SlotLock();
         if (itemDisplay == null) itemDisplay = new ItemDisplay();
         if (kits == null) kits = new Kits();

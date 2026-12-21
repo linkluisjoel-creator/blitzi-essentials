@@ -103,7 +103,7 @@ public abstract class OptionsScreen extends BlitziScreen {
                 g.fill(r.x + font.width(r.header) + 6, y + 8, r.x + r.w, y + 9, col(Theme.HEADER_LINE));
             }
             if (r.widget != null && r.widget.visible && r.tooltip != null && r.widget.isHovered()) {
-                g.setTooltipForNextFrame(font.split(r.tooltip, 200), mouseX, mouseY); // umbrechen
+                de.blitzi.blitziessentials.gui.Tooltips.set(r.tooltip);
             }
         }
         scroll.renderBar(g, width - rightReserved() - 8, areaTop, alpha() * 0.8f);

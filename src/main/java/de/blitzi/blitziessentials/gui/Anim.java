@@ -14,6 +14,9 @@ public final class Anim {
         return Util.getMillis();
     }
 
+    /** Tempo-Faktor aller Animationen (Design-Menü: 0.5 = langsam, 2 = schnell). */
+    public static float SPEED = 1f;
+
     /** Sind Animationen in den Einstellungen eingeschaltet? */
     public static boolean enabled() {
         return BlitziConfig.get().general.animations;
@@ -27,7 +30,7 @@ public final class Anim {
      */
     public static float approach(float current, float target, float speed, float dt) {
         if (!enabled()) return target;
-        float t = 1f - (float) Math.exp(-speed * dt);
+        float t = 1f - (float) Math.exp(-speed * SPEED * dt);
         float result = current + (target - current) * t;
         return Math.abs(result - target) < 0.001f ? target : result;
     }
