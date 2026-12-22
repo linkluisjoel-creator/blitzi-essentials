@@ -103,7 +103,14 @@ def load_private() -> Ed25519PrivateKey:
     for seed in _seed_candidates(raw):
         return Ed25519PrivateKey.from_private_bytes(seed)
     # Hinweis ohne den Inhalt zu verraten
-    n = len([l for l in raw.splitlines() if l.strip() and not l.strip().startswith("#")])
+    body = [l.strip() for l in raw.splitlines() if l.strip() and not l.strip().startswith("#")]
+    n = len(body)
+    t = "".join(body)
+    if t.upper().startswith("BLITZI-"):
+        sys.exit("Fehler: In BLITZI_PRIVATE_KEY steht ein Lizenz-Key (BLITZI-…), nicht der geheime Schlüssel.")
+    if t.upper() == "BLITZI_PRIVATE_KEY":
+        sys.exit("Fehler: In BLITZI_PRIVATE_KEY steht nur der Name. Ins Feld \"Secret\" gehört die lange Zeile.")
+    print(f"Hinweis: Inhalt hat {len(t)} Zeichen (erwartet 44).", file=sys.stderr)
     sys.exit(f"Fehler: BLITZI_PRIVATE_KEY hat ein falsches Format ({n} Zeile(n) ohne #, keine davon ist "
              "ein gültiger Schlüssel). Erwartet: die lange Zeile aus blitzi_schluessel_SICHERUNG.txt "
              "(44 Zeichen, endet meist auf =).")
