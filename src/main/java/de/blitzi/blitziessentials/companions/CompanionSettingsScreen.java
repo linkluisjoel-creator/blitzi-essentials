@@ -61,6 +61,17 @@ public class CompanionSettingsScreen extends BlitziScreen {
         y += step;
         addRenderableWidget(new ToggleSwitch(leftX, y, colW, 21, Component.translatable("blitziessentials.companions.trail"),
                 () -> cfg.trail, v -> { cfg.trail = v; BlitziConfig.save(); }));
+        y += step;
+        // Outfit: Normal (Helm, Strohhut …) oder Weihnachten (Mütze + Schal)
+        boolean xmas = "XMAS".equals(cfg.outfit);
+        addRenderableWidget(new RoundedButton(leftX, y, colW, 21,
+                Component.translatable("blitziessentials.companions.outfit", Component.translatable(xmas ? "blitziessentials.companions.outfit.xmas" : "blitziessentials.companions.outfit.normal")),
+                b -> {
+                    cfg.outfit = "XMAS".equals(cfg.outfit) ? "NORMAL" : "XMAS";
+                    BlitziConfig.save();
+                    refresh();
+                }).accent(xmas ? Theme.RED : Theme.ACCENT).selected(xmas)
+                .tooltip(Component.translatable("blitziessentials.companions.outfit.tip")));
 
         int palW = Math.min(colW, 136);
         addRenderableWidget(new ColorPalette(rightX, contentTop() + 14, palW, () -> cfg.armorColor, c -> { cfg.armorColor = c; BlitziConfig.save(); }));

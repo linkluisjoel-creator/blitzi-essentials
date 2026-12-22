@@ -87,6 +87,7 @@ public record Species(String id, EntityType<? extends LivingEntity> type, Rarity
         add("sniffer_baby", EntityType.SNIFFER, Rarity.EPIC, 0.7f, false, false, -1, null, baby());
         // Legendär
         add("dragon", EntityType.PARROT, Rarity.LEGENDARY, 1.0f, false, false, -1, "dragon", e -> {});
+        add("snowman", EntityType.PARROT, Rarity.LEGENDARY, 0.85f, false, false, -1, "snowman", e -> {});
         add("phoenix", EntityType.PARROT, Rarity.LEGENDARY, 1.1f, true, false, 0xFF7A1A, null,
                 e -> ((ParrotInvoker) e).blitzi$setVariant(Parrot.Variant.GRAY));
         ALL = Collections.unmodifiableList(new ArrayList<>(BY_ID.values()));

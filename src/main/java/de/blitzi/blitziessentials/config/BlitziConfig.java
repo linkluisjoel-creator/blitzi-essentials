@@ -223,6 +223,8 @@ public class BlitziConfig {
         /** LEFT, RIGHT oder BEHIND. */
         public String position = "RIGHT";
         public boolean trail = true;
+        /** Outfit: NORMAL (Helm, Strohhut …) oder XMAS (Weihnachtsmütze und Schal). */
+        public String outfit = "NORMAL";
     }
 
     /** Rücken-Cosmetic an meinem Spielermodell (nur ich sehe es). Leerer Text = nichts ausgewählt. */

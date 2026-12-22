@@ -42,6 +42,8 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
         if (info.species().customModel()) {
             if ("dragon".equals(info.species().model())) {
                 renderDragon(pose, collector, light, info, armor);
+            } else if ("snowman".equals(info.species().model())) {
+                renderSnowman(pose, collector, light, state, info, armor);
             } else {
                 renderSamurai(pose, collector, light, state, info, armor, yRot, xRot);
             }
@@ -63,7 +65,7 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
             pose.translate(h.centerX() / 16f, h.minY() / 16f, h.centerZ() / 16f);
             float k = h.width() / 8f;
             pose.scale(k, k, k);
-            CompanionModels.KABUTO.render(pose, collector, light, armor, 1f);
+            headwear(pose, collector, light, armor);
             pose.popPose();
         }
 
@@ -154,7 +156,9 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
         pose.translate(0, -7f / 16f, 0);
         float k = 7.4f / 8f;
         pose.scale(k, k, k);
-        switch (kind) {
+        if (xmas()) {
+            XmasModels.SANTA_HAT.render(pose, collector, light, armor, 1f);
+        } else switch (kind) {
             case "ronin" -> SamuraiModels.KASA.render(pose, collector, light, armor, 1f);
             case "ninja" -> SamuraiModels.NINJA.render(pose, collector, light, armor, 1f);
             case "shogun" -> {
@@ -164,6 +168,17 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
             default -> CompanionModels.KABUTO.render(pose, collector, light, armor, 1f);
         }
         pose.popPose();
+
+        // ---- Schal (Weihnachts-Outfit) ----
+        if (xmas()) {
+            pose.pushPose();
+            m.applyGroupTransform("body", pose);
+            VoxelModel scarf = XmasModels.SCARF;
+            scarf.reset();
+            scarf.group("end").xRot = -0.14f - walkSpeed * 0.6f + Mth.sin(t * 0.15f) * 0.05f;
+            scarf.render(pose, collector, light, armor, 1f);
+            pose.popPose();
+        }
 
         // ---- Umhang (Shōgun) ----
         if ("shogun".equals(kind)) {
@@ -194,6 +209,50 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
         }
         katana.render(pose, collector, light, armor, 1f);
         pose.popPose();
+        pose.popPose();
+    }
+
+    /** Weihnachts-Outfit eingestellt? */
+    private static boolean xmas() {
+        return "XMAS".equals(de.blitzi.blitziessentials.config.BlitziConfig.get().companions.outfit);
+    }
+
+    /** Kopfbedeckung für Tiere: Samurai-Helm oder Weihnachtsmütze. */
+    private static void headwear(PoseStack pose, SubmitNodeCollector collector, int light, VoxelModel.Colors armor) {
+        if (xmas()) XmasModels.SANTA_HAT.render(pose, collector, light, armor, 1f);
+        else CompanionModels.KABUTO.render(pose, collector, light, armor, 1f);
+    }
+
+    /** Schneemann: watschelt beim Laufen, winkt mit den Stockarmen; Zylinder oder Weihnachtsmütze. */
+    private static void renderSnowman(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state,
+                                      CompanionRenderInfo info, VoxelModel.Colors armor) {
+        VoxelModel m = XmasModels.SNOWMAN;
+        m.reset();
+        float t = info.time();
+        float walkPos = state.walkAnimationPos, walkSpeed = Math.min(1f, state.walkAnimationSpeed);
+        // Watscheln: seitlich kippen beim Laufen, im Stand leicht wippen
+        m.group("body").zRot = Mth.sin(walkPos * 0.6662f) * 0.18f * walkSpeed + Mth.sin(t * 0.07f) * 0.02f;
+        m.group("head").yRot = Mth.sin(t * 0.05f) * 0.25f;
+        // linker Arm winkt ab und zu
+        float wave = Math.max(0, Mth.sin(t * 0.04f));
+        m.group("arm_l").zRot = (40f + wave * 60f + Mth.sin(t * 0.5f) * 15f * wave) * Mth.DEG_TO_RAD;
+        m.group("arm_r").zRot = (-40f - Mth.sin(walkPos * 0.6662f) * 15f * walkSpeed) * Mth.DEG_TO_RAD;
+        m.group("scarf_end").xRot = -0.1f - walkSpeed * 0.6f;
+        boolean xmas = xmas();
+        m.group("hat").visible = !xmas;
+        VoxelModel.Colors colors = new VoxelModel.Colors(armor.primary(), armor.primary());
+
+        pose.pushPose();
+        pose.translate(0, 1.501f, 0); // Boden
+        m.render(pose, collector, light, colors, 1f);
+        if (xmas) {
+            pose.pushPose();
+            m.applyGroupTransform("head", pose);
+            pose.translate(0, -5f / 16f, 0);
+            pose.scale(0.7f, 0.7f, 0.7f);
+            XmasModels.SANTA_HAT.render(pose, collector, light, armor, 1f);
+            pose.popPose();
+        }
         pose.popPose();
     }
 
@@ -232,7 +291,7 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
         m.applyGroupTransform("head", pose);
         pose.translate(0, -3.5f / 16f, -1.5f / 16f);
         pose.scale(5f / 8f, 5f / 8f, 5f / 8f);
-        CompanionModels.KABUTO.render(pose, collector, light, armor, 1f);
+        headwear(pose, collector, light, armor);
         pose.popPose();
 
         // Katana auf dem Rücken (Körper: 6 breit, Oberseite bei -2.5)
