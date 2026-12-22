@@ -44,8 +44,11 @@ public class HubScreen extends BlitziScreen {
     /** Innenrand des Fensters und Abstand zwischen allen Elementen. */
     private static final int PAD = 12;
     private static final int GAP = 8;
-    /** Kachelhöhe: normal 58, kompakt (wenig Platz in der Höhe) 44. */
-    private int TILE_H = 58;
+    /** Kartenhöhe: normal 38, kompakt 32. Abstand zwischen Karten. */
+    private int TILE_H = 38;
+    private static final int CGAP = 6;
+    /** Zeilenhöhe in der Seitenleiste. */
+    private static final int SIDE_ROW = 20;
     private static final int SEARCH_H = 18;
     private static final int BTN_H = 20;
     /** Höhe des unteren Bereichs: Abstand + Buttons + Abstand + Lizenz-Zeile + Rand. */
@@ -67,6 +70,14 @@ public class HubScreen extends BlitziScreen {
     private final List<Result> results = new ArrayList<>();
     private String query = "";
     @Nullable private SearchField search;
+
+    /** Gewählte Kategorie in der Seitenleiste (null = alle), bleibt gemerkt. */
+    @Nullable private static HubFeatures.Category category = null;
+    private static final HubFeatures.Category[] SIDE_CATS = {null, HubFeatures.Category.PVP, HubFeatures.Category.OPTIK,
+            HubFeatures.Category.HUD, HubFeatures.Category.COSMETICS};
+    /** Untere Einträge der Seitenleiste: öffnen eigene Menüs. */
+    private static final String[] SIDE_LINKS = {"settings", "design", "companions"};
+    private int sideX, sideW, sideTop, linksTop, headY;
 
     // Fenster und Raster
     private int px, py, pw, ph;
@@ -151,29 +162,25 @@ public class HubScreen extends BlitziScreen {
     protected void initContent() {
         HubFeatures.openFeature = null; // zurück im Hub: keine Funktion mehr "offen"
 
-        pw = Math.min(width - 12, 448);
-        int inner = pw - 2 * PAD;
-        cols = inner >= 280 ? 4 : inner >= 200 ? 3 : 2;
-        tileW = (inner - (cols - 1) * GAP) / cols;
-        gridW = cols * tileW + (cols - 1) * GAP;
-        int rows = Math.max(1, (allTiles().size() + cols - 1) / cols);
-
-        // Kopf: Titel, Unterzeile, Suche (+ Banner)
-        // Kompakt, wenn das volle Fenster nicht in die Höhe passt (Handy, hohe GUI-Skalierung)
-        int fullH = PAD + 18 + 3 + 9 + GAP + SEARCH_H + GAP + bannerHeight() + rows * (58 + GAP) - GAP + FOOT;
-        boolean compact = fullH > height - 8;
-        TILE_H = compact ? 44 : 58;
-        int titleW = font.width(titleA()) + font.width(titleB());
-        titleScale = !compact && titleW * 2f <= gridW - 2 * 48 ? 2f : 1.5f;
-        int subRel = PAD + Math.round(9 * titleScale) + 3;
-        int searchRel = subRel + 9 + GAP;
-        int head = searchRel + SEARCH_H + GAP + bannerHeight();
-
-        ph = Math.min(height - 8, head + rows * (TILE_H + GAP) - GAP + FOOT);
+        // Fenster: links Seitenleiste mit Kategorien, rechts Karten der gewählten Kategorie
+        pw = Math.min(width - 12, 560);
+        ph = Math.min(height - 8, 310);
+        boolean compact = ph < 260;
+        TILE_H = compact ? 32 : 38;
         px = (width - pw) / 2;
         py = (height - ph) / 2;
-        gridX = px + (pw - gridW) / 2;
-        searchY = py + searchRel;
+
+        int titleW = font.width(titleA()) + font.width(titleB());
+        titleScale = !compact && titleW * 2f <= pw - 2 * 70 ? 2f : 1.5f;
+        int head = PAD + Math.round(9 * titleScale) + 3 + 9 + GAP;
+
+        sideW = Math.max(92, Math.min(124, pw / 4));
+        sideX = px + PAD;
+        sideTop = py + head;
+        gridX = sideX + sideW + GAP + 4;
+        gridW = px + pw - PAD - gridX;
+        cols = gridW >= 300 ? 2 : 1;
+        tileW = (gridW - (cols - 1) * CGAP) / cols;
 
         // X oben rechts (quadratisch)
         int topY = py + PAD - 2;
@@ -189,10 +196,13 @@ public class HubScreen extends BlitziScreen {
             de.blitzi.blitziessentials.settings.LanguageScreen.switchTo(langs.get((idx + 1) % langs.size()).code());
         }).tooltip(de.blitzi.blitziessentials.settings.LanguageScreen.TITLE));
 
-        // Suchfeld über die ganze Breite
+        // Kopf rechts: Kategorie-Name links, Suchfeld rechts
+        headY = sideTop;
+        searchY = headY;
+        int sw = Math.min(160, gridW / 2);
         String old = search != null ? search.getValue() : query;
         boolean focused = search != null && search.isFocused();
-        search = new SearchField(font, gridX, searchY, gridW, SEARCH_H, Component.translatable("blitziessentials.hub.search.hint"));
+        search = new SearchField(font, gridX + gridW - sw, searchY, sw, SEARCH_H, Component.translatable("blitziessentials.hub.search.hint"));
         search.centerHint(Component.translatable("blitziessentials.hub.search.short"));
         search.tooltip(Component.translatable("blitziessentials.hub.search.short.tip"));
         search.setValue(old);
@@ -207,7 +217,7 @@ public class HubScreen extends BlitziScreen {
         addRenderableWidget(search);
         if (focused) setFocused(search);
 
-        // Banner (z. B. Update-Hinweis) zwischen Suche und Kacheln
+        // Banner (z. B. Update-Hinweis) unter dem Kopf
         int y = searchY + SEARCH_H + GAP;
         for (HubBanner b : BANNERS) {
             int bh = b.height();
@@ -216,19 +226,9 @@ public class HubScreen extends BlitziScreen {
                 y += bh + GAP;
             }
         }
-        areaTop = py + head;
-        areaBottom = py + ph - FOOT;
-
-        // Untere Leiste: drei gleich breite, flache Buttons (Einstellungen | Design | Begleiter)
-        int by = areaBottom + GAP;
-        int bw = (gridW - 2 * GAP) / 3;
-        int midW = gridW - 2 * bw - 2 * GAP;
-        addRenderableWidget(new RoundedButton(gridX, by, bw, BTN_H, Component.translatable("blitziessentials.tile.settings"),
-                b -> openFixed("settings", MenuRegistry.settingsFactory().apply(this))));
-        addRenderableWidget(new RoundedButton(gridX + bw + GAP, by, midW, BTN_H, Component.translatable("blitziessentials.hub.cat.design"),
-                b -> openFixed("design", new de.blitzi.blitziessentials.design.DesignScreen(this))));
-        addRenderableWidget(new RoundedButton(gridX + gridW - bw, by, bw, BTN_H, Component.translatable("blitziessentials.footer.companions"),
-                b -> openFixed("companions", MenuRegistry.companionsFactory().apply(this))));
+        areaTop = y;
+        areaBottom = py + ph - PAD;
+        linksTop = areaBottom - 14 - SIDE_LINKS.length * (SIDE_ROW + 2);
 
         updateList();
     }
@@ -242,7 +242,7 @@ public class HubScreen extends BlitziScreen {
     private void updateList() {
         results.clear();
         if (query.isEmpty()) {
-            tiles = allTiles();
+            tiles = allTiles().stream().filter(e -> category == null || e.category() == category).toList();
         } else {
             String q = query.toLowerCase(Locale.ROOT);
             List<Entry> found = new ArrayList<>();
@@ -259,7 +259,7 @@ public class HubScreen extends BlitziScreen {
             }
         }
         int rows = (tiles.size() + cols - 1) / cols;
-        int tilesH = rows > 0 ? rows * (TILE_H + GAP) - GAP : 0; // kein Abstand nach der letzten Zeile
+        int tilesH = rows > 0 ? rows * (TILE_H + CGAP) - CGAP : 0; // kein Abstand nach der letzten Zeile
         resultsTop = rows > 0 ? tilesH + GAP : 0;
         int contentH = results.isEmpty() ? tilesH : resultsTop + 13 + results.size() * (RESULT_H + 3);
         if (!query.isEmpty() && tiles.isEmpty() && results.isEmpty()) contentH = 20;
@@ -290,11 +290,11 @@ public class HubScreen extends BlitziScreen {
     // ===================== Positionen =====================
 
     private int tileX(int i) {
-        return gridX + (i % cols) * (tileW + GAP);
+        return gridX + (i % cols) * (tileW + CGAP);
     }
 
     private int tileY(int i) {
-        return areaTop + (i / cols) * (TILE_H + GAP) - scroll.offset();
+        return areaTop + (i / cols) * (TILE_H + CGAP) - scroll.offset();
     }
 
     private int resultY(int i) {
@@ -319,7 +319,7 @@ public class HubScreen extends BlitziScreen {
 
     /** Kleiner An/Aus-Punkt oben rechts auf der Kachel. */
     private boolean onDot(int i, double mx, double my) {
-        return tiles.get(i).hasToggle() && in(mx, my, tileX(i) + tileW - 13, tileY(i), 13, 12);
+        return tiles.get(i).hasToggle() && in(mx, my, tileX(i) + tileW - 32, tileY(i), 32, TILE_H);
     }
 
     private static boolean in(double mx, double my, int x, int y, int w, int h) {
@@ -352,6 +352,9 @@ public class HubScreen extends BlitziScreen {
         Component sub = Component.translatable("blitziessentials.hub.byline", UpdateChecker.currentVersion());
         g.drawCenteredString(font, sub, px + pw / 2, py + PAD + Math.round(9 * titleScale) + 3, col(Theme.TEXT_DIM));
 
+        renderSidebar(g, mouseX, mouseY, dt, a);
+        renderHead(g);
+
         // Banner
         int by = searchY + SEARCH_H + GAP;
         for (HubBanner b : BANNERS) {
@@ -365,7 +368,7 @@ public class HubScreen extends BlitziScreen {
         boolean overlayOpen = overlay() != null;
         int mx = overlayOpen ? -1 : mouseX, my = overlayOpen ? -1 : mouseY;
         int hovered = hoveredTile(mx, my);
-        g.enableScissor(px, areaTop - 3, px + pw, areaBottom);
+        g.enableScissor(gridX - 2, areaTop - 3, px + pw, areaBottom);
         for (int i = 0; i < tiles.size(); i++) {
             int y = tileY(i);
             if (y + TILE_H < areaTop || y > areaBottom) continue;
@@ -388,11 +391,99 @@ public class HubScreen extends BlitziScreen {
         g.disableScissor();
         if (scroll.maxScroll() > 0) scroll.renderBar(g, px + pw - PAD / 2 - 2, areaTop, a);
 
-        // Lizenz-Status ganz unten, klein und gedämpft
+        // Lizenz-Status unten in der Seitenleiste, klein und gedämpft
         Component lic = LicenseManager.state() == LicenseManager.State.VALID
                 ? Component.translatable("blitziessentials.hub.license.active", LicenseManager.ign())
                 : Component.translatable("blitziessentials.hub.license.free");
-        g.drawCenteredString(font, lic, px + pw / 2, py + ph - PAD - 7, col(Theme.TEXT_DIM));
+        g.pose().pushMatrix();
+        g.pose().translate(sideX + 2, areaBottom - 7);
+        g.pose().scale(0.75f, 0.75f);
+        g.drawString(font, RenderUtil.ellipsize(font, lic, (int) ((sideW - 4) / 0.75f)), 0, 0, col(Theme.TEXT_DIM), false);
+        g.pose().popMatrix();
+    }
+
+    // ===================== Seitenleiste =====================
+
+    private int sideRowY(int i) {
+        return sideTop + i * (SIDE_ROW + 2);
+    }
+
+    private int linkY(int i) {
+        return linksTop + i * (SIDE_ROW + 2);
+    }
+
+    private int sideCount(@Nullable HubFeatures.Category c) {
+        int n = 0;
+        for (Entry e : allTiles()) if (c == null || e.category() == c) n++;
+        return n;
+    }
+
+    private static Component catTitle(@Nullable HubFeatures.Category c) {
+        return c == null ? Component.translatable("blitziessentials.hub.cat.all") : c.title();
+    }
+
+    private static ItemStack catIcon(@Nullable HubFeatures.Category c) {
+        return c == null ? new ItemStack(Items.NETHER_STAR) : c.icon.get();
+    }
+
+    private static ItemStack linkIcon(String id) {
+        return switch (id) {
+            case "settings" -> new ItemStack(Items.COMPARATOR);
+            case "design" -> new ItemStack(Items.BRUSH);
+            default -> new ItemStack(Items.BONE);
+        };
+    }
+
+    private static Component linkTitle(String id) {
+        return switch (id) {
+            case "settings" -> Component.translatable("blitziessentials.tile.settings");
+            case "design" -> Component.translatable("blitziessentials.hub.cat.design");
+            default -> Component.translatable("blitziessentials.footer.companions");
+        };
+    }
+
+    private void renderSidebar(GuiGraphics g, int mouseX, int mouseY, float dt, float a) {
+        // Hintergrund der Seitenleiste und Trennlinie zum Inhalt
+        RenderUtil.roundedRect(g, sideX - 4, sideTop - 4, sideW + 8, areaBottom - sideTop + 8, Theme.RADIUS, col((Theme.TILE & 0xFFFFFF) | 0x90000000));
+        g.fill(gridX - GAP / 2 - 2, sideTop, gridX - GAP / 2 - 1, areaBottom, col(Theme.PANEL_BORDER));
+        boolean searching = !query.isEmpty();
+        for (int i = 0; i < SIDE_CATS.length; i++) {
+            HubFeatures.Category c = SIDE_CATS[i];
+            boolean sel = !searching && c == category;
+            boolean hov = overlay() == null && in(mouseX, mouseY, sideX, sideRowY(i), sideW, SIDE_ROW);
+            float h = anim("side_" + i, hov, 20f, dt);
+            float s = anim("sidesel_" + i, sel, 14f, dt);
+            sideRow(g, sideX, sideRowY(i), catIcon(c), catTitle(c), String.valueOf(sideCount(c)), h, s, a);
+        }
+        g.fill(sideX + 4, linksTop - 5, sideX + sideW - 4, linksTop - 4, col(Theme.PANEL_BORDER));
+        for (int i = 0; i < SIDE_LINKS.length; i++) {
+            boolean hov = overlay() == null && in(mouseX, mouseY, sideX, linkY(i), sideW, SIDE_ROW);
+            float h = anim("link_" + i, hov, 20f, dt);
+            sideRow(g, sideX, linkY(i), linkIcon(SIDE_LINKS[i]), linkTitle(SIDE_LINKS[i]), "›", h, 0f, a);
+        }
+    }
+
+    /** Eine Zeile der Seitenleiste: Symbol, Name, rechts Anzahl; gewählt = Akzent-Balken links. */
+    private void sideRow(GuiGraphics g, int x, int y, ItemStack icon, Component name, String right, float hover, float sel, float a) {
+        int bg = Anim.lerpColor(Anim.lerpColor(Theme.PANEL, Theme.TILE_HOVER, hover * 0.8f), Theme.SELECTED, sel);
+        if (hover > 0.01f || sel > 0.01f) RenderUtil.roundedRect(g, x, y, sideW, SIDE_ROW, 5, col(bg));
+        if (sel > 0.01f) RenderUtil.roundedRect(g, x, y + 4, 2, SIDE_ROW - 8, 1, RenderUtil.withAlpha(Theme.ACCENT, a * sel));
+        if (a > 0.5f) RenderUtil.renderItemScaled(g, icon, x + 5, y + 2, 1f);
+        int rw = font.width(right);
+        int tc = Anim.lerpColor(Theme.TEXT_DIM, Theme.TEXT, Math.max(hover, sel));
+        g.drawString(font, RenderUtil.ellipsize(font, name, sideW - 30 - rw), x + 25, y + 6, col(tc), false);
+        g.drawString(font, right, x + sideW - rw - 6, y + 6, col(sel > 0.5f ? Theme.ACCENT : Theme.TEXT_DISABLED), false);
+    }
+
+    /** Kopf rechts: Name der Kategorie groß, darunter die Anzahl. */
+    private void renderHead(GuiGraphics g) {
+        Component name = query.isEmpty() ? catTitle(category) : Component.translatable("blitziessentials.hub.search.short");
+        RenderUtil.drawScaledLeft(g, font, name, gridX, headY + 1, 1.25f, col(Theme.TEXT));
+        int n = tiles.size();
+        Component sub = Component.translatable("blitziessentials.hub.count", n);
+        int nx = gridX + Math.round(font.width(name) * 1.25f) + 6;
+        g.drawString(font, sub, nx, headY + 4, col(Theme.TEXT_DIM), false);
+        g.fill(gridX, headY + SEARCH_H + 3, gridX + gridW, headY + SEARCH_H + 4, col((Theme.PANEL_BORDER & 0xFFFFFF) | 0x80000000));
     }
 
     /** Großer Titel: jeder Buchstabe von "Blitzi" bekommt seine Farbe aus dem Akzent-Verlauf. */
@@ -527,44 +618,60 @@ public class HubScreen extends BlitziScreen {
 
     private void renderTile(GuiGraphics g, Entry tile, int x, int y0, float h, boolean dotHover, float dt, float a) {
         // Hover: ganz leicht anheben, etwas heller, Rand in Akzentfarbe
-        float lift = 1.5f * h;
+        float lift = 1f * h;
         g.pose().pushMatrix();
         g.pose().translate(0, -lift);
         int y = y0;
+        boolean on = tile.hasToggle() && tile.on().getAsBoolean();
         int base = Anim.lerpColor(Theme.TILE, Theme.TILE_HOVER, h);
-        int border = Anim.lerpColor(Anim.lerpColor(Theme.TILE, Theme.PANEL_BORDER, 0.7f), Theme.ACCENT, h);
+        int border = Anim.lerpColor(Anim.lerpColor(Theme.TILE, Theme.PANEL_BORDER, 0.7f), tile.accent(), h);
         RenderUtil.roundedBox(g, x, y, tileW, TILE_H, Theme.RADIUS, col(base), col(border));
+        // farbiger Streifen links in der Farbe der Funktion
+        RenderUtil.roundedRect(g, x + 2, y + 5, 2, TILE_H - 10, 1, col(Anim.lerpColor(Theme.PANEL_BORDER, tile.accent(), on || !tile.hasToggle() ? 1f : 0.35f)));
 
-        // Symbol oben mittig (2-fach), Name darunter (max. 2 Zeilen) – zusammen senkrecht zentriert
-        List<FormattedCharSequence> lines = splitName(tile.title(), tileW - 8);
-        int nl = Math.min(2, lines.size());
-        float iconScale = TILE_H < 58 ? (nl > 1 ? 1.25f : 1.5f) : (nl > 1 ? 1.5f : 2f);
+        // Symbol links in einem runden Feld
+        int box = TILE_H - 12;
+        int bx = x + 8, byy = y + 6;
+        RenderUtil.roundedRect(g, bx, byy, box, box, 5, col(Anim.lerpColor(Theme.FIELD, tile.accent(), 0.12f + 0.1f * h)));
+        float iconScale = box >= 24 ? 1.25f : 1f;
         float size = 16 * iconScale;
-        int blockH = Math.round(size) + 4 + nl * 9 - 1;
-        int top = y + (TILE_H - blockH) / 2;
-        if (a > 0.5f) RenderUtil.renderItemScaled(g, tile.icon().get(), x + (tileW - size) / 2f, top, iconScale);
-        int ty = top + Math.round(size) + 4;
-        for (int l = 0; l < nl; l++) {
-            FormattedCharSequence line = lines.get(l);
-            g.drawString(font, line, x + (tileW - font.width(line)) / 2, ty + l * 9, col(Theme.TEXT), Theme.shadow());
+        if (a > 0.5f) RenderUtil.renderItemScaled(g, tile.icon().get(), bx + (box - size) / 2f, byy + (box - size) / 2f, iconScale);
+
+        // Name und kurze Beschreibung
+        int tx = bx + box + 7;
+        int rightW = tile.hasToggle() ? 30 : 14;
+        int textW = x + tileW - rightW - tx;
+        boolean twoLines = TILE_H >= 36;
+        int nameY = twoLines ? y + 8 : y + (TILE_H - 8) / 2;
+        g.drawString(font, RenderUtil.ellipsize(font, tile.title(), textW), tx, nameY, col(Theme.TEXT), Theme.shadow());
+        if (twoLines) {
+            g.pose().pushMatrix();
+            g.pose().translate(tx, y + 21);
+            g.pose().scale(0.8f, 0.8f);
+            g.drawString(font, RenderUtil.ellipsize(font, tile.description(), (int) (textW / 0.8f)), 0, 0, col(Theme.TEXT_DIM), false);
+            g.pose().popMatrix();
         }
 
-        // Statuspunkt oben rechts (grün = an), anklickbar
+        // rechts: An/Aus-Schalter (anklickbar) oder Pfeil
         if (tile.hasToggle()) {
-            boolean on = tile.on().getAsBoolean();
             float t = anim("dot_" + tile.id(), on, 12f, dt);
-            int dc = Anim.lerpColor(Theme.TEXT_DISABLED, Theme.ON, t);
-            int dx = x + tileW - 9, dy = y + 4;
-            if (dotHover) RenderUtil.roundedRect(g, dx - 2, dy - 2, 9, 9, 4, col((dc & 0xFFFFFF) | 0x50000000));
-            RenderUtil.roundedRect(g, dx, dy, 5, 5, 2, col(dc));
+            int sw = 20, sh = 11;
+            int sx = x + tileW - sw - 8, sy = y + (TILE_H - sh) / 2;
+            int track = Anim.lerpColor(Theme.TEXT_DISABLED, Theme.ON, t);
+            if (dotHover) RenderUtil.roundedRect(g, sx - 2, sy - 2, sw + 4, sh + 4, 7, col((track & 0xFFFFFF) | 0x40000000));
+            RenderUtil.roundedRect(g, sx, sy, sw, sh, 5, col(track));
+            int kx = Math.round(sx + 1 + t * (sw - sh));
+            RenderUtil.roundedRect(g, kx, sy + 1, sh - 2, sh - 2, 4, col(0xFFFFFFFF));
             if (dotHover) Tooltips.set(Component.translatable(on ? "blitziessentials.hub.tip.turn_off" : "blitziessentials.hub.tip.turn_on"));
+        } else {
+            g.drawString(font, "›", x + tileW - 10 + Math.round(h * 2), y + (TILE_H - 8) / 2, col(Anim.lerpColor(Theme.TEXT_DISABLED, Theme.ACCENT, h)), false);
         }
-        // Schloss oben rechts, solange für diese Kachel ein extra Key fehlt (Blitzi Styles)
+        // Schloss, solange für diese Karte ein extra Key fehlt (Blitzi Styles)
         if (tile.id().equals("styles") && !de.blitzi.blitziessentials.license.LicenseManager.unlocked(de.blitzi.blitziessentials.license.LicenseManager.Product.STYLES)) {
-            RenderUtil.lockIcon(g, x + tileW - 12, y + 4, col(Theme.ACCENT));
+            RenderUtil.lockIcon(g, x + tileW - 22, y + (TILE_H - 9) / 2, col(Theme.ACCENT));
         }
         g.pose().popMatrix();
-        if (h > 0.5f && !dotHover) Tooltips.set(tile.description());
+        if (h > 0.5f && !dotHover && !twoLines) Tooltips.set(tile.description());
     }
 
     /** Name auf max. 2 Zeilen: lange Wörter lieber am Bindestrich umbrechen ("Treffer-" / "Sounds") als mitten im Wort. */
@@ -615,6 +722,30 @@ public class HubScreen extends BlitziScreen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (overlay() != null) return super.mouseClicked(event, doubleClick);
         if (event.button() == 0 && scroll.maxScroll() > 0 && scroll.startDrag(event.x(), event.y(), px + pw - PAD / 2 - 2, areaTop)) return true;
+        if (event.button() == 0) {
+            for (int k = 0; k < SIDE_CATS.length; k++) {
+                if (in(event.x(), event.y(), sideX, sideRowY(k), sideW, SIDE_ROW)) {
+                    click();
+                    category = SIDE_CATS[k];
+                    if (search != null && !search.getValue().isEmpty()) search.setValue("");
+                    scroll.reset();
+                    updateList();
+                    return true;
+                }
+            }
+            for (int k = 0; k < SIDE_LINKS.length; k++) {
+                if (in(event.x(), event.y(), sideX, linkY(k), sideW, SIDE_ROW)) {
+                    click();
+                    String id = SIDE_LINKS[k];
+                    switch (id) {
+                        case "settings" -> openFixed(id, MenuRegistry.settingsFactory().apply(this));
+                        case "design" -> openFixed(id, new de.blitzi.blitziessentials.design.DesignScreen(this));
+                        default -> openFixed(id, MenuRegistry.companionsFactory().apply(this));
+                    }
+                    return true;
+                }
+            }
+        }
         int i = hoveredTile(event.x(), event.y());
         if (i >= 0 && event.button() == 0) {
             Entry e = tiles.get(i);
