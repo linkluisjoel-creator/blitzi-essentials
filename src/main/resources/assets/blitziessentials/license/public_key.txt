@@ -1,0 +1,2 @@
+# Öffentlicher Schlüssel (nicht geheim) – Keys werden damit geprüft
+ebA9YIIPfdl/fJi/NCDYJUb8pp+H6E+hrLdw8saVJq0=
