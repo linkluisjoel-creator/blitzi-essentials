@@ -24,6 +24,8 @@ public final class StylesSelection {
     public static final class Data {
         public Map<String, String> selected = new LinkedHashMap<>();
         public Map<String, String> applied = new LinkedHashMap<>();
+        /** Favoriten als "kategorie|pack" (Pack leer = Standard). */
+        public java.util.Set<String> favorites = new java.util.LinkedHashSet<>();
     }
 
     private static Data data;
@@ -38,6 +40,7 @@ public final class StylesSelection {
             if (data == null) data = new Data();
             if (data.selected == null) data.selected = new LinkedHashMap<>();
             if (data.applied == null) data.applied = new LinkedHashMap<>();
+            if (data.favorites == null) data.favorites = new java.util.LinkedHashSet<>();
         }
         return data;
     }
@@ -59,6 +62,16 @@ public final class StylesSelection {
     public static void set(String category, String packId) {
         if (packId == null) data().selected.remove(category);
         else data().selected.put(category, packId);
+        save();
+    }
+
+    public static boolean favorite(String category, String packId) {
+        return data().favorites.contains(category + "|" + (packId == null ? "" : packId));
+    }
+
+    public static void toggleFavorite(String category, String packId) {
+        String k = category + "|" + (packId == null ? "" : packId);
+        if (!data().favorites.remove(k)) data().favorites.add(k);
         save();
     }
 
