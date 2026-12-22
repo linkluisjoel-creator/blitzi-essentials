@@ -291,6 +291,8 @@ Am sichersten ist Weg A: Der private Schlüssel wird dabei nie angezeigt.
 Am PC geht es auch lokal: `BLITZI_PRIVATE_KEY=… python3 tools/blitzi_keys.py sign <IGN>` bzw. `sign-styles <IGN>` für den Styles-Key (braucht `pip install cryptography`).
 
 **Ohne GitHub, am PC im Browser:** `tools/blitzi-keygen.html` doppelklicken (Chrome, Firefox oder Edge). Läuft komplett offline.
+
+**As an app (Android + Windows):** `bash tools/keygen-app/build.sh` builds `build/apps/Blitzi-Keygen.apk` (Android 7+) and `build/apps/Blitzi-Keygen-Windows.zip` (Windows 10/11, opens as a separate window via Edge). Both make keys for Blitzi Essentials and Blitzi Styles. The apps contain **no** private key: you enter it on first launch, and it stays on that device only. Keep the Android signing key `build/app-signing/blitzi-keygen-app.p12` safe, because later updates must be signed with the same key.
 - Beim ersten Start: **„Meinen Schlüssel erstellen“** → **„Sicherung speichern“** → den angezeigten Code (öffentlicher Schlüssel) in die Mod eintragen lassen.
 - Danach: oben **Blitzi Essentials** oder **Blitzi Styles** wählen, Minecraft-Namen eintippen → **„Key erstellen“** – der Key ist sofort kopiert.
 - Unter **„Mehr“**: Key prüfen, Sicherung nochmal speichern, alle Keys als Liste speichern.

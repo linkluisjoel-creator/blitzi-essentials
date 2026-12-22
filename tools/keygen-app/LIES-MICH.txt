@@ -1,0 +1,25 @@
+Blitzi Key-Generator
+====================
+
+Erstellt Keys für Blitzi Essentials UND für Blitzi Styles (oben in der App umschalten).
+
+Windows
+-------
+1. "Blitzi Keygen.exe" doppelklicken.
+   Windows fragt evtl. "Der Computer wurde durch Windows geschützt":
+   auf "Weitere Informationen" -> "Trotzdem ausführen" klicken.
+2. Der Keygen öffnet sich als eigenes Fenster (über Microsoft Edge, ist bei Windows dabei).
+3. Beim ersten Start deinen privaten Schlüssel einfügen (oder die Sicherungsdatei laden).
+   Er bleibt nur auf diesem PC (Ordner %LOCALAPPDATA%\BlitziKeygen).
+
+Android
+-------
+1. "Blitzi-Keygen.apk" auf dem Handy öffnen.
+2. Wenn gefragt: "Installation aus unbekannten Quellen" für diese App erlauben.
+3. Beim ersten Start deinen privaten Schlüssel einfügen. Er bleibt nur auf dem Handy.
+
+Wichtig
+-------
+- In der App selbst steckt KEIN privater Schlüssel. Ohne deinen Schlüssel kann niemand damit Keys erstellen.
+- Heb deine Sicherungsdatei gut auf. Wenn du die App löschst, ist der Schlüssel auf dem Gerät weg.
+- Lass dein Handy oder deinen PC mit der App nicht entsperrt bei anderen liegen.
