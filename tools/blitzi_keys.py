@@ -73,15 +73,40 @@ def ign_message(ign: str, prefix: str = "") -> bytes:
     return (prefix + ign.strip().lower()).encode("utf-8")
 
 
+def _seed_candidates(raw: str):
+    """Liefert mögliche 32-Byte-Seeds: akzeptiert die Base64-Zeile oder die ganze Sicherungsdatei
+    (Kommentarzeilen, Leerzeichen, Anführungszeichen, unsichtbare Zeichen werden ignoriert)."""
+    raw = raw.replace("\ufeff", "").replace("\u200b", "").replace("\u00a0", " ")
+    lines = [l.strip().strip('"').strip("'") for l in raw.splitlines()]
+    lines = [l for l in lines if l and not l.startswith("#")]
+    # 1) jede Zeile einzeln, 2) alles zusammen (falls der Umbruch mitten in der Zeile war)
+    for text in lines + ["".join(lines)]:
+        t = "".join(text.split())
+        if t.lower().startswith("blitzi_private_key="):
+            t = t.split("=", 1)[1]
+        t = t.replace("-", "+").replace("_", "/")
+        t += "=" * (-len(t) % 4)
+        try:
+            b = base64.b64decode(t, validate=True)
+        except Exception:
+            continue
+        if len(b) == 32:
+            yield b
+        elif len(b) == 64:  # manche Tools speichern Seed + öffentlichen Schlüssel
+            yield b[:32]
+
+
 def load_private() -> Ed25519PrivateKey:
-    raw = os.environ.get("BLITZI_PRIVATE_KEY", "").strip()
-    if not raw:
+    raw = os.environ.get("BLITZI_PRIVATE_KEY", "")
+    if not raw.strip():
         sys.exit("Fehler: Secret BLITZI_PRIVATE_KEY ist leer oder nicht gesetzt.")
-    try:
-        seed = base64.b64decode(raw)
+    for seed in _seed_candidates(raw):
         return Ed25519PrivateKey.from_private_bytes(seed)
-    except Exception:
-        sys.exit("Fehler: BLITZI_PRIVATE_KEY hat ein falsches Format (erwartet: eine Base64-Zeile).")
+    # Hinweis ohne den Inhalt zu verraten
+    n = len([l for l in raw.splitlines() if l.strip() and not l.strip().startswith("#")])
+    sys.exit(f"Fehler: BLITZI_PRIVATE_KEY hat ein falsches Format ({n} Zeile(n) ohne #, keine davon ist "
+             "ein gültiger Schlüssel). Erwartet: die lange Zeile aus blitzi_schluessel_SICHERUNG.txt "
+             "(44 Zeichen, endet meist auf =).")
 
 
 def main():
@@ -103,7 +128,18 @@ def main():
         print(format_key(load_private().sign(ign_message(ign, prefix))))
     elif cmd == "sign-update":
         sha = sys.argv[2].strip().lower()
-        print(base64.b64encode(load_private().sign(("blitzi-update:" + sha).encode())).decode())
+        priv = load_private()
+        # Passt der Schlüssel zum "Code für die Mod"? Sonst würde die Mod das Update ablehnen.
+        pk_file = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets",
+                               "blitziessentials", "license", "public_key.txt")
+        if os.path.exists(pk_file):
+            want = "".join(l.strip() for l in open(pk_file, encoding="utf-8") if l.strip() and not l.startswith("#"))
+            have = base64.b64encode(priv.public_key().public_bytes(serialization.Encoding.Raw,
+                                                                   serialization.PublicFormat.Raw)).decode()
+            if want and want != have:
+                sys.exit("Fehler: BLITZI_PRIVATE_KEY passt nicht zum Code für die Mod (public_key.txt). "
+                         "Bitte die Zeile aus der richtigen Sicherungsdatei nehmen.")
+        print(base64.b64encode(priv.sign(("blitzi-update:" + sha).encode())).decode())
     elif cmd == "public":
         pub = load_private().public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
         print(base64.b64encode(pub).decode())
