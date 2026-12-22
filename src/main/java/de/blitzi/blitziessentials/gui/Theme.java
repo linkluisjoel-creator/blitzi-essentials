@@ -50,6 +50,8 @@ public final class Theme {
 
     /** Deko (Kirschblüten-Zweige, fallende Blütenblätter im Hauptmenü). */
     public static int DECO = 0xFFF4A7C3;
+    /** Weihnachts-Theme aktiv: Schnee, Lichterkette und Stechpalmen statt Kirschblüten. */
+    public static boolean XMAS = false;
 
     /** Auswahl in Listen. */
     public static int SELECTED = 0xFF2F3550;

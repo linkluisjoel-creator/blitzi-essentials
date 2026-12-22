@@ -330,6 +330,8 @@ public abstract class BlitziScreen extends Screen {
             g.fill(0, headerHeight(), width, headerHeight() + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
             g.fill(0, height - FOOTER_HEIGHT, width, height - FOOTER_HEIGHT + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, renderAlpha));
         }
+        // Weihnachten: leiser Schneefall über den ganzen Bildschirm (hinter allen Knöpfen)
+        if (Xmas.on() && BlitziConfig.get().general.menuParticles) Xmas.snow(g, 0, 0, width, height, Math.min(90, width / 6), renderAlpha * 0.8f);
         g.pose().popMatrix();
     }
 
@@ -476,6 +478,13 @@ public abstract class BlitziScreen extends Screen {
         RenderUtil.drawScaledCentered(g, font, title, width / 2f, 9, scale, RenderUtil.withAlpha(Theme.TEXT, renderAlpha), Theme.shadow());
         int lineW = (int) (font.width(title) * scale * 0.5f);
         RenderUtil.roundedRect(g, width / 2 - lineW / 2, 26, lineW, 2, 1, RenderUtil.withAlpha(Theme.ACCENT, renderAlpha));
+        if (Xmas.on() && showFooter()) {
+            // Lichterkette entlang der Kopfzeile, Stechpalmen links und rechts vom Titel
+            Xmas.lights(g, 4, width - 4, headerHeight() - 1, renderAlpha);
+            int tw = (int) (font.width(title) * scale);
+            Xmas.holly(g, width / 2 - tw / 2 - 17, 8, false, renderAlpha);
+            Xmas.holly(g, width / 2 + tw / 2 + 4, 8, true, renderAlpha);
+        }
     }
 
     /** Text in der aktuellen Deckkraft. */

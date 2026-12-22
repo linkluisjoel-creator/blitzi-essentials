@@ -18,6 +18,8 @@ public final class Themes {
     public static final Map<String, Design.Colors> PRESETS = new LinkedHashMap<>();
 
     static {
+        // Weihnachten: Tannengrün mit Rot und Gold, Schnee und Lichterkette
+        PRESETS.put("weihnachten", new Design.Colors(0xFF07140E, 0xFF10261B, 0xFFE8383F, 0xFFF2C94C, 0xFFFFFFFF, 0xFF2E5A42, 1));
         // Sakura: dunkles Violett mit rosa Kirschblüten (Standard), Titel-Verlauf pink → rot
         PRESETS.put("sakura", new Design.Colors(0xFF140E1E, 0xFF2A1F3D, 0xFFFF6FB5, 0xFFFF4D5E, 0xFFFFFFFF, 0xFF5A4580, 1));
         // Blitzi: Weiß-Grün
@@ -81,6 +83,7 @@ public final class Themes {
         Theme.ACCENT_MODE = c.accentMode;
         // Deko: im Sakura-Theme klassisches Kirschblüten-Rosa, sonst ein heller Ton der Akzentfarbe
         Theme.DECO = "sakura".equals(d.theme) ? 0xFFF4A7C3 : mix(c.accent | 0xFF000000, 0xFFFFFFFF, 0.35f);
+        Theme.XMAS = "weihnachten".equals(d.theme);
         Theme.RAINBOW_SPEED = c.rainbowSpeed;
         Theme.TEXT_ON_ACCENT = luminance(Theme.ACCENT_BASE) > 0.55f ? 0xFF111111 : 0xFFFFFFFF;
         Theme.RADIUS = d.radius;

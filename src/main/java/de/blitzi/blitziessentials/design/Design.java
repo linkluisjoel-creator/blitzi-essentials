@@ -48,9 +48,11 @@ public class Design {
     }
 
     /** Gewähltes Theme: "sakura", "blitzi", "dark", "light", "ocean", "sunset", "samurai" oder "custom". */
-    public String theme = "sakura";
+    public String theme = "weihnachten";
     /** Wurde der alte Standard ("blitzi") schon einmalig auf "sakura" umgestellt? */
     public boolean sakuraDefault = false;
+    /** Wurde einmalig von Sakura auf das Weihnachts-Theme umgestellt? */
+    public boolean xmasDefault = false;
     /** Farben von "Eigenes". */
     public Colors custom = Themes.preset("sakura").copy();
     public List<Saved> saved = new ArrayList<>();
@@ -85,6 +87,11 @@ public class Design {
         if (!sakuraDefault) {
             if ("blitzi".equals(theme)) theme = "sakura";
             sakuraDefault = true;
+        }
+        // Einmalig: Standard-Theme Sakura wird zum Weihnachts-Theme (im Design-Menü jederzeit zurückstellbar)
+        if (!xmasDefault) {
+            if ("sakura".equals(theme)) theme = "weihnachten";
+            xmasDefault = true;
         }
         if (custom == null) custom = Themes.preset("sakura").copy();
         if (saved == null) saved = new ArrayList<>();

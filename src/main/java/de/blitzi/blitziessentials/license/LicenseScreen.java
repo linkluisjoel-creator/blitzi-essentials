@@ -135,6 +135,7 @@ public class LicenseScreen extends BlitziScreen {
         }
         RenderUtil.roundedRect(g, px, py, pw, ph, r, col(Theme.PANEL));
         RenderUtil.roundedOutline(g, px, py, pw, ph, r, RenderUtil.withAlpha(Theme.PANEL_BORDER, a * 0.6f));
+        if (de.blitzi.blitziessentials.gui.Xmas.on()) de.blitzi.blitziessentials.gui.Xmas.window(g, px, py, pw, r, a);
 
         // Titel: "Blitzi" im Verlauf, "Essentials" weiß
         Component t1 = Component.literal("Blitzi ").withStyle(ChatFormatting.BOLD);

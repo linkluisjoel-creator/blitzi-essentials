@@ -429,6 +429,16 @@ public class HubScreen extends BlitziScreen {
         RenderUtil.roundedRect(g, px, py, pw, ph, r, col(Theme.PANEL));
         RenderUtil.roundedOutline(g, px, py, pw, ph, r, RenderUtil.withAlpha(Theme.PANEL_BORDER, a * 0.6f));
 
+        if (de.blitzi.blitziessentials.gui.Xmas.on()) {
+            // Weihnachten: Schnee im Fenster, Schneehaube, Stechpalmen, Kugeln
+            if (de.blitzi.blitziessentials.config.BlitziConfig.get().general.menuParticles) {
+                g.enableScissor(px + 1, py + 1, px + pw - 1, py + ph - 1);
+                de.blitzi.blitziessentials.gui.Xmas.snow(g, px, py, pw, ph, 40, a);
+                g.disableScissor();
+            }
+            de.blitzi.blitziessentials.gui.Xmas.window(g, px, py, pw, r, a);
+            return;
+        }
         // fallende Blütenblätter: im Panel, hinter Kacheln und Texten
         if (Anim.enabled() && de.blitzi.blitziessentials.config.BlitziConfig.get().general.menuParticles) {
             g.enableScissor(px + 1, py + 1, px + pw - 1, py + ph - 1);
