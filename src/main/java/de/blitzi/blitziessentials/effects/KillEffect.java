@@ -107,6 +107,8 @@ public final class KillEffect {
                 }
                 case "sakura" -> sakura(s, pos, center);
                 case "blackhole" -> blackHole(s, pos, center, color);
+                case "strike" -> strike(s, pos, center, color);
+                case "nova" -> nova(s, pos, center, color);
                 case "tornado" -> tornado(s, pos, color);
                 case "pillar" -> pillar(s, pos, color);
                 case "slash" -> slash(s, center, color);
@@ -169,24 +171,68 @@ public final class KillEffect {
         EffectUtil.sound(s, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), 0.7f, 1.6f);
     }
 
-    /** Schwarzes Loch: alles wird in die Mitte gesaugt, dann ein heller Knall. */
+    /** Schwarzes Loch: eine schwarze Kugel mit leuchtender Scheibe saugt alles ein, fällt zusammen, dann ein Knall. */
     private static void blackHole(BlitziConfig.EffectSettings s, Vec3 pos, Vec3 center, int color) {
+        int life = 46;
+        Vec3 c = center.add(0, 0.4, 0);
+        FxManager.add(new de.blitzi.blitziessentials.fx.FxBlackHole(c, color, life, 1.3f));
         EffectUtil.sound(s, pos, SoundEvents.ENDERMAN_TELEPORT, 0.9f, 0.5f);
-        FxManager.add(new FxEmitter(34, age -> {
-            if (age < 26) {
-                for (int i = 0; i < 6; i++) {
-                    Vec3 dir = new Vec3(EffectUtil.RANDOM.nextGaussian(), EffectUtil.RANDOM.nextGaussian() * 0.6, EffectUtil.RANDOM.nextGaussian()).normalize();
-                    Vec3 p = center.add(dir.scale(2.6));
-                    EffectUtil.particle(ParticleTypes.REVERSE_PORTAL, p, center.subtract(p).scale(0.12));
-                    if (i % 3 == 0) EffectUtil.particle(ParticleTypes.WITCH, p, Vec3.ZERO);
+        EffectUtil.sound(s, pos, SoundEvents.BEACON_DEACTIVATE, 1f, 0.6f);
+        FxManager.add(new FxEmitter(life + 2, age -> {
+            if (age < life - 8) {
+                // Teilchen spiralförmig in die Mitte ziehen
+                for (int i = 0; i < 4; i++) {
+                    double ang = EffectUtil.RANDOM.nextDouble() * Math.PI * 2;
+                    double r = 2.4 + EffectUtil.RANDOM.nextDouble() * 0.8;
+                    Vec3 p = c.add(Math.cos(ang) * r, EffectUtil.RANDOM.nextGaussian() * 0.35, Math.sin(ang) * r);
+                    Vec3 in = c.subtract(p).scale(0.09);
+                    Vec3 swirl = new Vec3(-Math.sin(ang), 0, Math.cos(ang)).scale(0.09);
+                    EffectUtil.particle(i % 2 == 0 ? ParticleTypes.REVERSE_PORTAL : EffectUtil.dust(color, 0.9f), p, in.add(swirl));
                 }
-            } else if (age == 26) {
-                EffectUtil.burst(ParticleTypes.END_ROD, center, 40, 0.35);
-                EffectUtil.burst(EffectUtil.dust(color, 1.4f), center, 30, 0.5);
-                FxManager.add(new FxRing(() -> pos, 16, 5f, 0.7f, 0xB46CFF));
+            } else if (age == life - 1) {
+                FxManager.add(new de.blitzi.blitziessentials.fx.FxNova(c, color, 18));
+                FxManager.add(new FxRing(() -> pos, 18, 5f, 0.6f, color));
+                EffectUtil.burst(ParticleTypes.END_ROD, c, 30, 0.35);
                 EffectUtil.sound(s, pos, SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.8f);
             }
         }));
+    }
+
+    /** Blitzi-Einschlag: Zielkreis, dann ein riesiger Blitz mit Nachzucken, Lichtblitz, Wackeln und Brandstern. */
+    private static void strike(BlitziConfig.EffectSettings s, Vec3 pos, Vec3 center, int color) {
+        FxManager.add(new de.blitzi.blitziessentials.fx.FxStrike(pos, color, 70));
+        EffectUtil.sound(s, pos, SoundEvents.BEACON_POWER_SELECT, 0.8f, 1.8f);
+        int hit = de.blitzi.blitziessentials.fx.FxStrike.CHARGE;
+        FxManager.add(new FxEmitter(hit + 12, age -> {
+            if (age < hit && age % 2 == 0) {
+                // Funken sammeln sich am Ziel
+                Vec3 p = pos.add(EffectUtil.RANDOM.nextGaussian() * 1.2, 0.1, EffectUtil.RANDOM.nextGaussian() * 1.2);
+                EffectUtil.particle(ParticleTypes.ELECTRIC_SPARK, p, pos.subtract(p).scale(0.15));
+            }
+            if (age == hit) {
+                de.blitzi.blitziessentials.fx.ScreenFx.flash(0xFFFFFF, 260);
+                de.blitzi.blitziessentials.fx.ScreenFx.shake(0.35f, 350);
+                FxManager.add(new FxRing(() -> pos, 16, 5.5f, 0.7f, color));
+                FxManager.add(new FxRing(() -> pos, 24, 3.5f, 0.35f, 0xFFFFFF));
+                EffectUtil.burst(ParticleTypes.ELECTRIC_SPARK, center, 60, 0.7);
+                EffectUtil.burst(ParticleTypes.END_ROD, center, 20, 0.4);
+                EffectUtil.burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACKSTONE.defaultBlockState()), pos.add(0, 0.2, 0), 40, 0.5);
+                EffectUtil.sound(s, pos, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.7f, 1.1f);
+                EffectUtil.sound(s, pos, SoundEvents.LIGHTNING_BOLT_IMPACT, 1f, 0.9f);
+            }
+            if (age == hit + 4 || age == hit + 9) EffectUtil.sound(s, pos, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6f, 1.4f);
+            if (age > hit && age % 2 == 0) EffectUtil.particle(ParticleTypes.SMOKE, pos.add(EffectUtil.RANDOM.nextGaussian() * 0.5, 0.1, EffectUtil.RANDOM.nextGaussian() * 0.5), new Vec3(0, 0.05, 0));
+        }));
+    }
+
+    /** Supernova: heller Kern mit Lichtstrahlen und sich ausdehnender Lichthülle. */
+    private static void nova(BlitziConfig.EffectSettings s, Vec3 pos, Vec3 center, int color) {
+        FxManager.add(new de.blitzi.blitziessentials.fx.FxNova(center.add(0, 0.3, 0), color, 30));
+        FxManager.add(new FxRing(() -> pos, 22, 5f, 0.5f, color));
+        EffectUtil.burst(EffectUtil.dust(EffectUtil.lighten(color, 0.4f), 1.2f), center, 40, 0.6);
+        EffectUtil.burst(ParticleTypes.END_ROD, center, 25, 0.3);
+        EffectUtil.sound(s, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, 1f, 1.6f);
+        EffectUtil.sound(s, pos, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.7f, 0.8f);
     }
 
     /** Wirbelsturm: eine Spirale aus Wind dreht sich nach oben. */

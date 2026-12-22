@@ -195,7 +195,7 @@ public class BlitziConfig {
         public static final Map<String, Boolean> TOTEM_PARTS = ordered("vanilla", "sparks", "spiral", "shockwave", "hearts", "counter");
         /** Kill-Effekte: die ersten sind an, die neueren zum Ausprobieren erst aus. */
         public static final Map<String, Boolean> KILL_PARTS = withOff(ordered("shockwave", "text67", "lightning", "firework", "souls", "decay", "head"),
-                "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko");
+                "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko", "strike", "nova");
 
         private static Map<String, Boolean> withOff(Map<String, Boolean> base, String... ids) {
             LinkedHashMap<String, Boolean> m = new LinkedHashMap<>(base);
