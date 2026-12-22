@@ -64,14 +64,14 @@ public final class HubFeatures {
     /** Feste Reihenfolge innerhalb der Kategorien (wie gewünscht). */
     private static final List<String> ORDER = List.of(
             "styles", "slot_lock", "kits", "effects", "hit_color", "hit_sounds",
-            "item_display", "item_size", "sky", "fullbright", "zoom",
+            "item_display", "item_size", "sky", "fullbright", "colors", "zoom",
             "hud", "companions", "cosmetics", "settings");
 
     private static final Map<String, Category> CATEGORY = Map.ofEntries(
             Map.entry("slot_lock", Category.PVP), Map.entry("kits", Category.PVP), Map.entry("effects", Category.PVP),
             Map.entry("hit_color", Category.PVP), Map.entry("hit_sounds", Category.PVP),
             Map.entry("item_display", Category.OPTIK), Map.entry("item_size", Category.OPTIK), Map.entry("sky", Category.OPTIK),
-            Map.entry("fullbright", Category.OPTIK), Map.entry("zoom", Category.OPTIK),
+            Map.entry("fullbright", Category.OPTIK), Map.entry("colors", Category.OPTIK), Map.entry("zoom", Category.OPTIK),
             Map.entry("hud", Category.HUD), Map.entry("companions", Category.COMPANIONS),
             Map.entry("cosmetics", Category.COSMETICS), Map.entry("settings", Category.SETTINGS));
 
@@ -133,6 +133,7 @@ public final class HubFeatures {
             case "hud" -> () -> HudConfig.data().enabled;
             case "sky" -> () -> cfg().sky.enabled;
             case "fullbright" -> () -> cfg().fullbright.enabled && cfg().fullbright.on;
+            case "colors" -> () -> cfg().colors.enabled;
             case "kits" -> () -> cfg().kits.ghostItems || cfg().kits.header || cfg().kits.tooltips;
             case "effects" -> () -> cfg().effects.mace.enabled || cfg().effects.totem.enabled || cfg().effects.kill.enabled;
             case "companions" -> () -> cfg().companions.enabled;
@@ -158,6 +159,7 @@ public final class HubFeatures {
                 HudConfig.save();
             };
             case "sky" -> v -> cfg().sky.enabled = v;
+            case "colors" -> v -> cfg().colors.enabled = v;
             case "fullbright" -> v -> {
                 cfg().fullbright.on = v;
                 if (v) cfg().fullbright.enabled = true;

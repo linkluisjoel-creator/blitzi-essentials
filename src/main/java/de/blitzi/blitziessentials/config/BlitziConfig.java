@@ -55,6 +55,7 @@ public class BlitziConfig {
     public HitSounds hitSounds = new HitSounds();
     public Sky sky = new Sky();
     public Fullbright fullbright = new Fullbright();
+    public Colors colors = new Colors();
     public de.blitzi.blitziessentials.design.Design design = new de.blitzi.blitziessentials.design.Design();
 
     /** Allgemeine Einstellungen (Menü-Design usw.). */
@@ -249,6 +250,16 @@ public class BlitziConfig {
         public String head = "";
         public int headColor = 0xD42A2A;
         public String lastHead = "";
+    }
+
+    /** Farbfilter (Sättigung, Kontrast, Helligkeit, warm/kalt). Werte in Prozent bzw. -100 … 100. */
+    public static class Colors {
+        public boolean enabled = false;
+        public String preset = "VIVID";
+        public int saturation = 185;
+        public int contrast = 104;
+        public int brightness = 108;
+        public int warmth = 0;
     }
 
     /** Zoom (Taste C). */
@@ -475,6 +486,7 @@ public class BlitziConfig {
                 fullbright.on = on;
             }
             case "design" -> design = new de.blitzi.blitziessentials.design.Design();
+            case "colors" -> colors = new Colors();
             default -> throw new IllegalArgumentException("Unbekannter Bereich: " + id);
         }
         validate();
@@ -497,6 +509,12 @@ public class BlitziConfig {
         if (companions == null) companions = new Companions();
         if (cosmetics == null) cosmetics = new Cosmetics();
         if (zoom == null) zoom = new Zoom();
+        if (colors == null) colors = new Colors();
+        if (colors.preset == null) colors.preset = "CUSTOM";
+        colors.saturation = Math.max(0, Math.min(250, colors.saturation));
+        colors.contrast = Math.max(50, Math.min(150, colors.contrast));
+        colors.brightness = Math.max(60, Math.min(140, colors.brightness));
+        colors.warmth = Math.max(-100, Math.min(100, colors.warmth));
         if (hitSounds == null) hitSounds = new HitSounds();
         if (hitSounds.events == null) hitSounds.events = new LinkedHashMap<>();
         for (String e : HitSounds.EVENTS) {

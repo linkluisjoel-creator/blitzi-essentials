@@ -29,6 +29,7 @@ public final class FeatureManager {
         register(new de.blitzi.blitziessentials.hud.HudFeature());
         register(new de.blitzi.blitziessentials.sky.SkyFeature());
         register(new de.blitzi.blitziessentials.fullbright.FullbrightFeature());
+        register(new de.blitzi.blitziessentials.colors.ColorsFeature());
         register(new KitsFeature());
         register(new de.blitzi.blitziessentials.effects.EffectsFeature());
         register(new de.blitzi.blitziessentials.companions.CompanionsFeature());
