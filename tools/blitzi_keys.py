@@ -110,7 +110,11 @@ def load_private() -> Ed25519PrivateKey:
         sys.exit("Fehler: In BLITZI_PRIVATE_KEY steht ein Lizenz-Key (BLITZI-…), nicht der geheime Schlüssel.")
     if t.upper() == "BLITZI_PRIVATE_KEY":
         sys.exit("Fehler: In BLITZI_PRIVATE_KEY steht nur der Name. Ins Feld \"Secret\" gehört die lange Zeile.")
-    print(f"Hinweis: Inhalt hat {len(t)} Zeichen (erwartet 44).", file=sys.stderr)
+    art = ("GitHub-Token (ghp_/github_pat_)" if t.startswith(("ghp_", "github_pat_", "gho_")) else
+           "nur Hex-Zeichen (sieht aus wie eine Prüfsumme/Commit-Nummer)" if re.fullmatch(r"[0-9a-fA-F]+", t) else
+           "enthält Leerzeichen/Sonderzeichen" if re.search(r"[^A-Za-z0-9+/=_-]", t) else
+           "Base64-Zeichen, aber falsche Länge")
+    print(f"Hinweis: Inhalt hat {len(t)} Zeichen (erwartet 44). Art: {art}.", file=sys.stderr)
     sys.exit(f"Fehler: BLITZI_PRIVATE_KEY hat ein falsches Format ({n} Zeile(n) ohne #, keine davon ist "
              "ein gültiger Schlüssel). Erwartet: die lange Zeile aus blitzi_schluessel_SICHERUNG.txt "
              "(44 Zeichen, endet meist auf =).")
