@@ -256,10 +256,12 @@ public class BlitziConfig {
     public static class Colors {
         public boolean enabled = false;
         public String preset = "VIVID";
-        public int saturation = 185;
-        public int contrast = 104;
+        public int saturation = 195;
+        public int contrast = 108;
         public int brightness = 108;
         public int warmth = 0;
+        /** Winterwelt: Schnee auf Gras, bereifte Blätter, Schneefall (bei "Winter" automatisch an). */
+        public boolean snowWorld = false;
     }
 
     /** Zoom (Taste C). */
@@ -511,7 +513,7 @@ public class BlitziConfig {
         if (zoom == null) zoom = new Zoom();
         if (colors == null) colors = new Colors();
         if (colors.preset == null) colors.preset = "CUSTOM";
-        colors.saturation = Math.max(0, Math.min(250, colors.saturation));
+        colors.saturation = Math.max(0, Math.min(300, colors.saturation));
         colors.contrast = Math.max(50, Math.min(150, colors.contrast));
         colors.brightness = Math.max(60, Math.min(140, colors.brightness));
         colors.warmth = Math.max(-100, Math.min(100, colors.warmth));

@@ -18,6 +18,7 @@ public class ColorsFeature implements BlitziFeature {
 
     @Override
     public void init() {
+        WinterWorld.init();
         MenuRegistry.registerTile(new MenuTile(id(), Component.translatable("blitziessentials.tile.colors"),
                 Component.translatable("blitziessentials.tile.colors.desc"), () -> new ItemStack(Items.PRISMARINE_CRYSTALS), Theme.PINK, ColorsScreen::new));
     }

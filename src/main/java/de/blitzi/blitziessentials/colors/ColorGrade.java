@@ -34,12 +34,12 @@ public final class ColorGrade {
     /** Fertige Voreinstellungen: Sättigung, Kontrast, Helligkeit (Prozent), Wärme (-100 … 100). */
     public enum Preset {
         NORMAL(100, 100, 100, 0),
-        VIVID(185, 104, 108, 0),
-        INTENSE(230, 108, 110, 4),
-        CINEMA(120, 122, 95, 18),
-        WINTER(115, 106, 104, -30),
-        WARM(135, 108, 100, 35),
-        BW(0, 118, 100, 0);
+        VIVID(195, 108, 108, 0),
+        INTENSE(240, 112, 108, 3),
+        WINTER(120, 104, 98, -30),
+        CINEMA(130, 122, 96, 18),
+        WARM(160, 110, 104, 35),
+        BW(0, 120, 102, 0);
 
         public final int saturation, contrast, brightness, warmth;
 
@@ -56,6 +56,7 @@ public final class ColorGrade {
             c.brightness = brightness;
             c.warmth = warmth;
             c.preset = name();
+            c.snowWorld = this == WINTER; // Winter = Schnee auf dem Boden
         }
     }
 
@@ -63,7 +64,7 @@ public final class ColorGrade {
     public static void apply(GraphicsResourceAllocator pool) {
         BlitziConfig.Colors c = BlitziConfig.get().colors;
         if (!c.enabled || !LicenseManager.unlocked()) return;
-        if (c.saturation == 100 && c.contrast == 100 && c.brightness == 100 && c.warmth == 0) return; // nichts zu tun
+        if (c.saturation == 100 && c.contrast == 100 && c.brightness == 100 && c.warmth == 0) return; // nichts zu tun (Winterwelt läuft trotzdem)
         Minecraft mc = Minecraft.getInstance();
         PostChain chain = mc.getShaderManager().getPostChain(ID, LevelTargetBundle.MAIN_TARGETS);
         if (chain == null) return;
