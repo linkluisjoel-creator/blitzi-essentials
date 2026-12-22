@@ -126,6 +126,10 @@
           <div class="pub" id="pubMain"></div><button class="btn" data-copy="pubMain">Kopieren</button>
         </div>
         <div>
+          <b>Geheimer Schlüssel für GitHub</b> (Secret BLITZI_PRIVATE_KEY – NIEMANDEM geben!)
+          <div style="margin-top:6px"><button class="btn" id="copyPrivBtn">Geheimen Schlüssel kopieren</button></div>
+        </div>
+        <div>
           <button class="btn" id="backupBtn2">Sicherung nochmal speichern</button>
           <button class="btn" id="csvBtn">Alle Keys als Liste speichern</button>
         </div>
@@ -339,6 +343,7 @@ function saveBackup() {
     + '# (Auf GitHub heißt das Secret BLITZI_PRIVATE_KEY.)\n' + b64(seed) + '\n', 'text/plain');
 }
 $('backupBtn').onclick = () => { saveBackup(); $('doneBtn').disabled = false; $('doneHint').classList.add('hidden'); };
+$('copyPrivBtn').onclick = () => copy(b64(seed));
 $('doneBtn').onclick = () => show('main');
 $('haveBtn').onclick = () => { $('haveBox').classList.remove('hidden'); $('haveInput').focus(); };
 $('haveOk').onclick = () => {
