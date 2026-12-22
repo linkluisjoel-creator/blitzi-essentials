@@ -36,7 +36,7 @@ public class CosmeticsScreen extends BlitziScreen {
         super(Component.translatable("blitziessentials.cosmetics.title"), parent);
     }
 
-    /** Gewählter Reiter: 0 = Rücken, 1 = Flügel, 2 = Fuß-Spuren (gemerkt, solange das Spiel läuft). */
+    /** Gewählter Reiter: 0 = Rücken, 1 = Flügel, 2 = Fuß-Spuren, 3 = Kopf (gemerkt, solange das Spiel läuft). */
     private static int tab;
 
     @Override
@@ -50,7 +50,8 @@ public class CosmeticsScreen extends BlitziScreen {
         addRenderableWidget(new de.blitzi.blitziessentials.gui.widget.Tabs(panelX, top, Math.min(panelW, 300), 18, List.of(
                 Component.translatable("blitziessentials.cosmetics.tab.back"),
                 Component.translatable("blitziessentials.cosmetics.tab.wings"),
-                Component.translatable("blitziessentials.cosmetics.tab.trails")), tab, i -> {
+                Component.translatable("blitziessentials.cosmetics.tab.trails"),
+                Component.translatable("blitziessentials.cosmetics.tab.head")), tab, i -> {
             tab = i;
             refresh();
         }));
@@ -77,6 +78,7 @@ public class CosmeticsScreen extends BlitziScreen {
         CosmeticTrail tr = CosmeticSelection.trail();
         if (tab == 0) addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::color, CosmeticSelection::setColor));
         else if (tab == 1) addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::wingsColor, CosmeticSelection::setWingsColor));
+        else if (tab == 3) addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::hatColor, CosmeticSelection::setHatColor));
         else if (tr != null && tr.colorable()) addRenderableWidget(new ColorPalette(panelX, y, Math.min(panelW, 128), CosmeticSelection::trailColor, CosmeticSelection::setTrailColor));
 
         // Alles ablegen (unter der Vorschau)
@@ -85,6 +87,7 @@ public class CosmeticsScreen extends BlitziScreen {
             CosmeticSelection.select(null);
             CosmeticSelection.selectWings(null);
             CosmeticSelection.selectTrail(null);
+            CosmeticSelection.selectHat(null);
             refresh();
         });
         clear.active = CosmeticSelection.any();
@@ -106,6 +109,11 @@ public class CosmeticsScreen extends BlitziScreen {
                 CosmeticTrail cur = CosmeticSelection.trail();
                 for (CosmeticTrail t : CosmeticTrail.ALL)
                     out.add(new Card(t.displayName(), t.icon(), t == cur, () -> CosmeticSelection.selectTrail(t == cur ? null : t)));
+            }
+            case 3 -> {
+                CosmeticHat cur = CosmeticSelection.hat();
+                for (CosmeticHat h : CosmeticHat.ALL)
+                    out.add(new Card(h.displayName(), h.icon(), h == cur, () -> CosmeticSelection.selectHat(h == cur ? null : h)));
             }
             default -> {
                 CosmeticItem cur = CosmeticSelection.selected();
@@ -148,6 +156,7 @@ public class CosmeticsScreen extends BlitziScreen {
         }
         // Aktuelle Auswahl als kleine Zeile
         List<String> names = new java.util.ArrayList<>();
+        if (CosmeticSelection.hat() != null) names.add(CosmeticSelection.hat().displayName().getString());
         if (CosmeticSelection.selected() != null) names.add(CosmeticSelection.selected().displayName().getString());
         if (CosmeticSelection.wings() != null) names.add(CosmeticSelection.wings().displayName().getString());
         if (tr != null) names.add(tr.displayName().getString());

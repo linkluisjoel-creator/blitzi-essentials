@@ -42,6 +42,15 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             pose.popPose();
         }
 
+        // ---- Kopf ----
+        CosmeticHat hat = CosmeticSelection.hat();
+        if (hat != null) {
+            pose.pushPose();
+            model.head.translateAndRotate(pose);
+            renderHat(pose, collector, light, hat, state, t);
+            pose.popPose();
+        }
+
         // ---- Rücken ----
         CosmeticItem back = CosmeticSelection.selected();
         if (back != null) {
@@ -88,6 +97,24 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         r.zRot = VoxelModel.rad(lift);
         if (state.isCrouching) pose.translate(0, 1.5f / 16f, 0.6f / 16f);
         m.render(pose, collector, light, VoxelModel.Colors.of(CosmeticSelection.wingsColor()), 1f);
+    }
+
+    private static void renderHat(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticHat hat, AvatarRenderState state, float t) {
+        VoxelModel m = hat.model();
+        m.reset();
+        // Mützenspitze wippt beim Laufen leicht mit
+        float bob = Mth.sin(t * 0.25f) * (3f + state.walkAnimationSpeed * 10f);
+        switch (hat.id()) {
+            case "santa" -> m.group("tip").xRot = VoxelModel.rad(-32f + bob);
+            case "elf" -> m.group("tip2").xRot = VoxelModel.rad(-35f + bob);
+            default -> {
+            }
+        }
+        pose.translate(0, -8f / 16f, 0);
+        // etwas größer, damit Helme nicht durchstechen
+        float sc = state.headEquipment.isEmpty() ? 1.02f : 1.18f;
+        pose.scale(sc, sc, sc);
+        m.render(pose, collector, light, VoxelModel.Colors.of(CosmeticSelection.hatColor()), 1f);
     }
 
     private static void renderBack(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticItem item, AvatarRenderState state, float t) {

@@ -132,6 +132,43 @@ public final class CosmeticModels {
             .end()
             .build();
 
+    // ========================= Weihnachten =========================
+
+    /** Geschenk auf dem Rücken: Hauptfarbe = Papier, goldene Schleife. */
+    public static final VoxelModel BACK_GIFT = VoxelModel.builder()
+            .p(-3.6f, 1.5f, 2.1f, 7.2f, 7.2f, 5)
+            .c(GOLD, -0.8f, 1.45f, 2.05f, 1.6f, 7.3f, 5.1f)
+            .c(GOLD, -3.65f, 4.3f, 2.05f, 7.3f, 1.6f, 5.1f)
+            .group("bow", 0, 1.5f, 4.6f)
+                .c(GOLD, -2.6f, -1.6f, -0.6f, 2, 1.6f, 1.2f).c(GOLD, 0.6f, -1.6f, -0.6f, 2, 1.6f, 1.2f)
+                .c(0xD9A520, -0.7f, -1.2f, -0.7f, 1.4f, 1.2f, 1.4f)
+            .end()
+            .c(0x3B2A1A, -3, -0.3f, -2.3f, 1, 1, 4.4f).c(0x3B2A1A, 2, -0.3f, -2.3f, 1, 1, 4.4f)
+            .build();
+
+    /** Zuckerstange: Hauptfarbe = Streifen. */
+    public static final VoxelModel BACK_CANDY = VoxelModel.builder()
+            .group("cane", 0, 6, 2.8f, 0, 0, 30)
+                .c(0xFFFFFF, -0.8f, -5, -0.8f, 1.6f, 14, 1.6f)
+                .p(-0.85f, 7, -0.85f, 1.7f, 1, 1.7f).p(-0.85f, 4, -0.85f, 1.7f, 1, 1.7f).p(-0.85f, 1, -0.85f, 1.7f, 1, 1.7f)
+                .p(-0.85f, -2, -0.85f, 1.7f, 1, 1.7f).p(-0.85f, -5, -0.85f, 1.7f, 1, 1.7f)
+                .c(0xFFFFFF, 0.8f, -6.6f, -0.8f, 2.2f, 1.6f, 1.6f)        // Bogen
+                .p(1.6f, -6.65f, -0.85f, 0.8f, 1.7f, 1.7f)
+                .c(0xFFFFFF, 3, -6.6f, -0.8f, 1.6f, 3.6f, 1.6f)
+                .p(2.95f, -4.4f, -0.85f, 1.7f, 0.9f, 1.7f)
+            .end()
+            .build();
+
+    /** Geschenkesack: Hauptfarbe = Sack, oben schauen Geschenke heraus. */
+    public static final VoxelModel BACK_SACK = VoxelModel.builder()
+            .p(-4, 3, 2, 8, 8, 5.4f)
+            .p(-3.4f, 1.6f, 2.4f, 6.8f, 1.6f, 4.6f)
+            .s(-2.4f, 0.6f, 2.8f, 4.8f, 1.2f, 3.8f)                       // zugeschnürt
+            .c(0xD42A2A, -3.2f, -1.6f, 3, 3, 3, 3).c(GOLD, -1.95f, -1.65f, 2.95f, 0.5f, 3.1f, 3.1f)
+            .c(0x2BB673, 0.4f, -2.4f, 3.4f, 2.6f, 3.4f, 2.6f).c(0xFFFFFF, 1.45f, -2.45f, 3.35f, 0.5f, 3.5f, 2.7f)
+            .c(0x3B2A1A, -3, -0.3f, -2.3f, 1, 1, 4.4f).c(0x3B2A1A, 2, -0.3f, -2.3f, 1, 1, 4.4f)
+            .build();
+
     /** Katana in der Scheide (vom Begleiter wiederverwendet). */
     public static VoxelModel katana() {
         return CompanionModels.KATANA;

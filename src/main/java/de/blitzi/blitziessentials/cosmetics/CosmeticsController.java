@@ -74,6 +74,12 @@ public final class CosmeticsController {
                     spawn(mc, new DustParticleOptions(rgb, 0.9f), at, up);
                 }
                 case "snow" -> spawn(mc, ParticleTypes.SNOWFLAKE, at, up);
+                case "xmas" -> {
+                    // Rot, Grün und Gold im Wechsel, ab und zu eine Schneeflocke
+                    int[] pal = {0xE0262F, 0x2BB673, 0xF2C23A};
+                    spawn(mc, new DustParticleOptions(pal[(time + i) % 3], 1f), at, up);
+                    if (time % 4 == 0) spawn(mc, ParticleTypes.SNOWFLAKE, at.add(0, 0.2, 0), up);
+                }
                 case "enchant" -> spawn(mc, ParticleTypes.ENCHANT, at.add(0, 0.4, 0), new Vec3(0, -0.3, 0));
                 default -> spawn(mc, new DustParticleOptions(CosmeticSelection.trailColor() & 0xFFFFFF, 1f), at, up);
             }

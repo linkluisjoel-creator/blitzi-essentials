@@ -83,6 +83,7 @@ public final class TotemEffect {
                         new Vec3(Math.cos(a) * 0.2, 0.15, Math.sin(a) * 0.2));
             }
         }
+        if (s.parts.getOrDefault("xmas", false)) XmasFx.tree(s, entity.position(), true);
         if (on(s, "counter")) {
             Map<java.util.UUID, Integer> counts = BlitziConfig.get().effects.popCounts;
             int n = force ? counts.getOrDefault(entity.getUUID(), 0) + 1 : counts.merge(entity.getUUID(), 1, Integer::sum);

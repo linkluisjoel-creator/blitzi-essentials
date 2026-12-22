@@ -19,6 +19,7 @@ public class MultiPlayerGameModeMixin {
     private void blitzi$onAttack(Player player, Entity target, CallbackInfo ci) {
         KillTracker.onAttack(target);
         de.blitzi.blitziessentials.hitsounds.HitSoundEvents.onAttack(player, target);
+        de.blitzi.blitziessentials.effects.XmasFx.onAttack(player, target);
         // Smash-Treffer: Mace in der Hand und tief genug gefallen
         if (MaceItem.canSmashAttack(player)) {
             MaceEffect.play(target.position(), false);

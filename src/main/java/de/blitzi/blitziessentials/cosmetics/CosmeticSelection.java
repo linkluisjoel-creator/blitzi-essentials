@@ -76,8 +76,29 @@ public final class CosmeticSelection {
         BlitziConfig.save();
     }
 
+    // ===================== Kopf =====================
+
+    public static CosmeticHat hat() {
+        return CosmeticHat.byId(cfg().head);
+    }
+
+    public static int hatColor() {
+        return cfg().headColor;
+    }
+
+    public static void setHatColor(int rgb) {
+        cfg().headColor = rgb;
+        BlitziConfig.save();
+    }
+
+    public static void selectHat(CosmeticHat h) {
+        cfg().head = h == null ? "" : h.id();
+        if (h != null) cfg().headColor = h.defaultColor();
+        BlitziConfig.save();
+    }
+
     /** Ist irgendein Cosmetic aktiv? (für den Punkt im Hauptmenü) */
     public static boolean any() {
-        return selected() != null || wings() != null || trail() != null;
+        return selected() != null || wings() != null || trail() != null || hat() != null;
     }
 }

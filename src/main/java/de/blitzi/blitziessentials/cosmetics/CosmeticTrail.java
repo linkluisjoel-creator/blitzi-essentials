@@ -23,6 +23,7 @@ public record CosmeticTrail(String id, Item icon, int defaultColor, boolean colo
             new CosmeticTrail("rainbow", Items.PRISMARINE_CRYSTALS, 0xFF4D5E, false),
             new CosmeticTrail("snow", Items.SNOWBALL, 0xFFFFFF, false),
             new CosmeticTrail("enchant", Items.ENCHANTED_BOOK, 0xB46CFF, false),
+            new CosmeticTrail("xmas", Items.SPRUCE_SAPLING, 0x2BB673, false),
             new CosmeticTrail("color", Items.RED_DYE, 0xFF6FB5, true));
 
     public static CosmeticTrail byId(String id) {

@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Supplier;
 
 /**
- * Menü "Effekte": oben drei Reiter (Mace, Totem, Kill).
+ * Menü "Effekte": oben vier Reiter (Mace, Totem, Kill, Weihnachten).
  * Links: An/Aus, Lautstärke, Farbe, Vorschau. Rechts: die einzelnen Bestandteile des Effekts.
  */
 public class EffectsScreen extends BlitziScreen {
@@ -27,7 +27,8 @@ public class EffectsScreen extends BlitziScreen {
     private enum Kind {
         MACE("mace", () -> new ItemStack(Items.MACE)),
         TOTEM("totem", () -> new ItemStack(Items.TOTEM_OF_UNDYING)),
-        KILL("kill", () -> new ItemStack(Items.NETHERITE_SWORD));
+        KILL("kill", () -> new ItemStack(Items.NETHERITE_SWORD)),
+        XMAS("xmas", () -> new ItemStack(Items.SNOWBALL));
 
         final String id;
         final Supplier<ItemStack> icon;
@@ -43,6 +44,7 @@ public class EffectsScreen extends BlitziScreen {
                 case MACE -> e.mace;
                 case TOTEM -> e.totem;
                 case KILL -> e.kill;
+                case XMAS -> e.xmas;
             };
         }
     }
@@ -66,7 +68,7 @@ public class EffectsScreen extends BlitziScreen {
         int y = contentTop();
 
         // Reiter
-        int tabW = (panelW - 8) / 3;
+        int tabW = (panelW - 12) / 4;
         for (Kind k : Kind.values()) {
             addRenderableWidget(new RoundedButton(panelX + k.ordinal() * (tabW + 4), y, tabW, 20,
                     Component.translatable("blitziessentials.effects." + k.id), b -> {
@@ -106,6 +108,8 @@ public class EffectsScreen extends BlitziScreen {
                     () -> cfg.effects.totemOthers, v -> { cfg.effects.totemOthers = v; BlitziConfig.save(); }));
             case KILL -> addRenderableWidget(new ToggleSwitch(lx, ly, colW, h, Component.translatable("blitziessentials.effects.kill_random"),
                     () -> cfg.effects.killRandom, v -> { cfg.effects.killRandom = v; BlitziConfig.save(); }));
+            case XMAS -> {
+            }
         }
 
         // ---- Rechte Spalte: Bestandteile ----
@@ -135,6 +139,7 @@ public class EffectsScreen extends BlitziScreen {
             case "mace" -> MaceEffect.play(EffectUtil.previewPos(), true);
             case "totem" -> TotemEffect.play(mc.player, true);
             case "kill" -> KillEffect.play(EffectUtil.previewPos(), mc.player.getSkin().body().texturePath(), true);
+            case "xmas" -> XmasFx.snowHit(EffectUtil.previewPos().add(0, 1.2, 0));
             default -> {
             }
         }

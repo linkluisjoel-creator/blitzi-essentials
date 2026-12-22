@@ -121,6 +121,8 @@ public final class KillEffect {
                     EffectUtil.sound(s, pos, SoundEvents.POWDER_SNOW_BREAK, 1f, 1f);
                 }
                 case "confetti" -> confetti(s, pos, color);
+                case "gifts" -> XmasFx.gifts(s, pos);
+                case "tree" -> XmasFx.tree(s, pos, false);
                 case "ko" -> {
                     Component text = Component.literal("K.O.").withStyle(Style.EMPTY.withBold(true));
                     FxManager.add(new FxText(() -> pos.add(0, 2.3, 0), text, color, 60, 0.1f, 2.2f, true));

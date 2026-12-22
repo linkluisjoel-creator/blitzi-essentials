@@ -29,7 +29,10 @@ public record CosmeticItem(String id, VoxelModel model, int defaultColor, Item i
             new CosmeticItem("shield", CosmeticModels.BACK_SHIELD, 0x1F4E8C, Items.SHIELD),
             new CosmeticItem("cape", CosmeticModels.BACK_CAPE, 0xB01E1E, Items.RED_BANNER),
             new CosmeticItem("guitar", CosmeticModels.BACK_GUITAR, 0xC0392B, Items.NOTE_BLOCK),
-            new CosmeticItem("jetpack", CosmeticModels.BACK_JETPACK, 0xB0B7C0, Items.FIREWORK_ROCKET));
+            new CosmeticItem("jetpack", CosmeticModels.BACK_JETPACK, 0xB0B7C0, Items.FIREWORK_ROCKET),
+            new CosmeticItem("gift", CosmeticModels.BACK_GIFT, 0xD42A2A, Items.CHEST),
+            new CosmeticItem("candy_cane", CosmeticModels.BACK_CANDY, 0xE0262F, Items.STICK),
+            new CosmeticItem("sack", CosmeticModels.BACK_SACK, 0x8B5A2B, Items.BUNDLE));
 
     public static CosmeticItem byId(String id) {
         if (id == null) return null;

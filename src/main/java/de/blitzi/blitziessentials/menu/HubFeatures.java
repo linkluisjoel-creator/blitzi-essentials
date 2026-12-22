@@ -180,12 +180,14 @@ public final class HubFeatures {
                     if (!c.back.isEmpty()) c.lastBack = c.back;
                     if (!c.wings.isEmpty()) c.lastWings = c.wings;
                     if (!c.trail.isEmpty()) c.lastTrail = c.trail;
-                    c.back = c.wings = c.trail = "";
+                    if (!c.head.isEmpty()) c.lastHead = c.head;
+                    c.back = c.wings = c.trail = c.head = "";
                 } else {
                     c.back = c.lastBack == null ? "" : c.lastBack;
                     c.wings = c.lastWings == null ? "" : c.lastWings;
                     c.trail = c.lastTrail == null ? "" : c.lastTrail;
-                    if (c.back.isEmpty() && c.wings.isEmpty() && c.trail.isEmpty()) c.back = CosmeticItem.ALL.get(0).id();
+                    c.head = c.lastHead == null ? "" : c.lastHead;
+                    if (c.back.isEmpty() && c.wings.isEmpty() && c.trail.isEmpty() && c.head.isEmpty()) c.back = CosmeticItem.ALL.get(0).id();
                 }
             };
             default -> null;

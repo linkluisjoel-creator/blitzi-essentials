@@ -182,6 +182,8 @@ public class BlitziConfig {
         public EffectSettings mace = new EffectSettings(0x7A5CFF);
         public EffectSettings totem = new EffectSettings(0xFFC21A);
         public EffectSettings kill = new EffectSettings(0xFF5555);
+        /** Weihnachts-Effekte (Schneeball-Treffer, Lichterkette, Glöckchen). */
+        public EffectSettings xmas = new EffectSettings(0xE0262F);
         /** Stärke des Kamerawackelns beim Mace-Einschlag (0 = aus, 1 = stark). */
         public float maceShake = 0.5f;
         /** Totem-Effekte auch bei anderen Spielern anzeigen. */
@@ -192,10 +194,11 @@ public class BlitziConfig {
         public transient Map<java.util.UUID, Integer> popCounts = new java.util.HashMap<>();
 
         public static final Map<String, Boolean> MACE_PARTS = ordered("shockwave", "crack", "lightning", "flash");
-        public static final Map<String, Boolean> TOTEM_PARTS = ordered("vanilla", "sparks", "spiral", "shockwave", "hearts", "counter");
+        public static final Map<String, Boolean> TOTEM_PARTS = withOff(ordered("vanilla", "sparks", "spiral", "shockwave", "hearts", "counter"), "xmas");
+        public static final Map<String, Boolean> XMAS_PARTS = ordered("snowhits", "bells", "lights");
         /** Kill-Effekte: die ersten sind an, die neueren zum Ausprobieren erst aus. */
         public static final Map<String, Boolean> KILL_PARTS = withOff(ordered("shockwave", "text67", "lightning", "firework", "souls", "decay", "head"),
-                "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko", "strike", "nova");
+                "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko", "strike", "nova", "gifts", "tree");
 
         private static Map<String, Boolean> withOff(Map<String, Boolean> base, String... ids) {
             LinkedHashMap<String, Boolean> m = new LinkedHashMap<>(base);
@@ -242,6 +245,10 @@ public class BlitziConfig {
         /** Zuletzt gewählt (für den An/Aus-Schalter im Hauptmenü). */
         public String lastWings = "";
         public String lastTrail = "";
+        /** Kopf-Cosmetic (leer = keins), seine Farbe und das zuletzt gewählte. */
+        public String head = "";
+        public int headColor = 0xD42A2A;
+        public String lastHead = "";
     }
 
     /** Zoom (Taste C). */
@@ -536,10 +543,12 @@ public class BlitziConfig {
         if (effects.mace == null) effects.mace = new EffectSettings(0x7A5CFF);
         if (effects.totem == null) effects.totem = new EffectSettings(0xFFC21A);
         if (effects.kill == null) effects.kill = new EffectSettings(0xFF5555);
+        if (effects.xmas == null) effects.xmas = new EffectSettings(0xE0262F);
         if (effects.popCounts == null) effects.popCounts = new java.util.HashMap<>();
         effects.mace.ensureParts(Effects.MACE_PARTS);
         effects.totem.ensureParts(Effects.TOTEM_PARTS);
         effects.kill.ensureParts(Effects.KILL_PARTS);
+        effects.xmas.ensureParts(Effects.XMAS_PARTS);
         effects.maceShake = clamp(effects.maceShake, 0f, 1f);
 
         general.backgroundOpacity = clamp(general.backgroundOpacity, 0.3f, 1.0f);

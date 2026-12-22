@@ -27,7 +27,7 @@ public final class HitSoundPlayer {
     public static final Path DIR = FabricLoader.getInstance().getConfigDir().resolve("blitziessentials").resolve("sounds");
 
     /** Eingebaute Sounds in der Reihenfolge im Menü. */
-    public static final List<String> BUILTIN = List.of("off", "ding", "pling", "click", "bell", "bass", "laser", "coin", "pop", "vanilla");
+    public static final List<String> BUILTIN = List.of("off", "ding", "pling", "click", "bell", "bass", "laser", "coin", "pop", "jingle", "snow", "vanilla");
 
     /** Eigene Dateien: Schlüssel (nur Kleinbuchstaben, für Minecraft) → Datei. */
     private static final Map<String, Path> FILES = new LinkedHashMap<>();
@@ -98,6 +98,8 @@ public final class HitSoundPlayer {
             case "pling" -> 1.5f;
             case "laser" -> 2.0f;
             case "bass" -> 0.8f;
+            case "jingle" -> 1.7f;
+            case "snow" -> 1.3f;
             default -> 1f;
         };
     }
@@ -113,6 +115,8 @@ public final class HitSoundPlayer {
             case "laser" -> SoundEvents.NOTE_BLOCK_BIT.value();
             case "coin" -> SoundEvents.EXPERIENCE_ORB_PICKUP;
             case "pop" -> SoundEvents.ITEM_PICKUP;
+            case "jingle" -> SoundEvents.NOTE_BLOCK_CHIME.value();
+            case "snow" -> SoundEvents.SNOW_BREAK;
             case "vanilla" -> switch (event) {
                 case "crit" -> SoundEvents.PLAYER_ATTACK_CRIT;
                 case "kill" -> SoundEvents.PLAYER_LEVELUP;
