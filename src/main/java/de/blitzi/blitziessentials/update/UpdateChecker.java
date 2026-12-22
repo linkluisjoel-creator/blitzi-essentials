@@ -33,7 +33,7 @@ import java.util.concurrent.CompletableFuture;
  * Ablauf:
  *  1. Beim Start: GET https://api.github.com/repos/<repo>/releases/latest
  *  2. Ist die Version neuer → Banner im Hauptmenü (oder direkt laden, wenn "Automatisch aktualisieren" an ist).
- *  3. Download der .jar + .sha256 (+ .sig) nach config/blitziessentials/update/.
+ *  3. Download der .jar + .sha256 (+ .sig, freiwillig) nach config/blitziessentials/update/.
  *  4. Prüfung: SHA-256 muss stimmen. Ist ein öffentlicher Schlüssel eingebaut, MUSS auch die
  *     Ed25519-Signatur über "blitzi-update:<sha256>" stimmen (nur der Besitzer des privaten Schlüssels kann sie erzeugen).
  *  5. Die geprüfte Datei wird "bereitgelegt" und beim Beenden von {@link UpdateInstaller} eingesetzt.
@@ -185,10 +185,10 @@ public final class UpdateChecker {
         String expected = shaText.split("\\s+")[0].toLowerCase();
         if (!expected.matches("[0-9a-f]{64}")) throw new IllegalStateException("Ungültige Prüfsumme");
 
-        // 2) Signatur prüfen (Pflicht, wenn ein öffentlicher Schlüssel eingebaut ist)
+        // 2) Signatur prüfen – nur wenn das Release eine .sig hat (Unterschrift ist freiwillig).
+        //    Ohne .sig schützen HTTPS (nur dein GitHub-Repository) und die SHA-256-Prüfsumme.
         var pk = LicenseManager.publicKey();
-        if (pk != null) {
-            if (r.sigUrl() == null) throw new IllegalStateException("Release ist nicht signiert");
+        if (pk != null && r.sigUrl() != null) {
             String sig = HTTP.send(request(r.sigUrl()).build(), HttpResponse.BodyHandlers.ofString()).body().trim();
             byte[] sigBytes = Base64.getDecoder().decode(sig);
             if (!LicenseKeys.verify(pk, ("blitzi-update:" + expected).getBytes(StandardCharsets.UTF_8), sigBytes)) {

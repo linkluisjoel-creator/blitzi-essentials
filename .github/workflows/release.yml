@@ -78,10 +78,15 @@ jobs:
           FILES="$JAR $JAR.sha256"
           if [ -n "$BLITZI_PRIVATE_KEY" ]; then
             pip install --quiet cryptography
-            python3 tools/blitzi_keys.py sign-update "$(cut -d' ' -f1 "$JAR.sha256")" > "$JAR.sig"
-            FILES="$FILES $JAR.sig"
+            # Unterschrift ist freiwillig: klappt sie nicht, wird ohne .sig veröffentlicht
+            if python3 tools/blitzi_keys.py sign-update "$(cut -d' ' -f1 "$JAR.sha256")" > "$JAR.sig"; then
+              FILES="$FILES $JAR.sig"
+            else
+              rm -f "$JAR.sig"
+              echo "::warning::Secret BLITZI_PRIVATE_KEY ist ungültig – Release wird ohne Unterschrift veröffentlicht."
+            fi
           else
-            echo "::warning::Kein Secret BLITZI_PRIVATE_KEY – Release wird NICHT signiert. Mods mit eingebautem Schlüssel lehnen es ab."
+            echo "::warning::Kein Secret BLITZI_PRIVATE_KEY – Release wird ohne Unterschrift veröffentlicht (Mod akzeptiert das)."
           fi
           echo "files=$FILES" >> "$GITHUB_OUTPUT"
 
