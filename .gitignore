@@ -15,3 +15,9 @@ promo/generator/*.wav
 promo/generator/shots/
 promo/generator/__pycache__/
 promo/hd*/
+
+# Pack Studio (Android)
+packstudio/android/local.properties
+*.keystore
+*.jks
+*.apk

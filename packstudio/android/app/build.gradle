@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'de.blitzi.packstudio'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'de.blitzi.packstudio'
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    // Die App selbst liegt in packstudio/web
+    sourceSets { main { assets.srcDirs = ['../../web'] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // Schlüssel nie committen: Pfad und Passwort kommen aus der Umgebung
+    def ks = System.getenv('PACKSTUDIO_KEYSTORE')
+    if (ks) signingConfigs { release { storeFile file(ks); storePassword System.getenv('PACKSTUDIO_PASS'); keyAlias 'packstudio'; keyPassword System.getenv('PACKSTUDIO_PASS') } }
+    buildTypes { release { minifyEnabled false; if (ks) signingConfig signingConfigs.release } }
+}
