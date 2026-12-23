@@ -68,8 +68,14 @@ public final class ColorGrade {
         Minecraft mc = Minecraft.getInstance();
         PostChain chain = mc.getShaderManager().getPostChain(ID, LevelTargetBundle.MAIN_TARGETS);
         if (chain == null) return;
-        upload(chain, c);
-        chain.process(mc.getMainRenderTarget(), pool);
+        try {
+            upload(chain, c);
+            chain.process(mc.getMainRenderTarget(), pool);
+        } catch (Throwable t) {
+            // z. B. wenn ein Shader-Mod (Iris) die Bildausgabe übernimmt: Filter abschalten statt abstürzen
+            c.enabled = false;
+            BlitziEssentialsClient.LOGGER.warn("Farbfilter abgeschaltet (nicht kompatibel)", t);
+        }
     }
 
     private static void upload(PostChain chain, BlitziConfig.Colors c) {
