@@ -13,7 +13,6 @@ import java.util.Map;
 
 /**
  * Berechnet für ein Item am Boden den Glow-Umriss (globale Einstellung oder eigene Regel pro Item).
- * Die Größe macht jetzt die eigene Funktion "Item-Größe" ({@link de.blitzi.blitziessentials.itemsize.ItemSizes}).
  */
 public final class ItemDisplayLogic {
     private ItemDisplayLogic() {}

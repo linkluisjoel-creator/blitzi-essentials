@@ -22,7 +22,6 @@ public final class FeatureManager {
     public static void registerAll() {
         register(new SlotLockFeature());
         register(new ItemDisplayFeature());
-        register(new de.blitzi.blitziessentials.itemsize.ItemSizeFeature());
         register(new de.blitzi.blitziessentials.zoom.ZoomFeature());
         register(new de.blitzi.blitziessentials.hitcolor.HitColorFeature());
         register(new de.blitzi.blitziessentials.hitsounds.HitSoundsFeature());

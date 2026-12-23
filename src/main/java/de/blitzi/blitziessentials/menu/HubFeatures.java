@@ -4,7 +4,6 @@ import de.blitzi.blitziessentials.config.BlitziConfig;
 import de.blitzi.blitziessentials.cosmetics.CosmeticItem;
 import de.blitzi.blitziessentials.gui.Theme;
 import de.blitzi.blitziessentials.hud.HudConfig;
-import de.blitzi.blitziessentials.itemsize.ItemSizes;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -64,13 +63,13 @@ public final class HubFeatures {
     /** Feste Reihenfolge innerhalb der Kategorien (wie gewünscht). */
     private static final List<String> ORDER = List.of(
             "styles", "slot_lock", "kits", "effects", "hit_color", "hit_sounds",
-            "item_display", "item_size", "sky", "fullbright", "colors", "zoom",
+            "item_display", "sky", "fullbright", "colors", "zoom",
             "hud", "companions", "cosmetics", "settings");
 
     private static final Map<String, Category> CATEGORY = Map.ofEntries(
             Map.entry("slot_lock", Category.PVP), Map.entry("kits", Category.PVP), Map.entry("effects", Category.PVP),
             Map.entry("hit_color", Category.PVP), Map.entry("hit_sounds", Category.PVP),
-            Map.entry("item_display", Category.OPTIK), Map.entry("item_size", Category.OPTIK), Map.entry("sky", Category.OPTIK),
+            Map.entry("item_display", Category.OPTIK), Map.entry("sky", Category.OPTIK),
             Map.entry("fullbright", Category.OPTIK), Map.entry("colors", Category.OPTIK), Map.entry("zoom", Category.OPTIK),
             Map.entry("hud", Category.HUD), Map.entry("companions", Category.COMPANIONS),
             Map.entry("cosmetics", Category.COSMETICS), Map.entry("settings", Category.SETTINGS));
@@ -126,7 +125,6 @@ public final class HubFeatures {
         return switch (id) {
             case "slot_lock" -> () -> cfg().slotLock.enabled;
             case "item_display" -> () -> cfg().itemDisplay.enabled;
-            case "item_size" -> () -> ItemSizes.data().enabled;
             case "zoom" -> () -> cfg().zoom.enabled;
             case "hit_color" -> () -> cfg().hitColor.enabled;
             case "hit_sounds" -> () -> cfg().hitSounds.enabled;
@@ -147,10 +145,6 @@ public final class HubFeatures {
         return switch (id) {
             case "slot_lock" -> v -> cfg().slotLock.enabled = v;
             case "item_display" -> v -> cfg().itemDisplay.enabled = v;
-            case "item_size" -> v -> {
-                ItemSizes.data().enabled = v;
-                ItemSizes.save();
-            };
             case "zoom" -> v -> cfg().zoom.enabled = v;
             case "hit_color" -> v -> cfg().hitColor.enabled = v;
             case "hit_sounds" -> v -> cfg().hitSounds.enabled = v;

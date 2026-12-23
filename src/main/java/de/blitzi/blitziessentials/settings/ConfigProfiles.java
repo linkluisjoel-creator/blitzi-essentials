@@ -5,7 +5,6 @@ import com.google.gson.reflect.TypeToken;
 import de.blitzi.blitziessentials.BlitziEssentialsClient;
 import de.blitzi.blitziessentials.config.BlitziConfig;
 import de.blitzi.blitziessentials.hud.HudConfig;
-import de.blitzi.blitziessentials.itemsize.ItemSizes;
 import de.blitzi.blitziessentials.kits.KitManager;
 import de.blitzi.blitziessentials.lang.BlitziLang;
 import net.fabricmc.loader.api.FabricLoader;
@@ -42,7 +41,7 @@ public final class ConfigProfiles {
     private static final Path BACKUPS = CONFIG.resolve("blitziessentials").resolve("backups");
     /** Gesicherte Dateien (relativ zum Config-Ordner). */
     private static final List<String> FILES = List.of(
-            "blitziessentials.json", "blitziessentials/hud.json", "blitziessentials/kits.json", "blitziessentials/item_sizes.json");
+            "blitziessentials.json", "blitziessentials/hud.json", "blitziessentials/kits.json");
     private static final int MAX_BACKUPS = 5;
     private static final String PREFIX = "BLITZI-CFG:";
     private static final Gson GSON = new Gson();
@@ -89,7 +88,6 @@ public final class ConfigProfiles {
         BlitziLang.init();
         HudConfig.load();
         KitManager.load();
-        ItemSizes.load();
     }
 
     /** Alles auf Standard zurücksetzen (der Lizenz-Key bleibt erhalten). */
