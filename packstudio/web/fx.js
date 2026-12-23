@@ -30,6 +30,7 @@ const Fx = (() => {
     ['Schnee', ['5b6b80', '9fb0c4', 'd3dfea', 'f0f6fb', 'ffffff']],
     ['Regenbogen', null],
   ].map(([name, r]) => ({ name, ramp: r && r.map(Art.hex) }));
+  LOOKS.unshift({ name: 'Realistisch', real: true });
   const rampOf = c => [mix(c, [0, 0, 0], .8), mix(c, [0, 0, 0], .42), c, mix(c, [255, 255, 255], .45), mix(c, [255, 255, 255], .86)];
 
   // Holzgriffe erkennen (Vorlagen und Originale), damit nur Klinge/Kopf gefärbt wird
@@ -43,6 +44,7 @@ const Fx = (() => {
   };
 
   function look(t, L, o = {}) { // o: strength 0..1, keepWood, path
+    if (L.real) return real(t, o.path, o.strength ?? 1);
     const out = clone(t), p = out.px, k = o.strength ?? 1; let lo = 255, hi = 0; const skip = new Uint8Array(t.w * t.h);
     for (let i = 0, n = 0; i < p.length; i += 4, n++) {
       if (!p[i + 3] || (o.keepWood && isStick(o.path || '', p[i], p[i + 1], p[i + 2]))) { skip[n] = 1; continue; }
@@ -91,7 +93,7 @@ const Fx = (() => {
   const sparkle = t => { const o = clone(t), fh = frameH(t), n = t.h / fh, u = Math.max(1, t.w >> 4), pts = []; let s = 5; for (let i = 0; i < 400 && pts.length < 7; i++) { s = (s * 1103515245 + 12345) % 2147483648; const x = Math.floor(s / 7) % t.w, y = Math.floor(s / 7919) % fh; if (t.px[(y * t.w + x) * 4 + 3] > 200 && pts.every(p => Math.hypot(p[0] - x, p[1] - y) > 3 * u)) pts.push([x, y]); } for (let f = 0; f < n; f++) pts.forEach(([x, y], i) => { const set = (a, b, k) => { if (a < 0 || b < 0 || a >= t.w || b >= fh) return; const j = ((f * fh + b) * t.w + a) * 4; if (o.px[j + 3]) for (let q = 0; q < 3; q++) o.px[j + q] += (255 - o.px[j + q]) * k; }; set(x, y, 1); if (i % 2) [[u, 0], [-u, 0], [0, u], [0, -u]].forEach(d => set(x + d[0], y + d[1], .5)); }); return o; };
   const grain = t => { const o = clone(t); let s = 9; for (let i = 0; i < o.px.length; i += 4) { s = (s * 1103515245 + 12345) % 2147483648; const k = (s / 2147483648 - .5) * 34; for (let j = 0; j < 3; j++) o.px[i + j] += k; } return o; };
   // Doppelte Auflösung mit weichen Kanten (Scale2x)
-  const hd = t => { const eq = (a, b) => a[3] === b[3] && (a[3] === 0 || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 12); return perFrame(t, (s, X, Y) => { const x = X >> 1, y = Y >> 1, P = s(x, y), A = s(x, y - 1), B = s(x + 1, y), C = s(x - 1, y), D = s(x, y + 1); if (X & 1) return Y & 1 ? (eq(B, D) && !eq(B, A) && !eq(D, C) ? D : P) : (eq(A, B) && !eq(A, C) && !eq(B, D) ? B : P); return Y & 1 ? (eq(D, C) && !eq(D, B) && !eq(C, A) ? C : P) : (eq(C, A) && !eq(C, D) && !eq(A, B) ? A : P); }, t.w * 2, frameH(t) * 2); };
+  const hd = t => { const eq = (a, b) => a[3] === b[3] && (a[3] === 0 || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 12); const H0 = frameH(t); return perFrame(t, (s0, X, Y) => { const s = (a, b) => s0(clamp(a, 0, t.w - 1), clamp(b, 0, H0 - 1)), x = X >> 1, y = Y >> 1, P = s(x, y), A = s(x, y - 1), B = s(x + 1, y), C = s(x - 1, y), D = s(x, y + 1); if (X & 1) return Y & 1 ? (eq(B, D) && !eq(B, A) && !eq(D, C) ? D : P) : (eq(A, B) && !eq(A, C) && !eq(B, D) ? B : P); return Y & 1 ? (eq(D, C) && !eq(D, B) && !eq(C, A) ? C : P) : (eq(C, A) && !eq(C, D) && !eq(A, B) ? A : P); }, t.w * 2, frameH(t) * 2); };
   const down = t => { const h = frameH(t); return t.w < 2 || h < 2 ? t : perFrame(t, (s, x, y) => s(x * 2, y * 2), t.w >> 1, h >> 1); };
 
   // Extras
@@ -106,6 +108,46 @@ const Fx = (() => {
     return o;
   };
   const clearGlass = t => perFrame(t, (s, x, y) => { const h = frameH(t), u = Math.max(1, t.w >> 4), p = s(x, y), e = x < u || y < u || x >= t.w - u || y >= h - u; return e ? p : [0, 0, 0, 0]; });
+
+  // ---------- Realistisch: 64er-Auflösung mit Tiefe, Licht und feiner Struktur ----------
+  const hash = (x, y, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vnoise = (x, y, px, py, s) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), m = (a, n) => ((a % n) + n) % n, H = (a, b) => hash(m(a, px), m(b, py), s); return (H(i, j) * (1 - u) + H(i + 1, j) * u) * (1 - v) + (H(i, j + 1) * (1 - u) + H(i + 1, j + 1) * u) * v; };
+  function real(t, path = '', k = 1) {
+    const fh0 = frameH(t); if (t.w > 32 && !/^entity/.test(path) || t.w > 64 || /^gui|glass/.test(path)) return t;
+    const block = /^block\//.test(path) && !/cobweb|sapling|flower|_pane|fire/.test(path);
+    let up = t; const want = /^entity/.test(path) ? t.w * 2 : 64; while (up.w < want) up = hd(up);
+    const w = up.w, h = frameH(up), n = up.h / h, sc = w / (t.w || 16), out = clone(up);
+    const kind = /planks|chest|barrel|stripped/.test(path) ? 'h' : /_log|_wood|_stem/.test(path) && !/_top/.test(path) ? 'v' : /wool|carpet/.test(path) ? 'wool' : /(diamond|gold|iron|emerald|netherite|copper)_block|concrete$/.test(path) ? 'metal' : 'stone';
+    const metal = !block && /sword|axe|pickaxe|shovel|hoe|ingot|mace|trident|helmet|chestplate|leggings|boots|equipment|spear|totem|crossbow/.test(path);
+    for (let f = 0; f < n; f++) {
+      const o = f * h * w * 4, P = up.px, N = w * h, L = new Float32Array(N), A = new Uint8Array(N), C = new Float32Array(N * 3);
+      const id = (x, y) => block ? ((y + h) % h) * w + (x + w) % w : clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1);
+      for (let i = 0; i < N; i++) A[i] = P[o + i * 4 + 3] > 40 ? 1 : 0;
+      // Farben sanft verlaufen lassen, Kanten zwischen sehr verschiedenen Farben bleiben
+      const R = Math.max(1, Math.round(sc * (block ? .6 : .75)));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x; if (!A[i]) continue; const p = o + i * 4; let r = 0, g = 0, b = 0, q = 0;
+        for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) { if (!block && (x + u < 0 || y + v < 0 || x + u >= w || y + v >= h)) continue; const j = id(x + u, y + v); if (!A[j]) continue; const e = o + j * 4, d = Math.abs(P[e] - P[p]) + Math.abs(P[e + 1] - P[p + 1]) + Math.abs(P[e + 2] - P[p + 2]), z = Math.exp(-(u * u + v * v) / (R * R) - d / 170); r += P[e] * z; g += P[e + 1] * z; b += P[e + 2] * z; q += z; }
+        C[i * 3] = r / q; C[i * 3 + 1] = g / q; C[i * 3 + 2] = b / q;
+      }
+      // Höhenkarte
+      const D = new Float32Array(N); if (!block) { D.fill(99); for (let i = 0; i < N; i++) if (!A[i]) D[i] = 0; const rel = (x, y, a) => { const i = y * w + x; for (const [u, v, c] of a) { const X = x + u, Y = y + v, e = X < 0 || Y < 0 || X >= w || Y >= h ? 0 : D[Y * w + X]; if (e + c < D[i]) D[i] = e + c; } }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) rel(x, y, [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.4], [1, -1, 1.4]]); for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) rel(x, y, [[1, 0, 1], [0, 1, 1], [1, 1, 1.4], [-1, 1, 1.4]]); }
+      const G = new Float32Array(N);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x; if (!A[i]) continue; const l = C[i * 3] * .3 + C[i * 3 + 1] * .55 + C[i * 3 + 2] * .15, fx = x / w, fy = y / h, vn = (a, b, s) => vnoise(fx * a, fy * b, a, b, s) - .5; let g;
+        if (kind === 'h') g = vn(4, 32, 3) * .8 + vn(8, 64, 5) * .5; else if (kind === 'v') g = vn(20, 3, 3) * 1.1 + vn(48, 8, 5) * .6; else if (kind === 'wool') g = Math.sin((x + y) * 1.57) * .22 + Math.sin((x - y) * 1.57) * .22 + vn(32, 32, 7) * .6; else if (kind === 'metal') g = vn(4, 4, 3) * .25 + vn(6, 64, 9) * .12; else g = vn(8, 8, 3) * .9 + vn(16, 16, 5) * .6 + vn(32, 32, 7) * .4;
+        if (!block) { const wood = isStick(path, P[o + i * 4], P[o + i * 4 + 1], P[o + i * 4 + 2]); g = wood ? (vnoise((x + y) / 14, (x - y) / 1.7, 99, 99, 4) - .5) * 1.5 : metal ? (vnoise((x - y) / 1.4, (x + y) / 22, 99, 99, 6) - .5) * .45 : (vnoise(x / 5, y / 5, 99, 99, 2) - .5) * .8; }
+        G[i] = g; L[i] = l / 255 * (block ? 5.2 : 3) + g * (block ? 1.05 : .5) + (block ? 0 : Math.sqrt(Math.min(D[i], sc * 1.6) / sc) * 2.6);
+      }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x, p = o + i * 4; if (!A[i]) continue; const at = (a, b) => { const j = id(a, b); return A[j] ? L[j] : L[i] - (block ? 0 : 1); };
+        const nx = (at(x - 1, y) - at(x + 1, y)) * .9, ny = (at(x, y - 1) - at(x, y + 1)) * .9, q = 1 / Math.hypot(nx, ny, 1), df = (-nx * .5 - ny * .62 + .62) * q, hz = Math.max(0, (-nx * .3 - ny * .38 + .87) * q), sp = Math.pow(hz, metal || kind === 'metal' ? 26 : 9) * (metal || kind === 'metal' ? .34 : .05);
+        const lt = clamp(.56 + df * .72, .4, 1.45), gr = 1 + G[i] * (block ? .2 : .12);
+        for (let j = 0; j < 3; j++) { const c = clamp(C[i * 3 + j] * lt * gr + 255 * sp, 0, 255); out.px[p + j] = P[p + j] + (c - P[p + j]) * k; }
+      }
+    }
+    return out;
+  }
 
   // ---------- PNG ----------
   const TAB = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -166,5 +208,5 @@ const Fx = (() => {
     g.save(); g.imageSmoothingEnabled = false; const d = lit(t, .5), f = canvas(t), u = size / 16 / depth * 1.3, r = f.height / f.width;
     for (let i = depth; i > 0; i--) g.drawImage(d, x + i * u, y + i * u * .45, size, size * r); g.drawImage(f, x, y, size, size * r); g.restore();
   }
-  return { clone, clamp, toHex, fromHex, rgb2hsv, hsv2rgb, LOOKS, rampOf, look, adjust, frameH, flipX, flipY, rotate, shift, outline, shrink, shade, sparkle, grain, hd, down, lowFire, oreGlow, clearGlass, encode, decode, canvas, cube, thick, TINT, HAS_STICK };
+  return { clone, clamp, toHex, fromHex, rgb2hsv, hsv2rgb, LOOKS, rampOf, look, adjust, frameH, flipX, flipY, rotate, shift, outline, shrink, shade, sparkle, grain, hd, real, down, lowFire, oreGlow, clearGlass, encode, decode, canvas, cube, thick, TINT, HAS_STICK };
 })();

@@ -4,7 +4,8 @@ Handy-App zum Erstellen von Minecraft Texture Packs (Java `.zip` und Bedrock `.m
 
 - `web/` ist die ganze App (HTML/CSS/JS, kein Build-Schritt). Zum Testen im Browser: `python3 -m http.server -d packstudio/web`
   - `art.js` eigene Vorlagen und Katalog (deutsche Namen, Java- und Bedrock-Pfade)
-  - `fx.js` Umfärben, Effekte, PNG lesen/schreiben
+  - `fx.js` Umfärben, „Realistisch“ (64er-Texturen), Effekte, PNG lesen/schreiben
+  - `view3d.js` 3D-Welt mit Sonne und Schatten, Ansicht „Im Spiel“ (WebGL2)
   - `packs.js` Speicher, Extras, Import und Export
   - `app.js` Oberfläche
 - `android/` ist die Android-Hülle (WebView, ab Android 10). Sie nimmt `web/` direkt als Assets.

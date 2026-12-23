@@ -6,6 +6,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // Pixel-Symbole (12×12)
 const IC = {
+  eye: 'M3 2h6v1H3zM1 3h2v2H1zM9 3h2v2H9zM0 5h1v2H0zM11 5h1v2h-1zM1 7h2v2H1zM9 7h2v2H9zM3 9h6v1H3zM4 4h4v4H4z',
   back: 'M7 1h2v2H7zM5 3h2v2H5zM3 5h2v2H3zM5 7h2v2H5zM7 9h2v2H7z', close: 'M1 1h2v2H1zM9 1h2v2H9zM3 3h2v2H3zM7 3h2v2H7zM5 5h2v2H5zM3 7h2v2H3zM7 7h2v2H7zM1 9h2v2H1zM9 9h2v2H9z',
   wand: 'M1 9h2v2H1zM3 7h2v2H3zM5 5h2v2H5zM8 0h1v3H8zM7 1h3v1H7zM10 6h1v3h-1zM9 7h3v1H9zM2 1h1v3H2zM1 2h3v1H1z', grid: 'M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z',
   plus: 'M5 1h2v10H5zM1 5h10v2H1z', star: 'M5 0h2v3H5zM4 3h4v1H4zM0 4h12v2H0zM2 6h8v2H2zM1 8h4v2H1zM7 8h4v2H7zM1 10h2v1H1zM9 10h2v1H9z', check: 'M9 2h2v2H9zM7 4h2v2H7zM5 6h2v2H5zM3 8h2v2H3zM1 6h2v2H1z',
@@ -114,14 +115,14 @@ async function origSheet() {
 // ---------- Start ----------
 async function home() {
   await saveNow(); P = null; ed = null; hist = []; const L = (await Packs.all()).sort((a, b) => b.upd - a.upd);
-  app.innerHTML = `<div class="view" style="max-width:none"><div style="overflow-y:auto;height:100%"><header class="hero"><h1>Pack Studio</h1><p>Eigene Texture Packs für Minecraft, direkt am Handy.</p><canvas aria-label="Kleine Blockwelt mit deinen Texturen" role="img"></canvas></header>
+  app.innerHTML = `<div class="view" style="max-width:none"><div style="overflow-y:auto;height:100%"><header class="hero"><canvas aria-label="3D-Welt mit deinen Texturen, zum Drehen wischen" role="img"></canvas><div><h1>Pack Studio</h1><p>Eigene Texture Packs für Minecraft, direkt am Handy.</p></div></header>
   <div class="body stackv" style="max-width:640px;margin:auto;overflow:visible"><button class="btn main wide" id="new">${ic('plus')}Neues Pack</button>
   ${L.map(p => `<div class="pack"><button class="open" data-id="${p.id}"><img alt="" src="${url(iconOf(p))}"><span><b>${esc(p.name)}</b><span class="dim">${p.sample ? 'Beispiel, ' : ''}${p.ed === 'java' ? 'Java' : 'Bedrock'}, ${Object.keys(p.tex).length} Texturen geändert</span></span></button><button class="ib" data-m="${p.id}" aria-label="Mehr zu ${esc(p.name)}">${ic('more')}</button></div>`).join('')}
   <button class="btn wide" id="imp">Vorhandenes Pack öffnen</button>
   ${Packs.orig ? `<button class="btn wide" id="orig">Original-Texturen: Minecraft ${esc(Packs.orig.version)}</button>` : `<div class="note"><b>Willst du wirklich jede Textur ändern?</b><span>Hol dir einmal die Originale von Minecraft. Ohne sie nutzt du die ${Art.LIST.length} eingebauten Vorlagen.</span><button class="btn small" id="orig">Originale holen</button></div>`}
   ${Packs.persistent ? '' : '<p class="dim">Dieser Browser speichert nichts dauerhaft. Sichere dein Pack unter „Fertig“, bevor du schließt.</p>'}
   <p class="dim">Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</p></div></div></div>`;
-  diorama($('.hero canvas'), L[0] || Packs.create('x', 'java'));
+  { const c = $('.hero canvas'), p = L[0] || Packs.create('x', 'java'); if (!View3D.create(c, n => Packs.final(p, n), { tilt: false })) { const d = c.cloneNode(); c.replaceWith(d); d.className = 'flat'; diorama(d, p); } }
   $('#new').onclick = newSheet; $('#orig').onclick = origSheet;
   $('#imp').onclick = () => pickFile('.zip,.mcpack,.jar,application/zip,application/octet-stream', importPack);
   $$('[data-id]').forEach(b => b.onclick = () => openPack(L.find(p => p.id === b.dataset.id)));
@@ -162,22 +163,22 @@ const TABS = [['looks', 'Zauber', 'wand'], ['tex', 'Texturen', 'grid'], ['extra'
 function draw() {
   if (!P) return home(); if (ed) return drawEditor();
   const keep = $('.body')?.scrollTop, same = app.dataset.v === P.id + tab; app.dataset.v = P.id + tab;
-  app.innerHTML = `<div class="view"><header class="top"><button class="ib" id="hb" aria-label="Zur Startseite">${ic('back')}</button><button class="t" id="rn"><b class="px">${esc(P.name)}</b></button><button class="ib" id="ua" aria-label="Rückgängig"${hist.length ? '' : ' disabled'}>${ic('undo')}</button></header><div class="body stackv" id="b"></div><div class="foot" id="f" hidden></div><nav class="tabs">${TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === tab ? 'on' : ''}"${t[0] === tab ? ' aria-current="page"' : ''}>${ic(t[2])}${t[1]}</button>`).join('')}</nav></div>`;
-  $('#hb').onclick = home; $('#rn').onclick = () => { tab = 'done'; draw(); }; $('#ua').onclick = undoAll;
+  app.innerHTML = `<div class="view"><header class="top"><button class="ib" id="hb" aria-label="Zur Startseite">${ic('back')}</button><button class="t" id="rn"><b class="px">${esc(P.name)}</b></button><button class="ib" id="gv" aria-label="Im Spiel ansehen">${ic('eye')}</button><button class="ib" id="ua" aria-label="Rückgängig"${hist.length ? '' : ' disabled'}>${ic('undo')}</button></header><div class="body stackv" id="b"></div><div class="foot" id="f" hidden></div><nav class="tabs">${TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === tab ? 'on' : ''}"${t[0] === tab ? ' aria-current="page"' : ''}>${ic(t[2])}${t[1]}</button>`).join('')}</nav></div>`;
+  $('#hb').onclick = home; $('#rn').onclick = () => { tab = 'done'; draw(); }; $('#ua').onclick = undoAll; $('#gv').onclick = () => gameView();
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
   ({ looks: vLooks, tex: vTex, extra: vExtra, done: vDone })[tab](); if (same && keep) $('.body').scrollTop = keep;
 }
 
 function vLooks() {
   const b = $('#b'), f = $('#f'); f.hidden = false;
-  b.innerHTML = `<div class="sec"><span>Was soll sich ändern?</span><div class="chips">${AREAS.map(a => `<button class="chip${a[0] === LK.area ? ' on' : ''}" data-a="${a[0]}">${a[1].replace('&', '&amp;')}</button>`).join('')}</div></div><div class="show" aria-label="Vorschau" role="img"></div><div class="looks"></div><button class="sw flat" id="kw" role="switch" aria-checked="${LK.wood}"><span class="grow"><b>Holzgriffe so lassen</b><span class="dim">Nur Klinge und Kopf werden gefärbt.</span></span><i></i></button><button class="btn wide" id="rs">Diesen Bereich zurücksetzen</button>`;
+  b.innerHTML = `<div class="sec"><span>Was soll sich ändern?</span><div class="chips" id="ar">${AREAS.map(a => `<button class="chip${a[0] === LK.area ? ' on' : ''}" data-a="${a[0]}">${a[1].replace('&', '&amp;')}</button>`).join('')}</div></div><div class="show" aria-label="Vorschau" role="img"></div><div class="looks"></div><button class="sw flat" id="kw" role="switch" aria-checked="${LK.wood}"><span class="grow"><b>Holzgriffe so lassen</b><span class="dim">Nur Klinge und Kopf werden gefärbt.</span></span><i></i></button><p class="dim">Du kannst Zauber kombinieren: erst eine Farbe anwenden, danach „Realistisch“.</p><button class="btn wide" id="rs">Diesen Bereich zurücksetzen</button>`;
   f.innerHTML = `<label class="sl">Stärke<input type="range" id="ls" min="10" max="100" value="${LK.strength}"><output>${LK.strength}%</output></label><button class="btn main wide" id="ap"></button>`;
   const A = areaPaths(LK.area), known = A.filter(p => Art.BY.has(p)), step = Math.max(1, Math.floor(known.length / 12)), demo = known.filter((p, i) => i % step === 0).slice(0, 12), show = $('.show');
   const upd = () => { show.replaceChildren(...demo.map(p => { const c = document.createElement('canvas'); drawT(c, applyLook(Packs.get(P, p), p)); return c; })); $('#ap').textContent = `„${curLook().name}“ auf ${A.length} Texturen anwenden`; $$('.look').forEach(x => x.classList.toggle('on', x.dataset.l === String(LK.look))); };
   const three = demo.length > 2 ? [demo[0], demo[Math.floor(demo.length / 2)], demo[demo.length - 1]] : demo;
-  const card = (l, i) => { const e = document.createElement('button'); e.className = 'look'; e.dataset.l = i; const c = document.createElement('canvas'); c.width = 144; c.height = 56; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; three.forEach((p, j) => { const s = Fx.canvas(Fx.look(Packs.get(P, p), l, { keepWood: LK.wood, path: p })), k = 40 / Math.max(s.width, s.height); g.drawImage(s, 4 + j * 48, 8, s.width * k, s.height * k); }); e.append(c, l.name); e.onclick = () => { if (i === 'own') colorSheet(LK.color, q => { LK.color = q; LK.look = 'own'; vLooks(); }); else { LK.look = i; upd(); } }; return e; };
+  const card = (l, i) => { const e = document.createElement('button'); e.className = 'look'; e.dataset.l = i; const c = document.createElement('canvas'); c.width = 288; c.height = 112; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; three.forEach((p, j) => { const s = Fx.canvas(Fx.look(Packs.get(P, p), l, { keepWood: LK.wood, path: p })), k = 80 / Math.max(s.width, s.height); g.imageSmoothingEnabled = k < 1; g.drawImage(s, 8 + j * 96, 16, s.width * k, s.height * k); }); e.append(c, l.name); e.onclick = () => { if (i === 'own') colorSheet(LK.color, q => { LK.color = q; LK.look = 'own'; vLooks(); }); else { const was = curLook().real; LK.look = i; if (l.real || was) { LK.strength = !l.real && ['block', 'all'].includes(LK.area) ? 45 : 100; $('#ls').value = LK.strength; $('#ls').nextElementSibling.value = LK.strength + '%'; } upd(); } }; return e; };
   $('.looks').replaceChildren(card({ name: 'Eigene Farbe', ramp: Fx.rampOf(LK.color) }, 'own'), ...Fx.LOOKS.map(card)); upd();
-  $$('[data-a]').forEach(x => x.onclick = () => { const l = $('.chips').scrollLeft; LK.area = x.dataset.a; LK.strength = ['block', 'all'].includes(LK.area) ? 45 : 100; vLooks(); $('.chips').scrollLeft = l; });
+  $$('[data-a]').forEach(x => x.onclick = () => { const l = $('.chips').scrollLeft; LK.area = x.dataset.a; LK.strength = ['block', 'all'].includes(LK.area) && !curLook().real ? 45 : 100; vLooks(); $('.chips').scrollLeft = l; });
   $('#kw').onclick = () => { LK.wood = !LK.wood; vLooks(); };
   $('#ls').oninput = e => { LK.strength = +e.target.value; e.target.nextElementSibling.value = LK.strength + '%'; upd(); };
   $('#rs').onclick = () => { snapshot(); let n = 0; A.forEach(p => { if (P.tex[p]) { delete P.tex[p]; delete P.meta[p]; n++; } }); if (!n) hist.pop(); saveSoon(); draw(); toast(n ? n + ' Texturen zurückgesetzt' : 'Hier ist noch nichts geändert'); };
@@ -255,8 +256,8 @@ function step(a, b) { if (!ed[a].length) return; ed[b].push(ed.cur); ed.cur = ed
 function drawEditor() {
   const T = [['color', 'Farbe', 'sun'], ['paint', 'Malen', 'pen'], ['photo', 'Bild', 'img'], ['fx', 'Effekte', 'wand']], nf = ed.cur.h / Fx.frameH(ed.cur);
   app.innerHTML = `<div class="view"><header class="top"><button class="ib" id="eb" aria-label="Zurück">${ic('back')}</button><div class="t"><b class="px">${esc(nameOf(ed.path))}</b></div><button class="ib" id="eu" aria-label="Rückgängig">${ic('undo')}</button><button class="ib" id="er" aria-label="Wiederholen">${ic('redo')}</button><button class="ib" id="ex0" aria-label="Zurück zum Anfang">${ic('trash')}</button></header>
-  <div class="stage"><canvas id="cv" aria-label="Zeichenfläche"></canvas><div class="mini"><canvas id="mi" width="240" height="240"></canvas></div>${nf > 1 ? `<div class="frames"><button class="ib" data-f="-1" aria-label="Voriges Bild">${ic('back')}</button><span id="fn"></span><button class="ib" data-f="1" aria-label="Nächstes Bild" style="transform:scaleX(-1)">${ic('back')}</button></div>` : ''}</div><div class="panel" id="pn2"></div><nav class="tabs etabs">${T.map(t => `<button data-t="${t[0]}">${ic(t[2])}${t[1]}</button>`).join('')}</nav></div>`;
-  $('#eb').onclick = closeEd; $('#eu').onclick = () => step('undo', 'redo'); $('#er').onclick = () => step('redo', 'undo');
+  <div class="stage"><canvas id="cv" aria-label="Zeichenfläche"></canvas><button class="mini" id="mb" aria-label="Im Spiel ansehen"><canvas id="mi" width="240" height="240"></canvas><span>${ic('eye')}</span></button>${nf > 1 ? `<div class="frames"><button class="ib" data-f="-1" aria-label="Voriges Bild">${ic('back')}</button><span id="fn"></span><button class="ib" data-f="1" aria-label="Nächstes Bild" style="transform:scaleX(-1)">${ic('back')}</button></div>` : ''}</div><div class="panel" id="pn2"></div><nav class="tabs etabs">${T.map(t => `<button data-t="${t[0]}">${ic(t[2])}${t[1]}</button>`).join('')}</nav></div>`;
+  $('#mb').onclick = () => gameView(ed.path); $('#eb').onclick = closeEd; $('#eu').onclick = () => step('undo', 'redo'); $('#er').onclick = () => step('redo', 'undo');
   $('#ex0').onclick = () => ask('Zurück zum Anfang?', 'Diese Textur sieht dann wieder aus wie in Minecraft oder in der Vorlage.', 'Zurücksetzen', () => { const t = Packs.baseTex(ed.path); if (t) { commit(Fx.clone(t)); ed.pal = palette(t); } delete P.tex[ed.path]; delete P.meta[ed.path]; ed.frame = 0; saveSoon(); drawPanel(); paint(); });
   $$('.etabs button').forEach(b => b.onclick = () => { ed.tab = b.dataset.t; drawPanel(); });
   $$('[data-f]').forEach(b => b.onclick = () => { const n = ed.cur.h / Fx.frameH(ed.cur); ed.frame = (ed.frame + +b.dataset.f + n) % n; paint(); });
@@ -370,15 +371,38 @@ function reduce(t, k) { // k-means auf wenige Farben
 }
 
 // ---------- Zurück-Taste und Tastatur ----------
-window.appBack = () => { if (!sheet.hidden) closeSheet(); else if (ed) closeEd(); else if (P) home(); else return false; return true; };
+window.appBack = () => { if (game) game(); else if (!sheet.hidden) closeSheet(); else if (ed) closeEd(); else if (P) home(); else return false; return true; };
 addEventListener('keydown', e => { if (e.key === 'Escape') window.appBack(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT/.test(document.activeElement.tagName) && sheet.hidden) { e.preventDefault(); if (ed) step(...(e.shiftKey ? ['redo', 'undo'] : ['undo', 'redo'])); else if (P) undoAll(); } });
+
+// ---------- Im Spiel ansehen ----------
+const SCENE = ['item/totem_of_undying', 'item/end_crystal', 'item/golden_apple', 'item/ender_pearl', 'item/netherite_axe', 'item/mace', ...'grass_block_top grass_block_side dirt stone cobblestone cherry_log cherry_log_top cherry_leaves oak_planks cherry_planks bricks glowstone gold_block diamond_block netherite_block obsidian crying_obsidian tnt_side tnt_top pink_wool diamond_ore deepslate_diamond_ore emerald_ore gold_ore redstone_ore iron_ore lapis_ore'.split(' ').map(n => 'block/' + n)];
+let game = null;
+function gameView(path) {
+  const B = ['item/diamond_sword', 'item/netherite_axe', 'item/mace', 'item/bow', 'item/ender_pearl', 'item/golden_apple', 'item/end_crystal', 'item/totem_of_undying', 'block/obsidian']; let sel = 0, own = true;
+  if (path && /^(item|block)\//.test(path)) { const i = B.indexOf(path); if (i < 0) B[0] = path; else sel = i; }
+  const d = document.createElement('div'); d.className = 'game'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Im Spiel ansehen');
+  d.innerHTML = `<div class="gc"></div><canvas class="aim" width="15" height="15"></canvas><div class="gt"><button class="ib" id="gx" aria-label="Schließen">${ic('close')}</button><div class="seg"><button data-w="0">Vorher</button><button data-w="1" class="on">Dein Pack</button></div></div><canvas class="hud" width="728" height="136" aria-label="Hotbar, tippe auf ein Item"></canvas>`;
+  document.body.append(d); let view = null; const T = n => own ? Packs.final(P, n) : Packs.baseTex(n), hud = $('.hud', d);
+  const drawHud = () => {
+    const g = hud.getContext('2d'); g.clearRect(0, 0, 728, 136); const im = (n, x, y, w, h) => { const t = T('gui/sprites/hud/' + n); if (t) g.drawImage(Fx.canvas(t), x * 4, y * 4, w * 4, h * 4); }; g.imageSmoothingEnabled = false;
+    for (let i = 0; i < 10; i++) { im('heart/container', i * 8, 0, 9, 9); im('heart/' + (i === 9 ? 'half' : 'full'), i * 8, 0, 9, 9); im('food_empty', 173 - i * 8, 0, 9, 9); if (i < 9) im('food_full', 173 - i * 8, 0, 9, 9); }
+    im('hotbar', 0, 11.5, 182, 22); B.forEach((n, i) => { const t = T(n), x = (3 + i * 20) * 4, y = 14.5 * 4; if (!t) return; if (/^block\/(?!cobweb)/.test(n)) Fx.cube(g, x + 32, y + 1, 29, t, t, { tint: Fx.TINT(n) }); else { const c = Fx.canvas(t), k = 64 / Math.max(c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(c, x, y, c.width * k, c.height * k); } }); g.imageSmoothingEnabled = false; im('hotbar_selection', sel * 20 - 1, 10.5, 24, 23);
+    drawT($('.aim', d), T('gui/sprites/hud/crosshair'));
+  };
+  const build = () => { const cam = view?.cam; view?.stop(); const c = document.createElement('canvas'); $('.gc', d).replaceChildren(c); view = View3D.create(c, T, { mode: 'first' }); if (!view) { $('.gc', d).innerHTML = '<p style="padding:90px 20px">Dieses Gerät kann die 3D-Ansicht nicht anzeigen.</p>'; } else { if (cam) Object.assign(view.cam, cam); view.hold(B[sel]); } drawHud(); };
+  hud.onclick = e => { const r = hud.getBoundingClientRect(); sel = Fx.clamp(Math.floor((e.clientX - r.left) / r.width * 9), 0, 8); view?.hold(B[sel]); drawHud(); };
+  $$('[data-w]', d).forEach(b => b.onclick = () => { own = b.dataset.w === '1'; $$('[data-w]', d).forEach(x => x.classList.toggle('on', x === b)); build(); });
+  game = () => { view?.stop(); d.remove(); game = null; }; $('#gx', d).onclick = () => game(); build(); $('#gx', d).focus({ preventScroll: true });
+}
 
 // ---------- Los ----------
 async function start(h = {}) {
   await Packs.init();
   let L = []; try { L = await Packs.all(); } catch { }
   if (!L.length && !(await Packs.kvGet('seen').catch(() => 1))) { // Beispiel beim ersten Start
-    P = Packs.create('Kirschblüten-Pack', 'java'); P.sample = true; await runLook('diamond', Fx.LOOKS[0], { strength: 1, keepWood: true }); for (const p of ['block/deepslate_diamond_ore', 'block/diamond_block', 'item/ender_pearl']) P.tex[p] = Fx.encode(Fx.look(Packs.get(P, p), Fx.LOOKS[0], { strength: p.includes('ore') ? .55 : 1, path: p })); await Packs.save(P); await Packs.kvSet('seen', 1); P = null;
+    P = Packs.create('Kirschblüten-Pack', 'java'); P.sample = true; await runLook('diamond', Fx.LOOKS[1], { strength: 1, keepWood: true });
+    for (const p of [...Object.keys(P.tex), ...SCENE]) P.tex[p] = Fx.encode(Fx.real(Packs.get(P, p), p));
+    await Packs.save(P); await Packs.kvSet('seen', 1); P = null;
   }
   const p = h.id && L.find(q => q.id === h.id); if (p) { openPack(p, h.tab); if (h.path) openEd(h.path); } else await home();
 }
