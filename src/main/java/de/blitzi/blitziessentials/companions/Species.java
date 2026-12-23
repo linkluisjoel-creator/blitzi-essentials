@@ -33,6 +33,9 @@ import java.util.function.Consumer;
 public record Species(String id, EntityType<? extends LivingEntity> type, Rarity rarity, float scale, boolean flying,
                       boolean canSit, int tint, String model, Consumer<LivingEntity> setup) {
 
+    /** Minecraft-Name, dessen Skin der Begleiter "Mini-Blitzi" trägt. */
+    public static final String SKIN_NAME = "Blitzi0702";
+
     private static final Map<String, Species> BY_ID = new LinkedHashMap<>();
     public static final List<Species> ALL;
 
@@ -90,6 +93,12 @@ public record Species(String id, EntityType<? extends LivingEntity> type, Rarity
         add("snowman", EntityType.PARROT, Rarity.LEGENDARY, 0.85f, false, false, -1, "snowman", e -> {});
         add("phoenix", EntityType.PARROT, Rarity.LEGENDARY, 1.1f, true, false, 0xFF7A1A, null,
                 e -> ((ParrotInvoker) e).blitzi$setVariant(Parrot.Variant.GRAY));
+        // Mini-Blitzi: Spieler-Puppe mit dem Minecraft-Skin von Blitzi0702
+        add("blitzi", EntityType.MANNEQUIN, Rarity.LEGENDARY, 0.5f, false, false, -1, null, e -> {
+            e.getEntityData().set(de.blitzi.blitziessentials.mixin.MannequinAccessor.blitzi$profile(),
+                    net.minecraft.world.item.component.ResolvableProfile.createUnresolved(SKIN_NAME));
+            e.getEntityData().set(de.blitzi.blitziessentials.mixin.MannequinAccessor.blitzi$description(), java.util.Optional.empty());
+        });
         ALL = Collections.unmodifiableList(new ArrayList<>(BY_ID.values()));
     }
 

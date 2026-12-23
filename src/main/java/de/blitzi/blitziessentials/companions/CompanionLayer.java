@@ -158,6 +158,8 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
         pose.scale(k, k, k);
         if (xmas()) {
             XmasModels.SANTA_HAT.render(pose, collector, light, armor, 1f);
+        } else if (samuraiHelm()) {
+            CompanionModels.KABUTO.render(pose, collector, light, armor, 1f);
         } else switch (kind) {
             case "ronin" -> SamuraiModels.KASA.render(pose, collector, light, armor, 1f);
             case "ninja" -> SamuraiModels.NINJA.render(pose, collector, light, armor, 1f);
@@ -217,6 +219,11 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
         return "XMAS".equals(de.blitzi.blitziessentials.config.BlitziConfig.get().companions.outfit);
     }
 
+    /** Samurai-Helm-Outfit: jeder Begleiter trägt den Samurai-Helm. */
+    private static boolean samuraiHelm() {
+        return "SAMURAI".equals(de.blitzi.blitziessentials.config.BlitziConfig.get().companions.outfit);
+    }
+
     /** Kopfbedeckung für Tiere: Samurai-Helm oder Weihnachtsmütze. */
     private static void headwear(PoseStack pose, SubmitNodeCollector collector, int light, VoxelModel.Colors armor) {
         if (xmas()) XmasModels.SANTA_HAT.render(pose, collector, light, armor, 1f);
@@ -238,8 +245,8 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
         m.group("arm_l").zRot = (40f + wave * 60f + Mth.sin(t * 0.5f) * 15f * wave) * Mth.DEG_TO_RAD;
         m.group("arm_r").zRot = (-40f - Mth.sin(walkPos * 0.6662f) * 15f * walkSpeed) * Mth.DEG_TO_RAD;
         m.group("scarf_end").xRot = -0.1f - walkSpeed * 0.6f;
-        boolean xmas = xmas();
-        m.group("hat").visible = !xmas;
+        boolean xmas = xmas(), helm = samuraiHelm();
+        m.group("hat").visible = !xmas && !helm;
         VoxelModel.Colors colors = new VoxelModel.Colors(armor.primary(), armor.primary());
 
         pose.pushPose();
@@ -251,6 +258,13 @@ public class CompanionLayer<S extends LivingEntityRenderState, M extends EntityM
             pose.translate(0, -5f / 16f, 0);
             pose.scale(0.7f, 0.7f, 0.7f);
             XmasModels.SANTA_HAT.render(pose, collector, light, armor, 1f);
+            pose.popPose();
+        } else if (helm) {
+            pose.pushPose();
+            m.applyGroupTransform("head", pose);
+            pose.translate(0, -5f / 16f, 0);
+            pose.scale(0.7f, 0.7f, 0.7f);
+            CompanionModels.KABUTO.render(pose, collector, light, armor, 1f);
             pose.popPose();
         }
         pose.popPose();

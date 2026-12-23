@@ -62,12 +62,21 @@ public class CompanionSettingsScreen extends BlitziScreen {
         addRenderableWidget(new ToggleSwitch(leftX, y, colW, 21, Component.translatable("blitziessentials.companions.trail"),
                 () -> cfg.trail, v -> { cfg.trail = v; BlitziConfig.save(); }));
         y += step;
-        // Outfit: Normal (Helm, Strohhut …) oder Weihnachten (Mütze + Schal)
+        // Outfit: Normal (Helm, Strohhut …) → Samurai-Helm → Weihnachten (Mütze + Schal)
         boolean xmas = "XMAS".equals(cfg.outfit);
+        String outfitKey = switch (cfg.outfit) {
+            case "XMAS" -> "xmas";
+            case "SAMURAI" -> "samurai";
+            default -> "normal";
+        };
         addRenderableWidget(new RoundedButton(leftX, y, colW, 21,
-                Component.translatable("blitziessentials.companions.outfit", Component.translatable(xmas ? "blitziessentials.companions.outfit.xmas" : "blitziessentials.companions.outfit.normal")),
+                Component.translatable("blitziessentials.companions.outfit", Component.translatable("blitziessentials.companions.outfit." + outfitKey)),
                 b -> {
-                    cfg.outfit = "XMAS".equals(cfg.outfit) ? "NORMAL" : "XMAS";
+                    cfg.outfit = switch (cfg.outfit) {
+                        case "XMAS" -> "NORMAL";
+                        case "SAMURAI" -> "XMAS";
+                        default -> "SAMURAI";
+                    };
                     BlitziConfig.save();
                     refresh();
                 }).accent(xmas ? Theme.RED : Theme.ACCENT).selected(xmas)

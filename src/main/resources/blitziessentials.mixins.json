@@ -18,6 +18,7 @@
     "GameRendererMixin",
     "GameRendererColorMixin",
     "BiomeColorsMixin",
+    "MannequinAccessor",
     "BlockColorsMixin",
     "BlockRenderDispatcherMixin",
     "PostChainAccessor",
