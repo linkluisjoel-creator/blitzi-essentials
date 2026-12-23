@@ -111,6 +111,10 @@ public class EffectsScreen extends BlitziScreen {
             case XMAS -> {
             }
         }
+        ly += step;
+        // gilt für alle Effekte: keine Effekte bei Bots/NPCs/Lobby-Hitboxen
+        addRenderableWidget(new ToggleSwitch(lx, ly, colW, h, Component.translatable("blitziessentials.effects.real_only"),
+                () -> cfg.effects.realPlayersOnly, v -> { cfg.effects.realPlayersOnly = v; BlitziConfig.save(); }));
 
         // ---- Rechte Spalte: Bestandteile ----
         int ry = panelY + 18;

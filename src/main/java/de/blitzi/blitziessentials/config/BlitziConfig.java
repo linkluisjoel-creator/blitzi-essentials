@@ -191,6 +191,8 @@ public class BlitziConfig {
         public boolean totemOthers = true;
         /** Kill-Effekte: zufällig einen Bestandteil statt aller aktiven zeigen. */
         public boolean killRandom = false;
+        /** Effekte nur bei echten Spielern (nicht bei Bots, NPCs und Lobby-Hitboxen). */
+        public boolean realPlayersOnly = true;
         /** Pop-Zähler pro Spieler (nicht gespeichert). */
         public transient Map<java.util.UUID, Integer> popCounts = new java.util.HashMap<>();
 

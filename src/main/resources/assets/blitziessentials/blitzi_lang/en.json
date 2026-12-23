@@ -310,6 +310,7 @@
   "blitziessentials.effects.pop": "Pop #%s",
   "blitziessentials.effects.preview": "Preview",
   "blitziessentials.effects.preview.tip": "Plays the effect once in front of you (only you see it).",
+  "blitziessentials.effects.real_only": "Real players only",
   "blitziessentials.effects.shake": "Camera shake: %s%%",
   "blitziessentials.effects.shake.tip": "How much the camera shakes on impact. 0% = off.",
   "blitziessentials.effects.totem": "Totem pop",

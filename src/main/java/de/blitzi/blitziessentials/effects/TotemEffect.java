@@ -30,7 +30,8 @@ public final class TotemEffect {
     }
 
     private static boolean appliesTo(Entity entity) {
-        return entity == Minecraft.getInstance().player || BlitziConfig.get().effects.totemOthers;
+        if (entity == Minecraft.getInstance().player) return true;
+        return BlitziConfig.get().effects.totemOthers && RealPlayers.allowsEffects(entity);
     }
 
     /** Wird aufgerufen, wenn ein Totem bei diesem Wesen ausgelöst wurde. */

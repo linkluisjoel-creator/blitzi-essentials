@@ -310,6 +310,7 @@
   "blitziessentials.effects.pop": "Pop #%s",
   "blitziessentials.effects.preview": "Vorschau",
   "blitziessentials.effects.preview.tip": "Spielt den Effekt einmal vor dir ab (nur du siehst ihn).",
+  "blitziessentials.effects.real_only": "Nur bei echten Spielern",
   "blitziessentials.effects.shake": "Kamerawackeln: %s%%",
   "blitziessentials.effects.shake.tip": "Wie stark die Kamera beim Einschlag wackelt. 0 % = aus.",
   "blitziessentials.effects.totem": "Totem-Pop",
