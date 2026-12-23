@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /**
  * Erkennt echte Spieler – im Gegensatz zu Bots, NPCs und Hitboxen (z. B. Duell-Warteschlangen in Lobbys).
- * Ein echter Spieler ist ein Spieler-Wesen, das in der Tab-Liste steht, einen gültigen Namen hat
+ * Ein echter Spieler ist ein Spieler-Wesen, das sichtbar in der Tab-Liste steht, einen gültigen Namen hat
  * und keine NPC-UUID (Version 2, wie bei Citizens) benutzt.
  */
 public final class RealPlayers {
@@ -33,7 +33,12 @@ public final class RealPlayers {
         if (name == null || !NAME.matcher(name).matches()) return false;
         if (mc.getConnection() == null) return false;
         PlayerInfo info = mc.getConnection().getPlayerInfo(p.getUUID());
-        // NPCs stehen meist gar nicht oder nur ohne Spielmodus in der Tab-Liste
-        return info != null && info.getGameMode() != null;
+        // NPCs/Bots stehen meist gar nicht oder nur unsichtbar in der Tab-Liste:
+        // echte Spieler müssen SICHTBAR in der Tab-Liste stehen
+        if (info == null || info.getGameMode() == null) return false;
+        if (!mc.getConnection().getListedOnlinePlayers().contains(info)) return false;
+        // Bots/NPCs tragen oft denselben Namen wie ein anderer Eintrag (z. B. Kopie des eigenen Skins)
+        if (p.getUUID().equals(mc.player.getUUID())) return false;
+        return true;
     }
 }

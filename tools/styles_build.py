@@ -430,7 +430,13 @@ names = json.load(open(os.path.join(SRC, "names.json"))) if os.path.exists(os.pa
 packs = []
 used_ids = set()
 for f in zips:
-    p = Pack(os.path.join(SRC, f), names.get(f, f))
+    entry = names.get(f, f)
+    # names.json: "Name.zip" oder {"name": "Anzeigename", "id": "feste_id"} (gleiche Namen, eigene IDs)
+    if isinstance(entry, dict):
+        p = Pack(os.path.join(SRC, f), entry["name"] + ".zip")
+        p.id = entry["id"]
+    else:
+        p = Pack(os.path.join(SRC, f), entry)
     if p.id in used_ids:
         n = 2
         while f"{p.id}_{n}" in used_ids:
