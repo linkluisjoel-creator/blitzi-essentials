@@ -332,6 +332,37 @@ public class HubScreen extends BlitziScreen {
         return v;
     }
 
+    /** Kopf des Owners (Minecraft-Skin), wird im Hintergrund geladen. */
+    private static final net.minecraft.world.item.component.ResolvableProfile OWNER =
+            net.minecraft.world.item.component.ResolvableProfile.createUnresolved("Blitzi0702");
+    private static final int HEAD = 10;
+
+    /** Unter dem Titel: "by Blitzi  [Kopf]  Version x" – Hover über den Kopf zeigt "Owner of Blitzi Essentials". */
+    private void renderByline(GuiGraphics g, int mouseX, int mouseY) {
+        int cx = px + pw / 2;
+        int y = py + PAD + Math.round(9 * titleScale) + 3;
+        int hy = y - 1;
+        Component by = Component.translatable("blitziessentials.hub.byline.by");
+        Component ver = Component.translatable("blitziessentials.hub.byline.version", UpdateChecker.currentVersion());
+        int gap = 5;
+        g.drawString(font, by, cx - HEAD / 2 - gap - font.width(by), y, col(Theme.TEXT_DIM), false);
+        g.drawString(font, ver, cx + HEAD / 2 + gap, y, col(Theme.TEXT_DIM), false);
+        int hx = cx - HEAD / 2;
+        boolean hover = overlay() == null && mouseX >= hx - 1 && mouseX < hx + HEAD + 1 && mouseY >= hy - 1 && mouseY < hy + HEAD + 1;
+        try {
+            var skin = net.minecraft.client.Minecraft.getInstance().playerSkinRenderCache().getOrDefault(OWNER).playerSkin();
+            if (hover) RenderUtil.roundedRect(g, hx - 2, hy - 2, HEAD + 4, HEAD + 4, 3, col(Theme.ACCENT));
+            net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, skin, hx, hy, HEAD);
+        } catch (Exception ignored) {
+            // Skin nicht verfügbar → kein Kopf
+        }
+        if (hover) {
+            g.setComponentTooltipForNextFrame(font, java.util.List.of(
+                    Component.translatable("blitziessentials.hub.owner.of").withStyle(s -> s.withColor(Theme.TEXT_DIM & 0xFFFFFF)),
+                    Component.literal("Blitzi Essentials").withStyle(s -> s.withColor(Theme.ACCENT & 0xFFFFFF).withBold(true))), mouseX, mouseY);
+        }
+    }
+
     // ===================== Zeichnen =====================
 
     @Override
@@ -349,8 +380,7 @@ public class HubScreen extends BlitziScreen {
 
         // Titel: "Blitzi" im Farbverlauf (Theme-Akzent), "Essentials" weiß – fett, mit leichtem Schatten
         renderTitleText(g);
-        Component sub = Component.translatable("blitziessentials.hub.byline", UpdateChecker.currentVersion());
-        g.drawCenteredString(font, sub, px + pw / 2, py + PAD + Math.round(9 * titleScale) + 3, col(Theme.TEXT_DIM));
+        renderByline(g, mouseX, mouseY);
 
         renderSidebar(g, mouseX, mouseY, dt, a);
         renderHead(g);
