@@ -88,9 +88,13 @@ public final class HitSoundPlayer {
         } else {
             SoundEvent ev = builtin(sound, event);
             if (ev == null) return;
-            inst = new OwnSimpleSound(SimpleSoundInstance.forUI(ev, pitch * basePitch(sound), volume));
+            inst = new OwnSimpleSound(ev, volume, pitch * basePitch(sound));
         }
-        Minecraft.getInstance().getSoundManager().play(inst);
+        try {
+            Minecraft.getInstance().getSoundManager().play(inst);
+        } catch (Throwable t) {
+            // ein Sound darf nie das Spiel abstürzen lassen
+        }
     }
 
     private static float basePitch(String sound) {
@@ -131,9 +135,10 @@ public final class HitSoundPlayer {
 
     /** Markiert eigene Sounds, damit "Vanilla-Schlag stumm" sie nicht mit stummschaltet. */
     public static final class OwnSimpleSound extends net.minecraft.client.resources.sounds.SimpleSoundInstance {
-        OwnSimpleSound(SimpleSoundInstance base) {
-            super(base.getIdentifier(), base.getSource(), base.getVolume(), base.getPitch(), SoundInstance.createUnseededRandom(),
-                    false, 0, base.getAttenuation(), 0, 0, 0, true);
+        // Werte direkt übergeben: getVolume()/getPitch() einer noch nicht geladenen Instanz würden abstürzen
+        OwnSimpleSound(SoundEvent ev, float volume, float pitch) {
+            super(ev.location(), net.minecraft.sounds.SoundSource.UI, volume, pitch, SoundInstance.createUnseededRandom(),
+                    false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
         }
     }
 
