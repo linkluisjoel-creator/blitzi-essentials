@@ -109,11 +109,15 @@ public final class StylesData {
                 missing.add(itemId + " (kein Style vorhanden)");
                 continue;
             }
+            // im Bereich der Whitelist-Gruppe anzeigen (z. B. Speere unter "Waffen")
+            String sec = StylesWhitelist.sectionOf(itemId);
+            if (sec != null && !sec.equals(c.section())) c = new Category(c.id(), sec, c.de(), c.en(), c.icon(), c.packs(), c.preview());
             CATEGORIES.putIfAbsent(c.id(), c);
         }
         ALL.clear();
-        // leere Bereiche ausblenden (Reihenfolge der Bereiche bleibt)
-        SECTIONS.removeIf(sec -> CATEGORIES.values().stream().noneMatch(c -> c.section().equals(sec)));
+        // Bereiche in der Reihenfolge der Whitelist, leere ausblenden
+        SECTIONS.clear();
+        for (Category c : CATEGORIES.values()) if (!SECTIONS.contains(c.section())) SECTIONS.add(c.section());
         // Packs ohne erlaubtes Item ausblenden
         PACKS.keySet().removeIf(pid -> CATEGORIES.values().stream().noneMatch(c -> c.packs().containsKey(pid)));
         if (!missing.isEmpty()) BlitziEssentialsClient.LOGGER.warn("Blitzi Styles: übersprungen: {}", missing);
