@@ -185,7 +185,12 @@ public class StylesScreen extends BlitziScreen {
             if (selected == null) return 0;
             for (StylesData.Category c : StylesData.categories()) if (c.packs().containsKey(selected) && StylesSelection.favorite(c.id(), selected)) n++;
         } else if (selected != null) {
-            for (String k : StylesSelection.data().favorites) if (k.startsWith(selected + "|")) n++;
+            StylesData.Category sc = StylesData.category(selected);
+            for (String k : StylesSelection.data().favorites) {
+                if (!k.startsWith(selected + "|") || sc == null) continue;
+                String pid = k.substring(selected.length() + 1);
+                if (pid.isEmpty() || sc.packs().containsKey(pid)) n++;
+            }
         }
         return n;
     }
@@ -257,7 +262,9 @@ public class StylesScreen extends BlitziScreen {
     /** Oben in der Mitte: kleine Symbole aller Kategorien, die schon einen Style haben. */
     private void renderLoadout(GuiGraphics g, int mx, int my, float a) {
         RenderUtil.drawScaledLeft(g, font, Component.translatable("blitziessentials.styles.loadout"), gx + 2, top + 1, 0.6f, col(Theme.TEXT_DISABLED));
-        List<String> keys = new ArrayList<>(StylesSelection.data().selected.keySet());
+        // nur erlaubte Items, in der Reihenfolge der Whitelist
+        List<String> keys = new ArrayList<>();
+        for (StylesData.Category cat : StylesData.categories()) if (StylesSelection.get(cat.id()) != null) keys.add(cat.id());
         int x = gx + 2, y = top + 6, max = (gw - 4) / 13;
         if (keys.isEmpty()) {
             RenderUtil.drawScaledLeft(g, font, Component.translatable("blitziessentials.styles.loadout.empty"), x, y + 4, 0.75f, col(Theme.TEXT_DIM));
@@ -446,7 +453,7 @@ public class StylesScreen extends BlitziScreen {
         int hx = x0 + 168;
         Component st = StylesApplier.busy() ? Component.translatable("blitziessentials.styles.applying")
                 : StylesSelection.dirty() ? Component.translatable("blitziessentials.styles.dirty.short")
-                : Component.translatable("blitziessentials.styles.count", StylesSelection.data().applied.size());
+                : Component.translatable("blitziessentials.styles.count", StylesSelection.appliedCount());
         int sc = StylesApplier.busy() || StylesSelection.dirty() ? Theme.ACCENT : Theme.TEXT_DIM;
         sc = StylesSelection.dirty() ? RenderUtil.withAlpha(sc, a * (0.7f + 0.3f * (float) Math.sin(Anim.now() / 160.0))) : col(sc);
         int sw = font.width(st);

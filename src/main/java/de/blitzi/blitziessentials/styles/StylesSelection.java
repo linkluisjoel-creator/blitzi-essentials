@@ -75,7 +75,18 @@ public final class StylesSelection {
         save();
     }
 
+    /** Anzahl der aktiven Styles (nur erlaubte Items). */
+    public static int appliedCount() {
+        return (int) data().applied.keySet().stream().filter(StylesData::allowed).count();
+    }
+
     public static boolean dirty() {
-        return !data().selected.equals(data().applied);
+        // ist noch ein altes, nicht erlaubtes Item im Spiel aktiv → einmal neu anwenden
+        if (data().applied.keySet().stream().anyMatch(k -> !k.equals("sky") && !StylesData.allowed(k))) return true;
+        // nur erlaubte Items zählen (siehe StylesWhitelist)
+        Map<String, String> a = new LinkedHashMap<>(data().selected), b = new LinkedHashMap<>(data().applied);
+        a.keySet().removeIf(k -> !StylesData.allowed(k));
+        b.keySet().removeIf(k -> !StylesData.allowed(k));
+        return !a.equals(b);
     }
 }

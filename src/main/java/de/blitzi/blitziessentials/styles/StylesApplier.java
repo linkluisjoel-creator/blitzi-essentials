@@ -45,6 +45,8 @@ public final class StylesApplier {
         if (busy) return;
         busy = true;
         Map<String, String> sel = new LinkedHashMap<>(StylesSelection.data().selected);
+        // gespeicherte Styles mit nicht erlaubten Items einfach ignorieren
+        sel.keySet().removeIf(k -> !StylesData.allowed(k));
         Minecraft mc = Minecraft.getInstance();
         Path dir = mc.getResourcePackDirectory().resolve(PACK_DIR);
         CompletableFuture.supplyAsync(() -> {

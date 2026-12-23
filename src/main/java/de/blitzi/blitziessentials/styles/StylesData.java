@@ -49,7 +49,10 @@ public final class StylesData {
     }
 
     private static final Map<String, PackInfo> PACKS = new LinkedHashMap<>();
+    /** Nur die erlaubten Kategorien, in der Reihenfolge von {@link StylesWhitelist#ITEMS}. */
     private static final Map<String, Category> CATEGORIES = new LinkedHashMap<>();
+    /** Alles aus index.json (nur zum Aufbauen der Whitelist). */
+    private static final Map<String, Category> ALL = new LinkedHashMap<>();
     private static final List<String> SECTIONS = new ArrayList<>();
     private static boolean loaded;
 
@@ -78,13 +81,48 @@ public final class StylesData {
                 }
                 Map<String, String> preview = new LinkedHashMap<>();
                 for (var pe : c.getAsJsonObject("preview").entrySet()) preview.put(pe.getKey(), pe.getValue().getAsString());
-                CATEGORIES.put(c.get("id").getAsString(), new Category(c.get("id").getAsString(), c.get("section").getAsString(),
+                ALL.put(c.get("id").getAsString(), new Category(c.get("id").getAsString(), c.get("section").getAsString(),
                         c.get("de").getAsString(), c.get("en").getAsString(), c.get("icon").getAsString(), packs, preview));
             }
-            BlitziEssentialsClient.LOGGER.info("Blitzi Styles: {} Packs, {} Kategorien", PACKS.size(), CATEGORIES.size());
+            applyWhitelist();
+            BlitziEssentialsClient.LOGGER.info("Blitzi Styles: {} Packs, {} Kategorien (Whitelist)", PACKS.size(), CATEGORIES.size());
         } catch (Exception e) {
             BlitziEssentialsClient.LOGGER.error("Blitzi Styles: index.json konnte nicht gelesen werden", e);
         }
+    }
+
+    /**
+     * Übernimmt nur die Items aus {@link StylesWhitelist} – genau in deren Reihenfolge.
+     * Fehlende Items (nicht in Minecraft oder ohne Textur in einem Pack) werden übersprungen.
+     * Bereiche und Packs ohne erlaubte Items werden ausgeblendet.
+     */
+    private static void applyWhitelist() {
+        List<String> missing = new ArrayList<>();
+        for (String itemId : StylesWhitelist.ITEMS) {
+            Identifier id = Identifier.tryParse(itemId);
+            if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
+                missing.add(itemId + " (gibt es nicht)");
+                continue;
+            }
+            Category c = ALL.get(StylesWhitelist.categoryId(itemId));
+            if (c == null || c.packs().isEmpty()) {
+                missing.add(itemId + " (kein Style vorhanden)");
+                continue;
+            }
+            CATEGORIES.putIfAbsent(c.id(), c);
+        }
+        ALL.clear();
+        // leere Bereiche ausblenden (Reihenfolge der Bereiche bleibt)
+        SECTIONS.removeIf(sec -> CATEGORIES.values().stream().noneMatch(c -> c.section().equals(sec)));
+        // Packs ohne erlaubtes Item ausblenden
+        PACKS.keySet().removeIf(pid -> CATEGORIES.values().stream().noneMatch(c -> c.packs().containsKey(pid)));
+        if (!missing.isEmpty()) BlitziEssentialsClient.LOGGER.warn("Blitzi Styles: übersprungen: {}", missing);
+    }
+
+    /** Ist diese Kategorie im Menü erlaubt? (gespeicherte Styles mit anderen Items werden ignoriert) */
+    public static boolean allowed(String categoryId) {
+        ensureLoaded();
+        return CATEGORIES.containsKey(categoryId);
     }
 
     public static boolean available() {
