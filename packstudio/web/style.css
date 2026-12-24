@@ -141,3 +141,5 @@ ol{margin:0;padding-left:22px;display:grid;gap:6px}
 @media(max-height:620px){.panel{height:176px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:520px){.inv{grid-template-columns:repeat(6,1fr)}}
+.qs{margin:0 -16px;padding:2px 16px}.qs button{width:92px;border:3px solid transparent}.qs button.on{border-color:var(--pink)}.qs canvas{width:60px;height:60px}
+.homeb #new{min-height:62px;font-size:20px}

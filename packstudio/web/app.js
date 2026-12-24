@@ -34,6 +34,7 @@ const AREAS = [
   ['netherite', 'Netherit-Set', p => /^item\/netherite_(sword|axe|pickaxe|shovel|hoe|spear.*|helmet|chestplate|leggings|boots|ingot)$|equipment\/humanoid(_leggings)?\/netherite$/.test(p)],
   ['gold', 'Gold-Set', p => /^item\/gold(en|_ingot)(_(sword|axe|pickaxe|shovel|hoe|spear.*|helmet|chestplate|leggings|boots))?$|equipment\/humanoid(_leggings)?\/gold$/.test(p)],
   ['iron', 'Eisen-Set', p => /^item\/iron_(sword|axe|pickaxe|shovel|hoe|spear.*|helmet|chestplate|leggings|boots|ingot)$|equipment\/humanoid(_leggings)?\/iron$/.test(p)],
+  ['gear', 'Waffen & Rüstung', p => AREAS.some(a => (a[0] === 'tools' || a[0] === 'armor') && a[2](p))],
   ['tools', 'Alle Waffen & Werkzeuge', p => /^item\/(\w+_(sword|axe|pickaxe|shovel|hoe|spear.*)|mace|trident|bow(_.*)?|crossbow_.*|arrow)$/.test(p)],
   ['armor', 'Ganze Rüstung', p => /^item\/(?!turtle|wolf)\w+_(helmet|chestplate|leggings|boots)$|equipment\/humanoid(_leggings)?\/(?!turtle|leather)\w+$/.test(p)],
   ['ore', 'Erze', p => /^block\/\w+_ore$|^block\/ancient_debris/.test(p)],
@@ -72,7 +73,7 @@ const url = b => URL.createObjectURL(new Blob([b], { type: 'image/png' }));
 
 // ---------- Speichern ----------
 let st; const saveSoon = () => { clearTimeout(st); st = setTimeout(saveNow, 350); };
-const saveNow = async () => { clearTimeout(st); if (!P) return; try { await Packs.save(P); } catch { toast('Speichern ging nicht. Ist der Handyspeicher voll?'); } };
+const saveNow = async () => { clearTimeout(st); if (!P || P.temp) return; try { await Packs.save(P); } catch { toast('Speichern ging nicht. Ist der Handyspeicher voll?'); } };
 const snapshot = () => { hist.push({ tex: { ...P.tex }, meta: { ...P.meta }, ops: { ...P.ops }, ex: { ...P.ex } }); if (hist.length > 25) hist.shift(); };
 const undoAll = () => { const h = hist.pop(); if (!h) return; Object.assign(P, h); saveSoon(); draw(); toast('Rückgängig gemacht'); };
 addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => document.hidden && saveNow());
@@ -126,12 +127,12 @@ async function origSheet() {
 
 // ---------- Start ----------
 async function home() {
-  await saveNow(); P = null; ed = null; hist = []; const L = (await Packs.all()).sort((a, b) => b.upd - a.upd);
+  const old = P; await saveNow(); if (P !== old) return; P = null; ed = null; hist = []; const L = (await Packs.all()).sort((a, b) => b.upd - a.upd);
   app.innerHTML = `<div class="view" style="max-width:none"><div style="overflow-y:auto;height:100%"><header class="hero"><canvas aria-label="3D-Welt mit deinen Texturen, zum Drehen wischen" role="img"></canvas><div><h1>Pack Studio</h1><p>Eigene Texture Packs für Minecraft, direkt am Handy.</p></div></header>
   <div class="body stackv homeb">
+  <button class="btn main wide" id="new">${ic('plus')}Pack erstellen</button>
   ${Packs.orig ? '' : `<div class="note"><b class="px">Echte Minecraft-Items holen</b><span>Einmal laden, dann arbeitest du mit den Originalen von Mojang. Bis dahin siehst du nachgezeichnete Vorlagen.</span><button class="btn" id="orig">Jetzt holen</button></div>`}
-  <button class="btn main wide" id="new">${ic('plus')}Neues Pack</button>
-  <div class="sec"><span>Oder tippe ein Item an und leg los</span><div class="inv">${SHELF.map(n => `<button data-q="${n}" aria-label="${esc(nameOf(n))}"><canvas></canvas></button>`).join('')}</div></div>
+  <div class="sec"><span>Oder nur ein Item ändern: antippen</span><div class="inv">${SHELF.map(n => `<button data-q="${n}" aria-label="${esc(nameOf(n))}"><canvas></canvas></button>`).join('')}</div></div>
   ${L.length ? '<h2>Deine Packs</h2>' : ''}
   ${L.map(p => `<div class="pack"><button class="open" data-id="${p.id}"><img alt="" src="${url(iconOf(p))}"><span><b>${esc(p.name)}</b><span class="dim">${p.ed === 'java' ? 'Java' : 'Bedrock'}, ${Object.keys(p.tex).length} Texturen geändert</span></span></button><button class="ib" data-m="${p.id}" aria-label="Mehr zu ${esc(p.name)}">${ic('more')}</button></div>`).join('')}
   <button class="btn wide" id="imp">Vorhandenes Pack öffnen</button>
@@ -140,7 +141,7 @@ async function home() {
   <p class="dim">Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</p></div></div></div>`;
   { const c = $('.hero canvas'), p = Packs.create('x', 'java'); if (!View3D.create(c, n => Packs.final(p, n), { tilt: false })) { const d = c.cloneNode(); c.replaceWith(d); d.className = 'flat'; diorama(d, p); } }
   $$('[data-q]').forEach(b => { const n = b.dataset.q; itemIcon($('canvas', b), Packs.baseTex(n), n); b.onclick = async () => { const p = L.find(q => q.name === 'Mein Pack') || Packs.create('Mein Pack', 'java'); await Packs.save(p); openPack(p, 'tex'); openEd(n); }; });
-  $('#new').onclick = newSheet; $('#orig').onclick = origSheet;
+  $('#new').onclick = quick; $('#orig').onclick = origSheet;
   $('#imp').onclick = () => pickFile('.zip,.mcpack,.jar,application/zip,application/octet-stream', importPack);
   $$('[data-id]').forEach(b => b.onclick = () => openPack(L.find(p => p.id === b.dataset.id)));
   $$('[data-m]').forEach(b => b.onclick = () => { const p = L.find(q => q.id === b.dataset.m), S = openSheet(p.name, '<button class="btn wide" id="dup">Kopie machen</button><button class="btn wide" id="del">Löschen</button>'); $('#dup', S).onclick = async () => { const n = Packs.create(p.name + ' Kopie', p.ed); await Packs.save({ ...p, id: n.id, u1: n.u1, u2: n.u2, name: n.name, sample: false }); closeSheet(); home(); }; $('#del', S).onclick = () => ask('Pack löschen?', `„${p.name}“ wird von diesem Handy gelöscht. Das geht nicht rückgängig.`, 'Löschen', async () => { await Packs.del(p.id); home(); }); });
@@ -154,14 +155,54 @@ async function importPack(f) {
     await Packs.save(p); openPack(p, 'tex'); toast(Object.keys(r.tex).length + ' Texturen geöffnet');
   } catch (e) { toast(e.message); }
 }
-function newSheet() {
-  let e = 'java', look = 0; const S = openSheet('Neues Pack', `<label class="sec"><span>Name</span><input class="field" id="nn" maxlength="40" placeholder="Mein Pack"></label><div class="sec"><span>Für welches Minecraft?</span><div class="seg" id="ne"><button data-e="java" class="on">Java (PC)</button><button data-e="bedrock">Bedrock (Handy)</button></div></div><div class="sec"><span>Start-Look für PvP-Items</span><div class="strip" id="nl"></div></div><button class="btn main wide" id="go">Los geht’s</button>`);
-  const nl = $('#nl', S), rows = [...Fx.LOOKS.map((l, i) => [i, l.name]), [-1, 'Ohne']];
-  nl.innerHTML = rows.map(([i, n]) => `<button class="look" data-l="${i}" style="width:92px"><canvas></canvas>${n}</button>`).join('');
-  const base = Packs.baseTex('item/diamond_sword'), sel = () => $$('[data-l]', nl).forEach(b => b.classList.toggle('on', +b.dataset.l === look));
-  $$('[data-l]', nl).forEach(b => { const i = +b.dataset.l; drawT($('canvas', b), i < 0 ? base : Fx.look(base, Fx.LOOKS[i], { keepWood: true, path: 'item/diamond_sword' })); b.onclick = () => { look = i; sel(); }; }); sel();
-  $$('[data-e]', S).forEach(b => b.onclick = () => { e = b.dataset.e; $$('[data-e]', S).forEach(x => x.classList.toggle('on', x === b)); });
-  $('#go', S).onclick = async () => { const p = Packs.create($('#nn', S).value.trim() || 'Mein Pack', e); closeSheet(); P = p; if (look >= 0) await runLook('pvp', Fx.LOOKS[look], { strength: 1, keepWood: true }); await Packs.save(p); openPack(p); };
+// Alles auf einem Bildschirm: Farbe, Bereich, speichern
+function quick() {
+  let edition = 'java'; try { edition = localStorage.ps_ed || 'java'; } catch { }
+  P = Packs.create('Mein Pack', edition); P.temp = true; ed = null; hist = []; app.dataset.v = 'quick';
+  let look = Fx.LOOKS.findIndex(l => !l.real), area = 'pvp', real = false, busy = false;
+  const REAL = Fx.LOOKS.find(l => l.real), cols = [...Fx.LOOKS.map((l, i) => [i, l]).filter(l => !l[1].real), ['own', { name: 'Eigene Farbe' }], [-1, { name: 'Original' }]];
+  const cur = () => look === 'own' ? { name: 'Eigene Farbe', ramp: Fx.rampOf(LK.color) } : look < 0 ? null : Fx.LOOKS[look];
+  const strength = () => area === 'all' ? .6 : 1;
+  const make = (t, n, l, re) => { if (l) t = Fx.look(t, l, { strength: strength(), keepWood: true, path: n }); return re ? Fx.real(t, n) : t; };
+  const DEMO = {
+    pvp: 'item/diamond_sword item/netherite_axe item/mace item/bow item/totem_of_undying item/golden_apple item/ender_pearl item/end_crystal item/elytra item/trident block/obsidian item/arrow',
+    gear: 'item/netherite_sword item/diamond_sword item/diamond_axe item/diamond_pickaxe item/bow item/mace item/netherite_helmet item/diamond_chestplate item/diamond_leggings item/diamond_boots item/iron_sword item/golden_axe',
+    all: 'item/diamond_sword item/diamond_chestplate item/totem_of_undying item/golden_apple item/emerald item/diamond_pickaxe block/grass_block_side block/stone block/oak_planks block/diamond_ore block/bricks block/cherry_log',
+  };
+  app.innerHTML = `<div class="view"><header class="top"><button class="ib" id="hb" aria-label="Zur Startseite">${ic('back')}</button><div class="t"><b class="px">Pack erstellen</b></div></header>
+  <div class="body stackv"><div class="show" role="img" aria-label="Vorschau"></div>
+  <div class="sec"><h2>1. Farbe</h2><div class="strip qs">${cols.map(([i, l]) => `<button class="look" data-l="${i}"><canvas></canvas>${l.name}</button>`).join('')}</div></div>
+  <div class="sec"><h2>2. Was ändern?</h2><div class="seg"><button data-a="pvp">PvP-Items</button><button data-a="gear">Waffen &amp; Rüstung</button><button data-a="all">Alles</button></div><button class="sw flat" id="qr" role="switch" aria-checked="false"><span class="grow"><b>Realistisch</b><span class="dim">Mehr Licht und Tiefe</span></span><i></i></button></div>
+  <div class="sec"><h2>3. Dein Minecraft</h2><div class="seg"><button data-e="java">Java (PC)</button><button data-e="bedrock">Bedrock (Handy)</button></div></div></div>
+  <div class="foot"><button class="btn main wide" id="qs"></button><div class="row"><button class="btn small grow" id="qg">Im Spiel ansehen</button><button class="btn small grow" id="qm">Mehr einstellen</button></div></div></div>`;
+  const mark = (sel, key, val) => $$(sel, app).forEach(b => { const on = b.dataset[key] === String(val); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const upd = () => {
+    $('.show').replaceChildren(...DEMO[area].split(' ').map(n => { const c = document.createElement('canvas'); itemIcon(c, make(Packs.baseTex(n), n, cur(), real), n); return c; }));
+    mark('[data-l]', 'l', look); mark('[data-a]', 'a', area); mark('[data-e]', 'e', P.ed); $('#qr').setAttribute('aria-checked', real);
+    const none = !cur() && !real; $('#qs').disabled = $('#qg').disabled = none; $('#qs').textContent = none ? 'Wähle zuerst eine Farbe' : 'Pack speichern';
+  };
+  const icons = () => { const n = 'item/diamond_sword', t = Packs.baseTex(n); cols.forEach(([i, l]) => drawT($(`.qs [data-l="${i}"] canvas`), make(t, n, i === 'own' ? { ramp: Fx.rampOf(LK.color) } : i < 0 ? null : l, false))); };
+  // Erst jetzt wirklich auf alle Texturen anwenden
+  const apply = async () => {
+    if (busy) return false;
+    busy = true; const me = P, main = $('#qs'), l = cur(), steps = (l ? 1 : 0) + (real ? 1 : 0); let done = 0;
+    $$('button', app).forEach(b => b.disabled = b.id !== 'hb'); P.tex = {}; P.meta = {}; P.ops = {};
+    const say = q => main.textContent = `Einen Moment … ${Math.round((done + q) / (steps || 1) * 100)} %`; say(0);
+    if (l) { await runLook(area, l, { strength: strength(), keepWood: true }, say); done++; }
+    if (real && P === me) await runLook(area, REAL, { strength: 1 }, say);
+    busy = false; if (P !== me) return false;
+    $$('button', app).forEach(b => b.disabled = false); return true;
+  };
+  const keep = async () => { const used = new Set((await Packs.all()).map(p => p.name)), base = (cur()?.name || 'Realistisch') + '-Pack'; let n = base, i = 2; while (used.has(n)) n = `${base} ${i++}`; P.name = n; P.temp = false; await saveNow(); };
+  $('#hb').onclick = () => home();
+  $$('.qs [data-l]').forEach(b => b.onclick = () => { if (b.dataset.l === 'own') return colorSheet(LK.color, c => { LK.color = c; look = 'own'; icons(); upd(); }); look = +b.dataset.l; upd(); });
+  $$('[data-a]', app).forEach(b => b.onclick = () => { area = b.dataset.a; upd(); });
+  $$('[data-e]', app).forEach(b => b.onclick = () => { P.ed = b.dataset.e; try { localStorage.ps_ed = P.ed; } catch { } upd(); });
+  $('#qr').onclick = () => { real = !real; upd(); };
+  $('#qg').onclick = async () => { if (await apply()) { upd(); gameView(); } };
+  $('#qm').onclick = async () => { if (await apply()) { await keep(); openPack(P); } };
+  $('#qs').onclick = async () => { if (await apply()) { await keep(); openPack(P, 'done'); doExport(); } };
+  icons(); upd();
 }
 function openPack(p, t = 'looks') { P = p; tab = t; ed = null; hist = []; query = ''; limit = 90; draw(); }
 
