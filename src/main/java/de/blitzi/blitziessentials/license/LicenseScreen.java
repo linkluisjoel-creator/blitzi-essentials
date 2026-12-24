@@ -137,19 +137,19 @@ public class LicenseScreen extends BlitziScreen {
         RenderUtil.roundedOutline(g, px, py, pw, ph, r, RenderUtil.withAlpha(Theme.PANEL_BORDER, a * 0.6f));
         if (de.blitzi.blitziessentials.gui.Xmas.on()) de.blitzi.blitziessentials.gui.Xmas.window(g, px, py, pw, r, a);
 
-        // Titel: "Blitzi" im Verlauf, "Essentials" weiß
-        Component t1 = Component.literal("Blitzi ").withStyle(ChatFormatting.BOLD);
+        // Titel: "BLZ" in Akzentfarbe, "Essentials" weiß (Styles: "Blitzi Styles")
+        String word = product == LicenseManager.Product.STYLES ? "Blitzi" : "BLZ";
+        Component t1 = Component.literal(word + " ").withStyle(ChatFormatting.BOLD);
         Component t2 = Component.literal(product == LicenseManager.Product.STYLES ? "Styles" : "Essentials").withStyle(ChatFormatting.BOLD);
         float s = 1.5f;
         float tw = (font.width(t1) + font.width(t2)) * s;
         g.pose().pushMatrix();
         g.pose().translate(px + (pw - tw) / 2f, py + PAD);
         g.pose().scale(s, s);
-        String word = "Blitzi";
         int cx = 0, n = word.length() - 1;
         for (int i = 0; i < word.length(); i++) {
             Component ch = Component.literal(String.valueOf(word.charAt(i))).withStyle(ChatFormatting.BOLD);
-            int c = Anim.lerpColor(Theme.ACCENT, Theme.ACCENT_2, Theme.ACCENT_MODE == 0 ? 0f : i / (float) n);
+            int c = Theme.ACCENT;
             g.drawString(font, ch, cx, 0, col(c), true);
             cx += font.width(ch);
         }

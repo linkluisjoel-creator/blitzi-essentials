@@ -41,7 +41,9 @@
     "SoundBufferLibraryMixin",
     "SoundManagerMixin",
     "WaterFogMixin",
-    "LightningBoltSilentMixin"
+    "LightningBoltSilentMixin",
+    "ChatComponentAccessor",
+    "BossHealthOverlayAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

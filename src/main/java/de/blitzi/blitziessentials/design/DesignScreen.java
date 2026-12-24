@@ -85,6 +85,18 @@ public class DesignScreen extends OptionsScreen {
         return d.custom;
     }
 
+    /** Setzt die Akzentfarbe des aktiven Designs (bei "Clean" direkt, sonst als eigenes Theme). */
+    private static void setAccent(int rgb) {
+        Design d = d();
+        if ("clean".equals(d.theme)) {
+            d.accent = rgb & 0xFFFFFF;
+        } else {
+            Design.Colors c = editable();
+            c.accent = c.accent2 = 0xFF000000 | rgb;
+            c.accentMode = 0;
+        }
+    }
+
     // ===================== Aufbau der Reiter =====================
 
     @Override
@@ -108,22 +120,25 @@ public class DesignScreen extends OptionsScreen {
     }
 
     private void buildColors(Builder b, Design d) {
+        b.header(t("accent"));
+        // Die eine Akzentfarbe: gilt für Menüs und HUD
+        int pw = colW();
+        b.tip(t("accent.tip")).tall(new de.blitzi.blitziessentials.gui.widget.ColorPalette(0, 0, pw, () -> Themes.active().accent & 0xFFFFFF, c -> {
+            setAccent(c);
+            changed();
+        }), de.blitzi.blitziessentials.gui.widget.ColorPalette.rowsHeight(pw));
         b.header(t("colors"));
-        b.tip(t("slot.tip")).cycle(new Integer[]{0, 1, 2, 3, 4, 5}, () -> slot, v -> slot = v,
+        b.tip(t("slot.tip")).cycle(new Integer[]{0, 1, 2, 4, 5}, () -> slot, v -> slot = v,
                 v -> t("slot", t("slot." + SLOTS[v])));
-        b.tip(t("accent_mode.tip")).cycle(MODES, () -> Themes.active().accentMode, v -> editable().accentMode = v,
-                v -> t("accent_mode", t("accent_mode." + v)));
         int w = colW();
         // Farbwähler nie höher als der sichtbare Bereich (sonst würde er nie ganz angezeigt)
         int areaH = contentBottom() - 2 - contentTop() - topReserved();
         int ph = Math.max(60, Math.min(ColorPicker.heightFor(w), areaH - 6));
         b.tip(t("picker.tip")).tall(new ColorPicker(0, 0, w, ph, false,
                 () -> get(Themes.active(), slot), c -> {
-            set(editable(), slot, c);
+            if (slot == 2 || slot == 3) setAccent(c); else set(editable(), slot, c);
             changed();
         }), ph);
-        b.tip(t("rainbow_speed.tip")).slider(0.2, 4, 0.1, () -> Themes.active().rainbowSpeed, v -> editable().rainbowSpeed = (float) v,
-                v -> t("rainbow_speed", String.format(java.util.Locale.ROOT, "%.1f", v)));
         b.tip(t("save_theme.tip")).button(t("save_theme"), btn -> saveAsTheme()).primary();
     }
 
@@ -131,7 +146,6 @@ public class DesignScreen extends OptionsScreen {
         b.header(t("layout"));
         b.tip(t("scale.tip")).slider(0.75, 1.25, 0.05, () -> pendingScale > 0 ? pendingScale : d.uiScale, v -> pendingScale = (float) v,
                 v -> t("scale", Math.round(v * 100)));
-        b.tip(t("radius.tip")).slider(0, 10, 1, () -> d.radius, v -> d.radius = (int) v, v -> t("radius", (int) v));
         b.tip(t("compact.tip")).toggle("blitziessentials.design.compact", () -> d.compact, v -> {
             d.compact = v;
             rebuildLater = true;
@@ -313,7 +327,7 @@ public class DesignScreen extends OptionsScreen {
 
     /** Fünf kleine Farbfelder eines Themes. */
     private static void swatches(GuiGraphics g, Design.Colors c, int x, int y, int size, float a) {
-        int[] cols = {c.background, c.panel, c.accent, c.accent2, c.text};
+        int[] cols = {c.background, c.panel, c.accent, c.text};
         for (int i = 0; i < cols.length; i++) {
             RenderUtil.roundedBox(g, x + i * (size - 1), y, size, size, 2,
                     RenderUtil.withAlpha(cols[i] | 0xFF000000, a), RenderUtil.withAlpha(0x60000000, a));
@@ -335,7 +349,7 @@ public class DesignScreen extends OptionsScreen {
         // Mini-Fenster
         int px = x1 + 6, py = y1 + 6, pw = w - 12, ph = y2 - y1 - 12;
         RenderUtil.roundedBox(g, px, py, pw, ph, Theme.radius(20) + 2, col(Theme.PANEL), col(Theme.PANEL_BORDER));
-        g.drawString(font, "Blitzi", px + (pw - font.width("Blitzi")) / 2, py + 6, col(Theme.TEXT), false);
+        g.drawString(font, "BLZ", px + (pw - font.width("BLZ")) / 2, py + 6, col(Theme.TEXT), false);
         UI.accentLine(g, px + pw / 2 - 18, py + 16, 36, 2, a);
         // Karte
         int cy = py + 24;
@@ -398,7 +412,7 @@ public class DesignScreen extends OptionsScreen {
             // Akzent-Streifen (Verlauf, wenn das Theme einen hat)
             int steps = 8;
             for (int i = 0; i < steps; i++) {
-                int col = c.accentMode == 1 ? Anim.lerpColor(c.accent | 0xFF000000, c.accent2 | 0xFF000000, i / (float) (steps - 1)) : c.accent | 0xFF000000;
+                int col = c.accent | 0xFF000000;
                 g.fill(x + 6, y + 5 + i * (h - 10) / steps, x + 9, y + 5 + (i + 1) * (h - 10) / steps, RenderUtil.withAlpha(col, a));
             }
             g.drawString(font, getMessage(), x + 14, y + 6, RenderUtil.withAlpha(c.text | 0xFF000000, a), false);

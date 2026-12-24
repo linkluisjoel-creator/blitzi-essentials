@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "blitziessentials",
   "version": "${version}",
-  "name": "Blitzi Essentials",
+  "name": "BLZ Essentials",
   "description": "Clientseitige Komfort-Funktionen mit eigenem Hauptmenü (Taste M). Erste Funktion: Slot Lock.",
   "authors": ["Blitzi"],
   "license": "MIT",

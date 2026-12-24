@@ -31,7 +31,7 @@ public class HudEditorScreen extends Screen {
 
     private static final int SNAP = 4;        // Einrast-Abstand in Pixeln
     private static final int EDGE_MARGIN = 2; // Abstand zum Bildschirmrand beim Einrasten
-    private static final List<String> BUILTIN = List.of("PvP", "Clean", "Aufnahme");
+    private static final List<String> BUILTIN = HudConfig.BUILTIN;
 
     @Nullable private final Screen parent;
 
@@ -61,7 +61,7 @@ public class HudEditorScreen extends Screen {
 
     /** Anzeigename eines Profils: eingebaute Profile werden übersetzt, eigene bleiben wie benannt. */
     private static Component profileName(String name) {
-        return BUILTIN.contains(name) ? t("profile.name." + name.toLowerCase(java.util.Locale.ROOT)) : Component.literal(name);
+        return BUILTIN.contains(name) ? t("template." + name.toLowerCase(java.util.Locale.ROOT)) : Component.literal(name);
     }
 
     private static Component t(String key, Object... args) {
@@ -88,43 +88,64 @@ public class HudEditorScreen extends Screen {
         }
     }
 
-    /** Werkzeugleiste in der Bildschirmmitte. */
+    /** Werkzeugleiste in der Bildschirmmitte: oben die drei Vorlagen, darunter die Werkzeuge. */
     private void initToolbar() {
         var d = HudConfig.data();
         List<RoundedButton> buttons = new ArrayList<>();
-        buttons.add(new RoundedButton(0, 0, 0, 18, t("elements"), b -> {
-            showList = true;
-            rebuildWidgets();
-        }).accent(Theme.BLUE));
-        buttons.add(new RoundedButton(0, 0, 0, 18, t("profile", profileName(d.active)), b -> {
-            List<String> names = new ArrayList<>(d.profiles.keySet());
-            d.active = names.get((names.indexOf(d.active) + 1) % names.size());
+        // Vorlagen: Minimal, PvP, Voll
+        for (String tpl : BUILTIN) {
+            buttons.add(new RoundedButton(0, 0, 0, 18, t("template." + tpl.toLowerCase(Locale.ROOT)), b -> {
+                d.active = tpl;
+                HudConfig.save();
+                showToast(t("profile.switched", profileName(tpl)));
+                rebuildWidgets();
+            }).selected(tpl.equals(d.active)).tooltip(t("template." + tpl.toLowerCase(Locale.ROOT) + ".tip")));
+        }
+        // eigenes Profil (wenn aktiv) weiterschalten
+        buttons.add(new RoundedButton(0, 0, 0, 18, BUILTIN.contains(d.active) ? t("profile.own") : t("profile", profileName(d.active)), b -> {
+            List<String> names = new ArrayList<>();
+            for (String n : d.profiles.keySet()) if (!BUILTIN.contains(n)) names.add(n);
+            if (names.isEmpty()) {
+                openNewProfile();
+                return;
+            }
+            int i = names.indexOf(d.active);
+            d.active = names.get((i + 1) % names.size());
             HudConfig.save();
             showToast(t("profile.switched", profileName(d.active)));
             rebuildWidgets();
-        }).accent(Theme.PURPLE));
+        }).selected(!BUILTIN.contains(d.active)).tooltip(t("profile.own.tip")));
+        buttons.add(new RoundedButton(0, 0, 0, 18, t("elements"), b -> {
+            showList = true;
+            rebuildWidgets();
+        }));
         buttons.add(new RoundedButton(0, 0, 0, 18, t("profile.new"), b -> openNewProfile()));
         if (!BUILTIN.contains(d.active)) {
             buttons.add(new RoundedButton(0, 0, 0, 18, t("profile.delete"), b -> {
                 d.profiles.remove(d.active);
-                d.active = "PvP";
+                d.active = "Minimal";
                 HudConfig.save();
                 rebuildWidgets();
-            }).confirm(t("sure")));
+            }).danger().confirm(t("sure")));
         }
         buttons.add(new RoundedButton(0, 0, 0, 18, t("export"), b -> openExport()));
         buttons.add(new RoundedButton(0, 0, 0, 18, t("import"), b -> openImport()));
-        buttons.add(new RoundedButton(0, 0, 0, 18, t("reset"), b -> {
+        buttons.add(new RoundedButton(0, 0, 0, 18, t("reset_all"), b -> {
             HudConfig.resetActive();
             showToast(t("reset.done"));
             rebuildWidgets();
-        }).confirm(t("sure")));
+        }).danger().confirm(t("sure")));
+        buttons.add(new RoundedButton(0, 0, 0, 18, t(d.animations ? "anim_on" : "anim_off"), b -> {
+            d.animations = !d.animations;
+            HudConfig.save();
+            rebuildWidgets();
+        }).selected(d.animations).tooltip(t("anim.tip")));
         buttons.add(new RoundedButton(0, 0, 0, 18, t(d.enabled ? "hud_on" : "hud_off"), b -> {
             d.enabled = !d.enabled;
             HudConfig.save();
             rebuildWidgets();
-        }).accent(d.enabled ? Theme.GREEN : Theme.RED).selected(d.enabled));
-        buttons.add(new RoundedButton(0, 0, 0, 18, t("done"), b -> onClose()).accent(Theme.GREEN));
+        }).selected(d.enabled));
+        buttons.add(new RoundedButton(0, 0, 0, 18, t("done"), b -> onClose()).primary());
 
         // Breiten aus dem Text, bei Bedarf auf mehrere Reihen umbrechen
         int maxRow = Math.min(width - 16, 520);
@@ -147,7 +168,7 @@ public class HudEditorScreen extends Screen {
         rows.add(row);
         rowWidths.add(rw);
 
-        barW = rowWidths.stream().max(Integer::compare).orElse(0) + 12;
+        barW = rowWidths.stream().max(Integer::compare).orElse(0) + 2 * Theme.PAD + 8;
         barH = rows.size() * 22 + 18;
         barX = (width - barW) / 2;
         barY = height / 2 - barH / 2 - 10;
@@ -188,76 +209,77 @@ public class HudEditorScreen extends Screen {
         addRenderableWidget(new RoundedButton(panelX + (panelW - 90) / 2, panelY + panelH - 24, 90, 18, t("done"), b -> {
             showList = false;
             rebuildWidgets();
-        }).accent(Theme.GREEN));
+        }).primary());
     }
 
     private static final String[] ALIGNS = {"LEFT", "CENTER", "RIGHT"};
 
-    /** Einstellungen eines Elements (Rechtsklick). */
+    /** Einstellungen eines Elements (Rechtsklick): an/aus, Größe, Deckkraft, Hintergrund, Farbe, Zurücksetzen. */
     private void initElementPanel(HudElement e) {
         HudConfig.ElementSettings s = HudConfig.get(e);
         int colW = Math.min(124, (width - 34) / 2);
-        panelW = colW * 2 + 26;
-        int x1 = 0, x2 = 0; // werden unten gesetzt
-        int rows = 5;
-        panelH = 20 + rows * 21 + 26;
+        int row = 21;
+        panelW = colW * 2 + 2 * Theme.PAD + 14;
+        int palH = ColorPalette.rowsHeight(colW);
+        String[] modes = e.modes();
+        int rightRows = 5 + (modes.length > 0 ? 1 : 0);
+        int leftH = 3 * row + palH + 3;
+        panelH = 20 + Math.max(leftH, rightRows * row) + 26;
         // Panel neben das Element setzen, aber im Bildschirm halten
         float[] b = HudRenderer.bounds(width, height, e, s, true);
         int px = (int) (b[0] + b[2] + 6);
         if (px + panelW > width - 4) px = (int) b[0] - panelW - 6;
         panelX = Mth.clamp(px, 4, Math.max(4, width - panelW - 4));
         panelY = Mth.clamp((int) b[1], 4, Math.max(4, height - panelH - 4));
-        x1 = panelX + 10;
-        x2 = x1 + colW + 6;
+        int x1 = panelX + Theme.PAD + 5;
+        int x2 = x1 + colW + 4;
         int y = panelY + 20;
 
-        // linke Spalte: Größe, Transparenz, Farben, HEX
+        // links: Größe, Deckkraft, Hintergrund-Deckkraft, Wertfarbe
         addRenderableWidget(new RoundedSlider(x1, y, colW, 18, 0.5, 3, 0.05, s.scale,
-                v -> t("scale", String.format(Locale.ROOT, "%.2f", v)), v -> {
+                v -> t("scale", Math.round(v * 100)), v -> {
             s.scale = (float) v;
             HudConfig.save();
         }));
-        addRenderableWidget(RoundedSlider.ofInt(x1, y + 21, colW, 18, 0, 100, 5, Math.round(s.bgAlpha * 100),
+        addRenderableWidget(RoundedSlider.ofInt(x1, y + row, colW, 18, 10, 100, 5, Math.round(s.opacity * 100),
+                v -> t("opacity", v), v -> {
+            s.opacity = v / 100f;
+            HudConfig.save();
+        }));
+        addRenderableWidget(RoundedSlider.ofInt(x1, y + 2 * row, colW, 18, 0, 100, 5, Math.round(s.bgAlpha * 100),
                 v -> t("bg_alpha", v), v -> {
             s.bgAlpha = v / 100f;
             HudConfig.save();
         }));
-        addRenderableWidget(new ColorPalette(x1, y + 42, colW, () -> s.color, c -> {
+        addRenderableWidget(new ColorPalette(x1, y + 3 * row, colW, () -> s.color, c -> {
             s.color = c & 0xFFFFFF;
             HudConfig.save();
-            rebuildWidgets();
         }));
-        int palH = ColorPalette.rowsHeight(colW);
-        EditBox hex = new de.blitzi.blitziessentials.gui.widget.BlitziTextField(font, x1, y + 45 + palH, colW, 16, t("hex"));
-        hex.setMaxLength(7);
-        hex.setValue(RenderUtil.toHex(s.color));
-        hex.setResponder(v -> {
-            int c = RenderUtil.parseHex(v);
-            if (c >= 0) {
-                s.color = c;
-                HudConfig.save();
-            }
-        });
-        addRenderableWidget(hex);
-        panelH = Math.max(panelH, 20 + 45 + palH + 18 + 26);
 
-        // rechte Spalte: Hintergrund, Schatten, Ausrichtung, Modus, Ausblenden
-        addRenderableWidget(new ToggleSwitch(x2, y, colW, 18, t("background"), () -> s.background, v -> {
+        // rechts: An/Aus, Hintergrund, Schatten, Ausrichtung, Modus, Zurücksetzen
+        int ry = y;
+        addRenderableWidget(new ToggleSwitch(x2, ry, colW, 18, t("visible"), () -> s.enabled, v -> {
+            s.enabled = v;
+            HudConfig.save();
+        }));
+        ry += row;
+        addRenderableWidget(new ToggleSwitch(x2, ry, colW, 18, t("background"), () -> s.background, v -> {
             s.background = v;
             HudConfig.save();
         }));
-        addRenderableWidget(new ToggleSwitch(x2, y + 21, colW, 18, t("shadow"), () -> s.shadow, v -> {
+        ry += row;
+        addRenderableWidget(new ToggleSwitch(x2, ry, colW, 18, t("shadow"), () -> s.shadow, v -> {
             s.shadow = v;
             HudConfig.save();
         }));
-        addRenderableWidget(new RoundedButton(x2, y + 42, colW, 18, t("align", t("align." + s.align.toLowerCase(Locale.ROOT))), btn -> {
+        ry += row;
+        addRenderableWidget(new RoundedButton(x2, ry, colW, 18, t("align", t("align." + s.align.toLowerCase(Locale.ROOT))), btn -> {
             int i = java.util.Arrays.asList(ALIGNS).indexOf(s.align);
             s.align = ALIGNS[(i + 1) % ALIGNS.length];
             HudConfig.save();
             rebuildWidgets();
         }));
-        String[] modes = e.modes();
-        int ry = y + 63;
+        ry += row;
         if (modes.length > 0) {
             if (java.util.Arrays.asList(modes).indexOf(s.mode) < 0) s.mode = modes[0];
             addRenderableWidget(new RoundedButton(x2, ry, colW, 18, t("mode", t("mode." + s.mode.toLowerCase(Locale.ROOT))), btn -> {
@@ -266,19 +288,18 @@ public class HudEditorScreen extends Screen {
                 HudConfig.save();
                 rebuildWidgets();
             }));
-            ry += 21;
+            ry += row;
         }
-        addRenderableWidget(new RoundedButton(x2, ry, colW, 18, t("hide"), btn -> {
-            s.enabled = false;
-            HudConfig.save();
-            selected = null;
+        addRenderableWidget(new RoundedButton(x2, ry, colW, 18, t("reset_element"), btn -> {
+            HudConfig.resetElement(e);
+            showToast(t("reset_element.done", e.name()));
             rebuildWidgets();
-        }).accent(Theme.RED));
+        }).danger());
 
         addRenderableWidget(new RoundedButton(panelX + (panelW - 90) / 2, panelY + panelH - 24, 90, 18, t("close"), btn -> {
             selected = null;
             rebuildWidgets();
-        }).accent(Theme.GREEN));
+        }).primary());
     }
 
     // ===================== Profile & Codes =====================
@@ -326,10 +347,21 @@ public class HudEditorScreen extends Screen {
             HudElement e = HudElements.ALL.get(i);
             HudConfig.ElementSettings s = HudConfig.get(e);
             if (!s.enabled) continue;
-            float[] b = HudRenderer.bounds(width, height, e, s, true);
+            float[] b = shown(e, s);
             if (mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + b[3]) return e;
         }
         return null;
+    }
+
+    /** Grenzen {x, y, w, h} so, wie das Element zuletzt gezeichnet wurde (nach dem Ausweichen). */
+    private float[] shown(HudElement e, HudConfig.ElementSettings s) {
+        float[] b = HudRenderer.bounds(width, height, e, s, true);
+        float[] d = HudRenderer.drawn(e);
+        if (d != null) {
+            b[0] = d[0] + Theme.GAP / 2f;
+            b[1] = d[1] + Theme.GAP / 2f;
+        }
+        return b;
     }
 
     private boolean overPanel(double mx, double my) {
@@ -357,7 +389,12 @@ public class HudEditorScreen extends Screen {
                 }
                 return false;
             }
-            float[] b = HudRenderer.bounds(width, height, e, HudConfig.get(e), true);
+            HudConfig.ElementSettings es = HudConfig.get(e);
+            float[] b = shown(e, es);
+            // gespeicherte Position = dort, wo das Element gerade wirklich steht (es springt beim Greifen nicht)
+            float[] raw = HudRenderer.bounds(width, height, e, es, true);
+            es.x = width - raw[2] > 0 ? Mth.clamp(b[0] / (width - raw[2]), 0, 1) : 0;
+            es.y = height - raw[3] > 0 ? Mth.clamp(b[1] / (height - raw[3]), 0, 1) : 0;
             dragging = e;
             grabX = mx - b[0];
             grabY = my - b[1];
@@ -408,7 +445,7 @@ public class HudEditorScreen extends Screen {
             if (o == dragging) continue;
             HudConfig.ElementSettings os = HudConfig.get(o);
             if (!os.enabled) continue;
-            float[] ob = HudRenderer.bounds(width, height, o, os, true);
+            float[] ob = shown(o, os);
             float start = horizontal ? ob[0] : ob[1];
             float len = horizontal ? ob[2] : ob[3];
             targets.add(start);
@@ -491,10 +528,16 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, width, height, 0x99000000); // Spiel abgedunkelt
+        g.fill(0, 0, width, height, 0x88000000); // Spiel abgedunkelt
         // dezente Mittellinien als Orientierung
-        g.fill(width / 2, 0, width / 2 + 1, height, 0x18FFFFFF);
-        g.fill(0, height / 2, width, height / 2 + 1, 0x18FFFFFF);
+        g.fill(width / 2, 0, width / 2 + 1, height, 0x14FFFFFF);
+        g.fill(0, height / 2, width, height / 2 + 1, 0x14FFFFFF);
+        // freie Zonen (Fadenkreuz, Hotbar, Chat, Bossleiste, Scoreboard, Trank-Symbole): Elemente weichen dort im Spiel aus
+        SafeZones.update(width, height);
+        for (int i = 0; i < SafeZones.count(); i++) {
+            float[] z = SafeZones.zone(i);
+            RenderUtil.roundedRect(g, (int) z[0], (int) z[1], (int) (z[2] - z[0]), (int) (z[3] - z[1]), Theme.RADIUS, 0x14FF6B6B);
+        }
     }
 
     @Override
@@ -502,44 +545,57 @@ public class HudEditorScreen extends Screen {
         de.blitzi.blitziessentials.gui.BlitziScreen.resetAlpha();
         de.blitzi.blitziessentials.gui.Theme.tick();
         HudElement hovered = dragging != null ? dragging : (overPanel(mouseX, mouseY) || showList ? null : elementAt(mouseX, mouseY));
+        HudRenderer.beginFrame();
+        if (dragging != null && HudConfig.get(dragging).enabled) {
+            // das gezogene Element zuerst und frei zeichnen – die anderen weichen ihm aus
+            HudConfig.ElementSettings ds = HudConfig.get(dragging);
+            float[] b = HudRenderer.drawPreview(g, dragging, ds, true);
+            RenderUtil.roundedOutline(g, (int) b[0] - 1, (int) b[1] - 1, (int) Math.ceil(b[2]) + 2, (int) Math.ceil(b[3]) + 2, Theme.RADIUS, Theme.ACCENT);
+        }
         for (HudElement e : HudElements.ALL) {
             HudConfig.ElementSettings s = HudConfig.get(e);
-            if (!s.enabled) continue;
-            float[] b = HudRenderer.drawElement(g, e, s, true);
-            int color = e == selected ? Theme.ACCENT : e == hovered ? Theme.GREEN : 0x50FFFFFF;
-            RenderUtil.outline(g, (int) b[0] - 1, (int) b[1] - 1, (int) Math.ceil(b[2]) + 2, (int) Math.ceil(b[3]) + 2, color);
+            if (!s.enabled || e == dragging) continue;
+            float[] b = HudRenderer.drawPreview(g, e, s, false);
+            int color = e == selected || e == hovered ? Theme.ACCENT : 0x30FFFFFF;
+            RenderUtil.roundedOutline(g, (int) b[0] - 1, (int) b[1] - 1, (int) Math.ceil(b[2]) + 2, (int) Math.ceil(b[3]) + 2, Theme.RADIUS, color);
         }
 
-        // Hilfslinien
-        for (int x : guideX) g.fill(x, 0, x + 1, height, 0xC03DDC84);
-        for (int y : guideY) g.fill(0, y, width, y + 1, 0xC03DDC84);
+        // Hilfslinien beim Einrasten
+        int guide = RenderUtil.withAlpha(Theme.ACCENT, 0.8f);
+        for (int x : guideX) g.fill(x, 0, x + 1, height, guide);
+        for (int y : guideY) g.fill(0, y, width, y + 1, guide);
 
         // Panels
         if (barW > 0) {
-            RenderUtil.roundedBox(g, barX, barY, barW, barH, 6, Theme.PANEL, Theme.PANEL_BORDER);
-            g.drawCenteredString(font, title, width / 2, barY + 5, Theme.TEXT);
+            RenderUtil.roundedBox(g, barX, barY, barW, barH, Theme.RADIUS, Theme.PANEL, Theme.PANEL_BORDER);
+            g.drawString(font, title, barX + Theme.PAD + 4, barY + 5, Theme.TEXT_DIM, false);
         }
         if (panelW > 0) {
-            RenderUtil.roundedBox(g, panelX, panelY, panelW, panelH, 6, Theme.PANEL, Theme.PANEL_BORDER);
+            RenderUtil.roundedBox(g, panelX, panelY, panelW, panelH, Theme.RADIUS, Theme.PANEL, Theme.PANEL_BORDER);
             Component head = selected != null ? selected.name() : t("elements");
-            g.drawCenteredString(font, head, panelX + panelW / 2, panelY + 6, Theme.TEXT);
+            g.drawString(font, head, panelX + Theme.PAD + 5, panelY + 6, Theme.TEXT, false);
         }
 
         super.render(g, mouseX, mouseY, partialTick);
 
         // Hinweis unten
         if (dragging == null && selected == null && !showList) {
-            g.drawCenteredString(font, t("hint"), width / 2, height - 12, Theme.TEXT_DIM);
+            var lines = font.split(t("hint"), width - 16);
+            for (int i = 0; i < lines.size(); i++) {
+                var l = lines.get(i);
+                g.drawString(font, l, (width - font.width(l)) / 2, height - 12 - (lines.size() - 1 - i) * 10, Theme.TEXT_DIM, false);
+            }
         }
-        if (hovered != null && dragging == null) {
-            String pct = String.format(Locale.ROOT, "%s  %d%% / %d%%  ×%.2f", hovered.name().getString(),
-                    Math.round(HudConfig.get(hovered).x * 100), Math.round(HudConfig.get(hovered).y * 100), HudConfig.get(hovered).scale);
-            g.drawString(font, pct, mouseX + 10, mouseY - 12, Theme.TEXT, true);
+        if (hovered != null && dragging == null && selected == null) {
+            String name = hovered.name().getString();
+            int tw = font.width(name) + 2 * Theme.PAD;
+            RenderUtil.roundedRect(g, mouseX + 8, mouseY - 14, tw, 12, Theme.RADIUS, Theme.PANEL);
+            g.drawString(font, name, mouseX + 8 + Theme.PAD, mouseY - 12, Theme.TEXT, false);
         }
         if (toast != null && System.currentTimeMillis() < toastUntil) {
-            int tw = font.width(toast) + 16;
-            RenderUtil.roundedBox(g, width - tw - 6, 6, tw, 18, 5, Theme.PANEL, Theme.GREEN);
-            g.drawString(font, toast, width - tw + 2, 11, Theme.TEXT, false);
+            int tw = font.width(toast) + 2 * Theme.PAD + 8;
+            RenderUtil.roundedBox(g, width - tw - 6, 6, tw, 18, Theme.RADIUS, Theme.PANEL, Theme.ACCENT);
+            g.drawString(font, toast, width - tw - 6 + Theme.PAD + 4, 11, Theme.TEXT, false);
         }
     }
 }

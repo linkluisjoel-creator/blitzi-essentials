@@ -76,6 +76,6 @@ public class BlitziEssentialsClient implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("Blitzi Essentials geladen!");
+        LOGGER.info("BLZ Essentials geladen!");
     }
 }

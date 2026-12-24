@@ -27,6 +27,9 @@ import java.util.Map;
 public final class HudConfig {
     private HudConfig() {}
 
+    /** Eingebaute Vorlagen. Standard ist "Minimal". */
+    public static final List<String> BUILTIN = List.of("Minimal", "PvP", "Voll");
+
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("blitziessentials").resolve("hud.json");
 
@@ -37,7 +40,10 @@ public final class HudConfig {
         public float scale = 1f;
         public int color = 0xFFFFFF;
         public boolean background = true;
-        public float bgAlpha = 0.35f;
+        /** Deckkraft des Hintergrunds (Standard 60 %). */
+        public float bgAlpha = de.blitzi.blitziessentials.gui.Theme.HUD_BG_ALPHA;
+        /** Deckkraft des ganzen Elements (Text und Hintergrund). */
+        public float opacity = 1f;
         public boolean shadow = true;
         /** LEFT, CENTER, RIGHT */
         public String align = "LEFT";
@@ -58,6 +64,7 @@ public final class HudConfig {
             c.color = color;
             c.background = background;
             c.bgAlpha = bgAlpha;
+            c.opacity = opacity;
             c.shadow = shadow;
             c.align = align;
             c.mode = mode;
@@ -67,7 +74,11 @@ public final class HudConfig {
 
     public static class Data {
         public boolean enabled = true;
-        public String active = "PvP";
+        public String active = "Minimal";
+        /** Weiche Animationen im HUD (Einblenden, Breite). */
+        public boolean animations = true;
+        /** Version der Datei (2 = neues Design mit Vorlagen Minimal/PvP/Voll). */
+        public int version = 0;
         public LinkedHashMap<String, LinkedHashMap<String, ElementSettings>> profiles = new LinkedHashMap<>();
     }
 
@@ -79,7 +90,7 @@ public final class HudConfig {
 
     /** Layout des aktiven Profils. */
     public static Map<String, ElementSettings> layout() {
-        return data.profiles.computeIfAbsent(data.active, k -> defaultLayout("PvP"));
+        return data.profiles.computeIfAbsent(data.active, k -> defaultLayout(BUILTIN.contains(k) ? k : "Minimal"));
     }
 
     /** Einstellungen eines Elements im aktiven Profil (wird bei Bedarf angelegt). */
@@ -98,8 +109,9 @@ public final class HudConfig {
             data = new Data();
         }
         if (data.profiles == null) data.profiles = new LinkedHashMap<>();
-        for (String p : List.of("PvP", "Clean", "Aufnahme")) data.profiles.computeIfAbsent(p, HudConfig::defaultLayout);
-        if (data.active == null || !data.profiles.containsKey(data.active)) data.active = "PvP";
+        if (data.version < 2) migrate();
+        for (String p : BUILTIN) data.profiles.computeIfAbsent(p, HudConfig::defaultLayout);
+        if (data.active == null || !data.profiles.containsKey(data.active)) data.active = "Minimal";
         for (var layout : data.profiles.values()) {
             layout.values().removeIf(java.util.Objects::isNull);
             for (ElementSettings s : layout.values()) {
@@ -107,6 +119,7 @@ public final class HudConfig {
                 s.y = Mth.clamp(s.y, 0, 1);
                 s.scale = Mth.clamp(s.scale, 0.5f, 3f);
                 s.bgAlpha = Mth.clamp(s.bgAlpha, 0, 1);
+                s.opacity = s.opacity <= 0 ? 1f : Mth.clamp(s.opacity, 0.1f, 1f);
                 if (s.align == null) s.align = "LEFT";
                 if (s.mode == null) s.mode = "";
             }
@@ -124,25 +137,76 @@ public final class HudConfig {
         }
     }
 
-    /** Standard-Layout eines eingebauten Profils. */
+    /**
+     * Einmalige Umstellung auf das neue Design (Version 2). Nichts geht verloren:
+     *  - die alten Profile "Clean" und "Aufnahme" bleiben als eigene Profile erhalten,
+     *  - das alte "PvP"-Profil bleibt als "PvP (alt)", wenn der Spieler es benutzt hat,
+     *  - nur der alte, nie geänderte Hintergrund-Standard (35 %) wird zum neuen Standard (60 %).
+     */
+    private static void migrate() {
+        LinkedHashMap<String, LinkedHashMap<String, ElementSettings>> old = data.profiles;
+        LinkedHashMap<String, LinkedHashMap<String, ElementSettings>> fresh = new LinkedHashMap<>();
+        boolean used = !old.isEmpty();
+        for (var en : old.entrySet()) {
+            if (en.getValue() == null) continue;
+            for (ElementSettings s : en.getValue().values()) {
+                if (s != null && Math.abs(s.bgAlpha - 0.35f) < 0.001f) s.bgAlpha = de.blitzi.blitziessentials.gui.Theme.HUD_BG_ALPHA;
+            }
+            String name = switch (en.getKey()) {
+                case "PvP" -> "PvP (alt)";
+                case "Minimal", "Voll" -> en.getKey() + " (alt)";
+                default -> en.getKey();
+            };
+            fresh.put(name, en.getValue());
+        }
+        String act = data.active;
+        data.profiles = fresh;
+        for (String p : BUILTIN) data.profiles.put(p, defaultLayout(p));
+        // Wer schon ein HUD hatte, behält sein Layout aktiv (umbenannt); neue Spieler starten mit "Minimal"
+        if (used && act != null) {
+            String renamed = "PvP".equals(act) ? "PvP (alt)" : act;
+            data.active = data.profiles.containsKey(renamed) ? renamed : "Minimal";
+        } else {
+            data.active = "Minimal";
+        }
+        data.version = 2;
+    }
+
+    /** Welche Elemente eine Vorlage zeigt. */
+    private static final List<String> MINIMAL = List.of("fps", "ping", "totems", "armor");
+    private static final List<String> PVP = List.of("fps", "ping", "cps", "totems", "crystals", "pearls", "gapples", "armor", "keystrokes");
+
+    /** Standard-Layout einer Vorlage (Minimal, PvP, Voll). */
     public static LinkedHashMap<String, ElementSettings> defaultLayout(String profile) {
         LinkedHashMap<String, ElementSettings> m = new LinkedHashMap<>();
         for (HudElement e : HudElements.ALL) {
             ElementSettings s = e.defaults();
             s.enabled = switch (profile) {
-                case "Clean" -> List.of("fps", "coords").contains(e.id());
-                case "Aufnahme" -> List.of("keystrokes", "cps").contains(e.id());
-                default -> s.enabled;
+                case "PvP" -> PVP.contains(e.id());
+                case "Voll" -> true;
+                default -> MINIMAL.contains(e.id());
             };
+            if (e.id().equals("keystrokes") && profile.equals("Voll")) s.mode = "CPS";
             m.put(e.id(), s);
         }
+        // Voll: CPS steht schon auf den Tasten → das einzelne CPS-Element entfällt (keine doppelten Infos)
+        if (profile.equals("Voll")) m.get("cps").enabled = false;
         return m;
     }
 
-    /** Setzt das aktive Profil auf sein Standard-Layout zurück. */
+    /** Setzt das aktive Profil auf seine Vorlage zurück (eigene Profile auf "Minimal"). */
     public static void resetActive() {
         String name = data.active;
-        data.profiles.put(name, defaultLayout(List.of("PvP", "Clean", "Aufnahme").contains(name) ? name : "PvP"));
+        data.profiles.put(name, defaultLayout(BUILTIN.contains(name) ? name : "Minimal"));
+        save();
+    }
+
+    /** Setzt ein einzelnes Element im aktiven Profil auf die Vorlage zurück. */
+    public static void resetElement(HudElement e) {
+        String name = data.active;
+        ElementSettings def = defaultLayout(BUILTIN.contains(name) ? name : "Minimal").get(e.id());
+        if (def != null) def.enabled = true; // zurücksetzen heißt nicht ausblenden
+        layout().put(e.id(), def != null ? def : e.defaults());
         save();
     }
 

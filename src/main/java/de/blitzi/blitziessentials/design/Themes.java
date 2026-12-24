@@ -18,6 +18,8 @@ public final class Themes {
     public static final Map<String, Design.Colors> PRESETS = new LinkedHashMap<>();
 
     static {
+        // Clean (Standard): dunkles Anthrazit, eine Akzentfarbe (im Design-Menü einstellbar), dezente Ränder
+        PRESETS.put("clean", new Design.Colors(0xFF0E0F12, 0xFF1C1D21, 0xFF4DA3FF, 0xFF4DA3FF, 0xFFFFFFFF, 0xFF2C2E34, 0));
         // Weihnachten: Tannengrün mit Rot und Gold, Schnee und Lichterkette
         PRESETS.put("weihnachten", new Design.Colors(0xFF07140E, 0xFF10261B, 0xFFE8383F, 0xFFF2C94C, 0xFFFFFFFF, 0xFF2E5A42, 1));
         // Sakura: dunkles Violett mit rosa Kirschblüten (Standard), Titel-Verlauf pink → rot
@@ -48,6 +50,11 @@ public final class Themes {
     /** Farben des gewählten Themes. */
     public static Design.Colors active() {
         Design d = design();
+        if ("clean".equals(d.theme)) {
+            Design.Colors c = PRESETS.get("clean");
+            c.accent = c.accent2 = 0xFF000000 | d.accent;
+            return c;
+        }
         return "custom".equals(d.theme) ? d.custom : preset(d.theme);
     }
 
@@ -80,14 +87,18 @@ public final class Themes {
         Theme.ACCENT_BASE = c.accent | 0xFF000000;
         Theme.ACCENT = Theme.ACCENT_BASE;
         Theme.ACCENT_2 = c.accent2 | 0xFF000000;
-        Theme.ACCENT_MODE = c.accentMode;
+        Theme.ACCENT_MODE = 0; // nur eine Akzentfarbe: kein Verlauf, kein Regenbogen
         // Deko: im Sakura-Theme klassisches Kirschblüten-Rosa, sonst ein heller Ton der Akzentfarbe
         Theme.DECO = "sakura".equals(d.theme) ? 0xFFF4A7C3 : mix(c.accent | 0xFF000000, 0xFFFFFFFF, 0.35f);
         Theme.XMAS = "weihnachten".equals(d.theme);
         Theme.RAINBOW_SPEED = c.rainbowSpeed;
         Theme.TEXT_ON_ACCENT = luminance(Theme.ACCENT_BASE) > 0.55f ? 0xFF111111 : 0xFFFFFFFF;
-        Theme.RADIUS = d.radius;
-        Theme.SPACING = d.compact ? 2 : 4;
+        Theme.RADIUS = Theme.RADIUS_STD; // überall gleich (4 px)
+        Theme.SPACING = d.compact ? 2 : Theme.GAP;
+        // HUD im selben Look wie die Menüs: Panel-Farbe mit 60 % Deckkraft, Werte in Textfarbe, Beschriftungen gedämpft
+        Theme.HUD_BG = 0x99000000 | (panel & 0xFFFFFF);
+        Theme.HUD_VALUE = text;
+        Theme.HUD_LABEL = mix(text, panel, 0.3f);
 
         Anim.SPEED = d.animSpeed;
         Anim.HOVER = d.hover;

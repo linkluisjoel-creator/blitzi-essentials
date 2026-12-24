@@ -34,16 +34,8 @@ public final class UI {
         g.fill(x, y, x + w, y + 1, RenderUtil.withAlpha(Theme.HEADER_LINE, alpha));
     }
 
-    /** Akzent-Linie (einfarbig, Verlauf oder Regenbogen je nach Theme). */
+    /** Akzent-Linie (immer einfarbig). */
     public static void accentLine(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        if (Theme.ACCENT_MODE == 0) {
-            RenderUtil.roundedRect(g, x, y, w, h, h / 2, RenderUtil.withAlpha(Theme.ACCENT, alpha));
-            return;
-        }
-        int steps = Math.max(1, w / 3);
-        for (int i = 0; i < steps; i++) {
-            int x0 = x + i * w / steps, x1 = x + (i + 1) * w / steps;
-            g.fill(x0, y, x1, y + h, RenderUtil.withAlpha(Theme.accentAt(i / (float) Math.max(1, steps - 1)), alpha));
-        }
+        RenderUtil.roundedRect(g, x, y, w, h, h / 2, RenderUtil.withAlpha(Theme.ACCENT, alpha));
     }
 }

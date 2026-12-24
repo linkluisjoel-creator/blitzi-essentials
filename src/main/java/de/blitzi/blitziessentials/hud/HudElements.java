@@ -1,5 +1,7 @@
 package de.blitzi.blitziessentials.hud;
 
+import de.blitzi.blitziessentials.gui.RenderUtil;
+import de.blitzi.blitziessentials.gui.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,11 +19,15 @@ import net.minecraft.world.item.Items;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-/** Alle HUD-Elemente. Neue Elemente einfach unten in {@link #ALL} eintragen. */
+/**
+ * Alle HUD-Elemente. Kurze Texte, einfache Symbole, keine doppelten Infos.
+ * Neue Elemente einfach unten in {@link #ALL} eintragen.
+ */
 public final class HudElements {
     private HudElements() {}
 
@@ -29,8 +35,19 @@ public final class HudElements {
         return Minecraft.getInstance();
     }
 
-    private static String tr(String key, Object... args) {
-        return Component.translatable(key, args).getString();
+    // ===================== Übersetzte Beschriftungen (zwischengespeichert) =====================
+
+    private static final Map<String, String> LABELS = new HashMap<>();
+    private static String labelLang = "";
+
+    /** Übersetzung ohne Argumente, nur bei Sprachwechsel neu erzeugt (nicht jedes Bild). */
+    static String L(String key) {
+        String lang = de.blitzi.blitziessentials.lang.BlitziLang.code();
+        if (!lang.equals(labelLang)) {
+            LABELS.clear();
+            labelLang = lang;
+        }
+        return LABELS.computeIfAbsent(key, k -> Component.translatable(k).getString());
     }
 
     // ===================== Zähler (Totem, Kristalle, …) =====================
@@ -51,26 +68,33 @@ public final class HudElements {
     static class Counter extends HudElement {
         private final Item item;
         private final Item alt;
+        private final ItemStack icon;
 
         Counter(String id, Item item, Item alt, boolean on, float x, float y) {
             super(id, on, x, y);
             this.item = item;
             this.alt = alt;
+            this.icon = new ItemStack(item);
         }
 
         @Override
-        protected List<Line> lines(HudConfig.ElementSettings s, boolean preview) {
+        protected void lines(HudConfig.ElementSettings s, boolean preview, List<Line> out) {
             int n = count(item) + (alt != null ? count(alt) : 0);
-            if (n == 0 && !preview) return List.of();
-            return List.of(new Line(new ItemStack(item), String.valueOf(n), n == 0 ? 0xFF5555 : -1));
+            if (n == 0 && !preview) return; // leer → ausgeblendet
+            out.add(new Line(icon, String.valueOf(n), n == 0 ? 0xFF6B6B : -1));
         }
     }
 
     // ===================== Rüstung =====================
 
     static class Armor extends HudElement {
+        private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        private static final ItemStack[] PREVIEW = {new ItemStack(Items.NETHERITE_HELMET), new ItemStack(Items.NETHERITE_CHESTPLATE),
+                new ItemStack(Items.NETHERITE_LEGGINGS), new ItemStack(Items.NETHERITE_BOOTS)};
+        private static final String BAR = "          ";
+
         Armor() {
-            super("armor", true, 0.01f, 0.55f);
+            super("armor", true, 0.005f, 0.62f);
         }
 
         @Override
@@ -78,51 +102,46 @@ public final class HudElements {
             return new String[]{"NUMBER", "BAR"};
         }
 
-        private List<ItemStack> pieces(boolean preview) {
-            List<ItemStack> l = new ArrayList<>();
+        @Override
+        protected void lines(HudConfig.ElementSettings s, boolean preview, List<Line> out) {
             LocalPlayer p = mc().player;
-            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-            for (EquipmentSlot slot : slots) {
-                ItemStack s = p != null ? p.getItemBySlot(slot) : ItemStack.EMPTY;
-                if (!s.isEmpty()) l.add(s);
-            }
-            if (l.isEmpty() && preview) {
-                l = List.of(new ItemStack(Items.NETHERITE_HELMET), new ItemStack(Items.NETHERITE_CHESTPLATE),
-                        new ItemStack(Items.NETHERITE_LEGGINGS), new ItemStack(Items.NETHERITE_BOOTS));
-            }
-            return l;
-        }
-
-        @Override
-        protected List<Line> lines(HudConfig.ElementSettings s, boolean preview) {
-            List<Line> out = new ArrayList<>();
-            for (ItemStack st : pieces(preview)) {
-                if (!st.isDamageableItem()) {
-                    out.add(new Line(st, "", -1));
-                    continue;
+            boolean any = false;
+            for (int i = 0; i < SLOTS.length; i++) {
+                ItemStack st = p != null ? p.getItemBySlot(SLOTS[i]) : ItemStack.EMPTY;
+                if (!st.isEmpty()) {
+                    any = true;
+                    add(s, st, out);
                 }
-                int left = st.getMaxDamage() - st.getDamageValue();
-                float f = (float) left / st.getMaxDamage();
-                String text = s.mode.equals("BAR") ? "          " : String.valueOf(left);
-                out.add(new Line(st, text, conditionColor(f)));
             }
-            return out;
+            if (!any && preview) for (ItemStack st : PREVIEW) add(s, st, out);
+        }
+
+        private static void add(HudConfig.ElementSettings s, ItemStack st, List<Line> out) {
+            if (!st.isDamageableItem()) {
+                out.add(new Line(st, "", -1));
+                return;
+            }
+            int left = st.getMaxDamage() - st.getDamageValue();
+            float f = (float) left / st.getMaxDamage();
+            out.add(new Line(st, "BAR".equals(s.mode) ? BAR : String.valueOf(left), conditionColor(f)));
         }
 
         @Override
-        public void draw(GuiGraphics g, HudConfig.ElementSettings s, int w, boolean preview) {
-            super.draw(g, s, w, preview);
-            if (!s.mode.equals("BAR")) return;
-            // Balken statt Zahlen
+        public void draw(GuiGraphics g, HudConfig.ElementSettings s, List<Line> lines, int w, float alpha) {
+            super.draw(g, s, lines, w, alpha);
+            if (!"BAR".equals(s.mode)) return;
+            // schmale, ruhige Balken statt Zahlen
             int y = PAD;
-            for (ItemStack st : pieces(preview)) {
-                if (st.isDamageableItem()) {
+            for (Line l : lines) {
+                ItemStack st = l.icon();
+                if (st != null && st.isDamageableItem()) {
                     float f = 1f - (float) st.getDamageValue() / st.getMaxDamage();
-                    int bx = s.align.equals("RIGHT") ? PAD : PAD + 18, bw = w - PAD * 2 - 18;
-                    g.fill(bx, y + 6, bx + bw, y + 10, 0xFF202020);
-                    g.fill(bx, y + 6, bx + (int) (bw * f), y + 10, 0xFF000000 | conditionColor(f));
+                    int bx = PAD + ICON + Theme.GAP, bw = w - bx - PAD;
+                    int c = l.color() >= 0 ? 0xFF000000 | l.color() : Theme.ACCENT;
+                    RenderUtil.roundedRect(g, bx, y + 7, bw, 3, 1, RenderUtil.withAlpha(0x40FFFFFF, alpha));
+                    RenderUtil.roundedRect(g, bx, y + 7, Math.max(1, (int) (bw * f)), 3, 1, RenderUtil.withAlpha(c, alpha));
                 }
-                y += 17;
+                y += Theme.HUD_ICON_LINE;
             }
         }
     }
@@ -130,150 +149,171 @@ public final class HudElements {
     // ===================== Item in der Hand =====================
 
     static class HeldItem extends HudElement {
+        private static final ItemStack PREVIEW = new ItemStack(Items.NETHERITE_SWORD);
+
         HeldItem() {
-            super("held_item", false, 0.5f, 0.74f);
+            super("held_item", false, 0.5f, 0.72f);
         }
 
         @Override
-        protected List<Line> lines(HudConfig.ElementSettings s, boolean preview) {
+        protected void lines(HudConfig.ElementSettings s, boolean preview, List<Line> out) {
             LocalPlayer p = mc().player;
             ItemStack st = p != null ? p.getMainHandItem() : ItemStack.EMPTY;
             if (st.isEmpty()) {
-                if (!preview) return List.of();
-                st = new ItemStack(Items.NETHERITE_SWORD);
+                if (!preview) return;
+                st = PREVIEW;
             }
-            if (!st.isDamageableItem()) return List.of(new Line(st, st.getHoverName().getString(), -1));
+            // Nur Haltbarkeit zeigen – der Name steht schon über der Hotbar
+            if (!st.isDamageableItem()) return;
             int left = st.getMaxDamage() - st.getDamageValue();
-            return List.of(new Line(st, left + "/" + st.getMaxDamage(), conditionColor((float) left / st.getMaxDamage())));
+            out.add(new Line(st, String.valueOf(left), conditionColor((float) left / st.getMaxDamage())));
         }
     }
 
-    // ===================== Trank-Effekte =====================
+    // ===================== Trank-Effekte (mit Restzeit; die Symbole zeigt Minecraft selbst) =====================
 
     static class Potions extends HudElement {
         Potions() {
-            super("potions", true, 0.99f, 0.01f);
+            super("potions", false, 0.995f, 0.25f);
         }
 
         @Override
-        protected List<Line> lines(HudConfig.ElementSettings s, boolean preview) {
+        protected void lines(HudConfig.ElementSettings s, boolean preview, List<Line> out) {
             LocalPlayer p = mc().player;
-            List<Line> out = new ArrayList<>();
             if (p != null) {
                 for (MobEffectInstance e : p.getActiveEffects()) {
                     String time = e.isInfiniteDuration() ? "∞" : formatTicks(e.getDuration());
-                    String lvl = e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "";
-                    int color = e.getDuration() < 200 && !e.isInfiniteDuration() ? 0xFF5555 : -1;
-                    out.add(new Line(null, Component.translatable(e.getDescriptionId()).getString() + lvl + "  " + time, color));
+                    String name = L(e.getDescriptionId());
+                    if (e.getAmplifier() > 0) name = name + " " + (e.getAmplifier() + 1);
+                    int color = e.getDuration() < 200 && !e.isInfiniteDuration() ? 0xFF6B6B : -1;
+                    out.add(new Line(null, name, time, color));
                 }
             }
             if (out.isEmpty() && preview) {
-                out.add(new Line(tr("effect.minecraft.strength") + " 2  1:30"));
-                out.add(new Line(tr("effect.minecraft.speed") + " 2  2:45"));
+                out.add(new Line(L("effect.minecraft.strength") + " 2", "1:30"));
+                out.add(new Line(L("effect.minecraft.speed") + " 2", "2:45"));
             }
-            return out;
         }
 
         private static String formatTicks(int ticks) {
             int sec = ticks / 20;
-            return sec / 60 + ":" + String.format(Locale.ROOT, "%02d", sec % 60);
+            return sec / 60 + ":" + (sec % 60 < 10 ? "0" : "") + sec % 60;
         }
     }
 
-    // ===================== Einfache Text-Elemente =====================
+    // ===================== Wert mit Beschriftung =====================
 
-    static class Text extends HudElement {
-        private final java.util.function.Supplier<String> text;
+    /** Beschriftung (übersetzt) + Wert; leerer Wert = ausgeblendet. */
+    static class Value extends HudElement {
+        private final String labelKey;
+        private final java.util.function.Supplier<String> value;
 
-        Text(String id, boolean on, float x, float y, java.util.function.Supplier<String> text) {
+        Value(String id, boolean on, float x, float y, String labelKey, java.util.function.Supplier<String> value) {
             super(id, on, x, y);
-            this.text = text;
+            this.labelKey = labelKey;
+            this.value = value;
         }
 
         @Override
-        protected List<Line> lines(HudConfig.ElementSettings s, boolean preview) {
-            String t = text.get();
-            return t == null || t.isEmpty() ? List.of() : List.of(new Line(t));
+        protected void lines(HudConfig.ElementSettings s, boolean preview, List<Line> out) {
+            String v = value.get();
+            if (v == null || v.isEmpty()) return;
+            out.add(labelKey == null ? new Line(v) : new Line(L(labelKey), v));
         }
     }
 
     static String ping() {
         var conn = mc().getConnection();
-        if (conn == null || mc().player == null) return tr("blitziessentials.hud.ping", "0");
+        if (conn == null || mc().player == null) return "0 ms";
         PlayerInfo info = conn.getPlayerInfo(mc().player.getUUID());
-        return tr("blitziessentials.hud.ping", info != null ? info.getLatency() : 0);
+        return (info != null ? info.getLatency() : 0) + " ms";
     }
 
-    static String coords() {
-        LocalPlayer p = mc().player;
-        if (p == null) return "X 0  Y 64  Z 0";
-        BlockPos pos = p.blockPosition();
-        Direction d = p.getDirection();
-        String axis = switch (d) {
-            case NORTH -> "-Z";
-            case SOUTH -> "+Z";
-            case EAST -> "+X";
-            case WEST -> "-X";
-            default -> "";
-        };
-        String biome = mc().level != null ? mc().level.getBiome(pos).unwrapKey()
-                .map(k -> Component.translatable("biome." + k.identifier().getNamespace() + "." + k.identifier().getPath()).getString()).orElse("") : "";
-        return "X " + pos.getX() + "  Y " + pos.getY() + "  Z " + pos.getZ() + "\n"
-                + tr("blitziessentials.hud.dir." + d.getName()) + " (" + axis + ")  " + biome;
-    }
-
-    /** Text mit mehreren Zeilen ("\n"). */
-    static class MultiText extends HudElement {
-        private final java.util.function.Supplier<String> text;
-
-        MultiText(String id, boolean on, float x, float y, java.util.function.Supplier<String> text) {
-            super(id, on, x, y);
-            this.text = text;
+    /** Koordinaten: "X Y Z" und darunter Himmelsrichtung. */
+    static class Coords extends HudElement {
+        Coords() {
+            super("coords", false, 0.005f, 0.30f);
         }
 
         @Override
-        protected List<Line> lines(HudConfig.ElementSettings s, boolean preview) {
-            List<Line> l = new ArrayList<>();
-            for (String t : text.get().split("\n")) l.add(new Line(t));
-            return l;
+        protected void lines(HudConfig.ElementSettings s, boolean preview, List<Line> out) {
+            LocalPlayer p = mc().player;
+            if (p == null) {
+                out.add(new Line("XYZ", "0 64 0"));
+                return;
+            }
+            BlockPos pos = p.blockPosition();
+            out.add(new Line("XYZ", pos.getX() + " " + pos.getY() + " " + pos.getZ()));
+            Direction d = p.getDirection();
+            String axis = switch (d) {
+                case NORTH -> "-Z";
+                case SOUTH -> "+Z";
+                case EAST -> "+X";
+                case WEST -> "-X";
+                default -> "";
+            };
+            out.add(new Line(L("blitziessentials.hud.dir." + d.getName()), axis));
         }
     }
 
     // ===================== Keystrokes =====================
 
     static class Keystrokes extends HudElement {
-        private static final int K = 18, GAP = 2;
+        private static final int K = 18, KG = 2;
 
         Keystrokes() {
-            super("keystrokes", true, 0.99f, 0.99f);
+            super("keystrokes", false, 0.995f, 0.62f);
         }
 
         @Override
-        public int[] measure(HudConfig.ElementSettings s, boolean preview) {
-            return new int[]{K * 3 + GAP * 2 + PAD * 2, K * 3 + GAP * 3 + 12 + PAD * 2};
+        public String[] modes() {
+            return new String[]{"PLAIN", "CPS"};
         }
 
         @Override
-        public void draw(GuiGraphics g, HudConfig.ElementSettings s, int w, boolean preview) {
+        public boolean ownBackground() {
+            return true;
+        }
+
+        @Override
+        protected void lines(HudConfig.ElementSettings s, boolean preview, List<Line> out) {
+            out.add(KEYS);
+        }
+
+        private static final Line KEYS = new Line("");
+
+        @Override
+        public void measure(HudConfig.ElementSettings s, List<Line> lines, int[] out) {
+            out[0] = K * 3 + KG * 2;
+            out[1] = K * 3 + KG * 3 + 10;
+        }
+
+        @Override
+        public void draw(GuiGraphics g, HudConfig.ElementSettings s, List<Line> lines, int w, float alpha) {
             var o = mc().options;
-            int x0 = PAD, y0 = PAD;
-            key(g, s, x0 + K + GAP, y0, K, K, "W", o.keyUp.isDown());
-            key(g, s, x0, y0 + K + GAP, K, K, "A", o.keyLeft.isDown());
-            key(g, s, x0 + K + GAP, y0 + K + GAP, K, K, "S", o.keyDown.isDown());
-            key(g, s, x0 + 2 * (K + GAP), y0 + K + GAP, K, K, "D", o.keyRight.isDown());
-            int my = y0 + 2 * (K + GAP);
-            int half = (K * 3 + GAP * 2 - GAP) / 2;
-            key(g, s, x0, my, half, K, "LMB " + CpsTracker.left(), o.keyAttack.isDown());
-            key(g, s, x0 + half + GAP, my, half, K, "RMB " + CpsTracker.right(), o.keyUse.isDown());
-            key(g, s, x0, my + K + GAP, K * 3 + GAP * 2, 12, "▬▬", o.keyJump.isDown());
+            boolean cps = "CPS".equals(s.mode);
+            key(g, s, K + KG, 0, K, K, "W", o.keyUp.isDown(), alpha);
+            key(g, s, 0, K + KG, K, K, "A", o.keyLeft.isDown(), alpha);
+            key(g, s, K + KG, K + KG, K, K, "S", o.keyDown.isDown(), alpha);
+            key(g, s, 2 * (K + KG), K + KG, K, K, "D", o.keyRight.isDown(), alpha);
+            int my = 2 * (K + KG);
+            int half = (K * 3 + KG * 2 - KG) / 2;
+            key(g, s, 0, my, half, K, cps ? String.valueOf(CpsTracker.left()) : "LMB", o.keyAttack.isDown(), alpha);
+            key(g, s, half + KG, my, half, K, cps ? String.valueOf(CpsTracker.right()) : "RMB", o.keyUse.isDown(), alpha);
+            key(g, s, 0, my + K + KG, K * 3 + KG * 2, 10, "", o.keyJump.isDown(), alpha);
         }
 
-        private void key(GuiGraphics g, HudConfig.ElementSettings s, int x, int y, int w, int h, String label, boolean down) {
+        private void key(GuiGraphics g, HudConfig.ElementSettings s, int x, int y, int w, int h, String label, boolean down, float alpha) {
             Font font = mc().font;
-            g.fill(x, y, x + w, y + h, down ? 0xC0FFFFFF : ((int) (Math.max(0.25f, s.bgAlpha) * 255) << 24));
-            int c = down ? 0xFF000000 : 0xFF000000 | s.color;
-            String t = font.width(label) > w - 2 ? label.split(" ")[0] : label;
-            g.drawString(font, t, x + (w - font.width(t)) / 2, y + (h - 8) / 2, c, s.shadow && !down);
+            int bg = down ? RenderUtil.withAlpha(Theme.ACCENT, 0.85f * alpha)
+                    : s.background ? RenderUtil.withAlpha((Theme.HUD_BG & 0xFFFFFF) | 0xFF000000, s.bgAlpha * alpha) : 0;
+            RenderUtil.roundedRect(g, x, y, w, h, Theme.RADIUS, bg);
+            if (label.isEmpty()) { // Leertaste: kurze Linie
+                g.fill(x + w / 2 - 8, y + h / 2, x + w / 2 + 8, y + h / 2 + 1, RenderUtil.withAlpha(down ? Theme.TEXT_ON_ACCENT : Theme.HUD_LABEL, alpha));
+                return;
+            }
+            int c = down ? Theme.TEXT_ON_ACCENT : Theme.HUD_VALUE;
+            g.drawString(font, label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, RenderUtil.withAlpha(c, alpha), s.shadow && !down);
         }
     }
 
@@ -283,36 +323,41 @@ public final class HudElements {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 
     public static final List<HudElement> ALL = List.of(
+            new Value("fps", true, 0.005f, 0.01f, "blitziessentials.hud.label.fps", () -> String.valueOf(mc().getFps())),
+            new Value("ping", true, 0.005f, 0.075f, "blitziessentials.hud.label.ping", HudElements::ping),
+            new Value("cps", false, 0.005f, 0.14f, "blitziessentials.hud.label.cps", () -> CpsTracker.left() + " | " + CpsTracker.right()),
+            new Coords(),
+            new Value("speed", false, 0.005f, 0.205f, "blitziessentials.hud.label.speed", () -> String.format(Locale.ROOT, "%.1f", SpeedTracker.speed())),
             new Armor(),
             new HeldItem(),
-            new Counter("totems", Items.TOTEM_OF_UNDYING, null, true, 0.99f, 0.30f),
-            new Counter("crystals", Items.END_CRYSTAL, null, true, 0.99f, 0.41f),
-            new Counter("pearls", Items.ENDER_PEARL, null, true, 0.99f, 0.52f),
-            new Counter("gapples", Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, true, 0.99f, 0.63f),
-            new Counter("obsidian", Items.OBSIDIAN, null, false, 0.90f, 0.30f),
-            new Counter("anchors", Items.RESPAWN_ANCHOR, null, false, 0.90f, 0.41f),
-            new Counter("glowstone", Items.GLOWSTONE, null, false, 0.90f, 0.52f),
+            new Counter("totems", Items.TOTEM_OF_UNDYING, null, true, 0.995f, 0.40f),
+            new Counter("crystals", Items.END_CRYSTAL, null, false, 0.995f, 0.465f),
+            new Counter("pearls", Items.ENDER_PEARL, null, false, 0.995f, 0.53f),
+            new Counter("gapples", Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, false, 0.995f, 0.595f),
+            new Counter("obsidian", Items.OBSIDIAN, null, false, 0.94f, 0.40f),
+            new Counter("anchors", Items.RESPAWN_ANCHOR, null, false, 0.94f, 0.465f),
+            new Counter("glowstone", Items.GLOWSTONE, null, false, 0.94f, 0.53f),
             new Potions(),
-            new Text("fps", true, 0.01f, 0.01f, () -> mc().getFps() + " FPS"),
-            new Text("ping", true, 0.01f, 0.085f, HudElements::ping),
-            new Text("cps", true, 0.01f, 0.16f, () -> CpsTracker.left() + " | " + CpsTracker.right() + " CPS"),
-            new MultiText("coords", false, 0.01f, 0.235f, HudElements::coords),
-            new Text("clock", false, 0.5f, 0.01f, () -> LocalTime.now().format(CLOCK)),
-            new Text("session", false, 0.5f, 0.085f, () -> {
-                long s = (System.currentTimeMillis() - SESSION_START) / 1000;
-                return tr("blitziessentials.hud.session", s / 3600 + ":" + String.format(Locale.ROOT, "%02d:%02d", (s / 60) % 60, s % 60));
-            }),
-            new Text("speed", false, 0.01f, 0.36f, () -> String.format(Locale.ROOT, "%.2f m/s", SpeedTracker.speed())),
             new Keystrokes(),
-            new Text("server", false, 0.5f, 0.16f, () -> {
+            new Value("clock", false, 0.5f, 0.01f, null, () -> LocalTime.now().format(CLOCK)),
+            new Value("session", false, 0.5f, 0.075f, "blitziessentials.hud.label.session", () -> {
+                long s = (System.currentTimeMillis() - SESSION_START) / 1000;
+                return s / 3600 + ":" + String.format(Locale.ROOT, "%02d:%02d", (s / 60) % 60, s % 60);
+            }),
+            new Value("server", false, 0.5f, 0.14f, null, () -> {
                 var server = mc().getCurrentServer();
-                return server != null ? server.ip : tr("blitziessentials.hud.singleplayer");
+                return server != null ? server.ip : L("blitziessentials.hud.singleplayer");
             })
     );
 
     public static HudElement byId(String id) {
         for (HudElement e : ALL) if (e.id().equals(id)) return e;
         return null;
+    }
+
+    /** Index eines Elements in {@link #ALL} (für den Zustand im Renderer). */
+    public static int indexOf(HudElement e) {
+        return ALL.indexOf(e);
     }
 
     /** Geschwindigkeit in Blöcken pro Sekunde (waagerecht). */

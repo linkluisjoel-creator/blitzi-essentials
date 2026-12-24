@@ -14,8 +14,20 @@ import net.minecraft.world.item.ItemStack;
 public final class RenderUtil {
     private RenderUtil() {}
 
-    /** Gefülltes Rechteck mit abgerundeten Ecken (Radius r). */
+    /**
+     * Einheitlicher Radius: jeder "normale" Radius (ab 3 px) wird zum Standard-Radius des Themes (4 px).
+     * Kleine Radien (Balken, Punkte) bleiben, wie sie sind.
+     */
+    public static int norm(int r) {
+        return r >= 3 ? Theme.RADIUS : r;
+    }
+
+    /** Gefülltes Rechteck mit abgerundeten Ecken (Radius r, siehe {@link #norm}). */
     public static void roundedRect(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        rawRect(g, x, y, w, h, norm(r), color);
+    }
+
+    private static void rawRect(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
         if (w <= 0 || h <= 0 || ((color >>> 24) & 0xFF) == 0) return;
         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
         g.fill(x, y + r, x + w, y + h - r, color);
@@ -29,8 +41,9 @@ public final class RenderUtil {
 
     /** Abgerundetes Rechteck mit 1-Pixel-Rahmen (am schönsten mit undurchsichtigen Farben). */
     public static void roundedBox(GuiGraphics g, int x, int y, int w, int h, int r, int fill, int border) {
-        roundedRect(g, x, y, w, h, r, border);
-        roundedRect(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), fill);
+        r = norm(r);
+        rawRect(g, x, y, w, h, r, border);
+        rawRect(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), fill);
     }
 
     /**
@@ -39,6 +52,7 @@ public final class RenderUtil {
      */
     public static void roundedOutline(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
         if (w <= 2 || h <= 2 || ((color >>> 24) & 0xFF) == 0) return;
+        r = norm(r);
         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
         int[] inset = new int[r + 1];
         for (int i = 0; i < r; i++) {

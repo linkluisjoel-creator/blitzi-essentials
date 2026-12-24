@@ -69,10 +69,26 @@ public final class Theme {
     /** Grundfarbe des Akzents (ACCENT wird im Regenbogen-Modus pro Bild daraus berechnet). */
     public static int ACCENT_BASE = ACCENT;
 
-    /** Form und Abstände. */
-    public static int RADIUS = 6;
-    public static int SPACING = 4;
+    /** Form und Abstände – überall gleich (HUD und Menüs). */
+    public static final int RADIUS_STD = 4;
+    public static int RADIUS = RADIUS_STD;
+    /** Innenabstand und Abstand zwischen Elementen. */
+    public static final int PAD = 4;
+    public static final int GAP = 4;
+    public static int SPACING = GAP;
     public static float FONT_SCALE = 1f;
+    /** Dauer aller kurzen Animationen (Einblenden, Größenänderung) in Millisekunden. */
+    public static final int ANIM_MS = 150;
+
+    /** HUD: Hintergrund (dunkles Anthrazit, ca. 60 % Deckkraft), Werte weiß, Beschriftungen hellgrau. */
+    public static int HUD_BG = 0x991C1D21;
+    public static int HUD_VALUE = 0xFFFFFFFF;
+    public static int HUD_LABEL = 0xFFB4B8C2;
+    /** HUD: Höhe einer Textzeile und einer Zeile mit Item-Symbol. */
+    public static final int HUD_LINE = 10;
+    public static final int HUD_ICON_LINE = 16;
+    /** HUD: Standard-Deckkraft des Hintergrunds (0 … 1). */
+    public static final float HUD_BG_ALPHA = 0.6f;
 
     /** Textschatten nur bei heller Schrift (auf hellen Themes sieht ein Schatten unsauber aus). */
     public static boolean shadow() {
@@ -85,23 +101,14 @@ public final class Theme {
         return Math.max(0, Math.min(RADIUS, h / 2));
     }
 
-    /** Wird einmal pro Bild aufgerufen: Regenbogen-Akzent weiterdrehen. */
+    /** Wird einmal pro Bild aufgerufen. Es gibt nur noch eine Akzentfarbe (kein Verlauf, kein Regenbogen). */
     public static void tick() {
-        if (ACCENT_MODE == 2) {
-            float hue = (Anim.now() % 100000L) / 1000f * 0.08f * RAINBOW_SPEED;
-            ACCENT = 0xFF000000 | (java.awt.Color.HSBtoRGB(hue % 1f, 0.65f, 1f) & 0xFFFFFF);
-        } else {
-            ACCENT = ACCENT_BASE;
-        }
+        ACCENT = ACCENT_BASE;
     }
 
-    /** Akzentfarbe an Position t (0 … 1), z. B. für Verläufe über eine Fläche. */
+    /** Akzentfarbe (früher Verlauf; jetzt immer einfarbig). */
     public static int accentAt(float t) {
-        return switch (ACCENT_MODE) {
-            case 1 -> Anim.lerpColor(ACCENT_BASE, ACCENT_2, t);
-            case 2 -> 0xFF000000 | (java.awt.Color.HSBtoRGB(((Anim.now() % 100000L) / 1000f * 0.08f * RAINBOW_SPEED + t * 0.35f) % 1f, 0.65f, 1f) & 0xFFFFFF);
-            default -> ACCENT;
-        };
+        return ACCENT;
     }
 
     /** Farbpalette für Farbwahl-Felder (0xRRGGBB, ohne Alpha). */

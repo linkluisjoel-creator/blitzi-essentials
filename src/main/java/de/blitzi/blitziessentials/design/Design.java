@@ -48,11 +48,15 @@ public class Design {
     }
 
     /** Gewähltes Theme: "sakura", "blitzi", "dark", "light", "ocean", "sunset", "samurai" oder "custom". */
-    public String theme = "weihnachten";
+    public String theme = "clean";
     /** Wurde der alte Standard ("blitzi") schon einmalig auf "sakura" umgestellt? */
     public boolean sakuraDefault = false;
     /** Wurde einmalig von Sakura auf das Weihnachts-Theme umgestellt? */
     public boolean xmasDefault = false;
+    /** Akzentfarbe des Standard-Designs "Clean" (0xRRGGBB). */
+    public int accent = 0x4DA3FF;
+    /** Wurde einmalig auf das neue ruhige Standard-Design "Clean" umgestellt? */
+    public boolean cleanDefault = false;
     /** Farben von "Eigenes". */
     public Colors custom = Themes.preset("sakura").copy();
     public List<Saved> saved = new ArrayList<>();
@@ -61,7 +65,7 @@ public class Design {
     /** Größe aller Blitzi-Menüs (0.75 – 1.25). */
     public float uiScale = 1f;
     /** Ecken-Radius (0 = eckig). */
-    public int radius = 6;
+    public int radius = 4;
     /** Kompakt: weniger Abstand zwischen den Optionen. */
     public boolean compact = false;
     /** Feste Buttons unten (Einstellungen, Begleiter) anzeigen. */
@@ -92,6 +96,14 @@ public class Design {
         if (!xmasDefault) {
             if ("sakura".equals(theme)) theme = "weihnachten";
             xmasDefault = true;
+        }
+        // Einmalig: neues, ruhiges Standard-Design "Clean" (Anthrazit + eine Akzentfarbe).
+        // Die bisherige Akzentfarbe wird übernommen, alle anderen Themes bleiben im Design-Menü wählbar.
+        if (!cleanDefault) {
+            Colors old = "custom".equals(theme) && custom != null ? custom : Themes.presetOrNull(theme);
+            if (old != null) accent = old.accent & 0xFFFFFF;
+            theme = "clean";
+            cleanDefault = true;
         }
         if (custom == null) custom = Themes.preset("sakura").copy();
         if (saved == null) saved = new ArrayList<>();
