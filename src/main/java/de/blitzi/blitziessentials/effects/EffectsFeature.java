@@ -24,6 +24,9 @@ public class EffectsFeature implements BlitziFeature {
         ScreenFx.init();
         KillTracker.init();
         XmasFx.init();
+        HitMarker.init();
+        de.blitzi.blitziessentials.effects.pro.ProKill.register();
+        de.blitzi.blitziessentials.effects.pro.ProMace.register();
         MenuRegistry.registerTile(new MenuTile(id(),
                 Component.translatable("blitziessentials.tile.effects"),
                 Component.translatable("blitziessentials.tile.effects.desc"),

@@ -23,6 +23,7 @@ public class MultiPlayerGameModeMixin {
             // Bots, NPCs und Lobby-Hitboxen bekommen keine Effekte (Einstellung im Effekte-Menü)
             if (!de.blitzi.blitziessentials.effects.RealPlayers.allowsEffects(target)) return;
             KillTracker.onAttack(target);
+            de.blitzi.blitziessentials.effects.HitMarker.onHit();
             de.blitzi.blitziessentials.effects.XmasFx.onAttack(player, target);
             // Smash-Treffer: Mace in der Hand und tief genug gefallen
             if (MaceItem.canSmashAttack(player)) {

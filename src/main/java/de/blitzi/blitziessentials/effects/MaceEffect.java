@@ -66,6 +66,14 @@ public final class MaceEffect {
             EffectUtil.sound(s, ground, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.8f, 1.2f);
             EffectUtil.burst(ParticleTypes.ELECTRIC_SPARK, ground.add(0, 0.5, 0), 30, 0.4);
         }
+        // Zusätzliche Mace-Effekte (ein eigenes 3D-Effekt-Set)
+        float fall = force || net.minecraft.client.Minecraft.getInstance().player == null ? 10f
+                : (float) Math.max(2.0, net.minecraft.client.Minecraft.getInstance().player.fallDistance);
+        for (var e : s.parts.entrySet()) {
+            if (e.getKey().startsWith("x_") && part(s, e.getKey(), force)) {
+                de.blitzi.blitziessentials.effects.pro.ProMace.play(e.getKey().substring(2), ground, fall, 1.8f, color);
+            }
+        }
         if (part(s, "flash", force)) {
             ScreenFx.flash(color, 350);
             ScreenFx.shake(BlitziConfig.get().effects.maceShake, 450);

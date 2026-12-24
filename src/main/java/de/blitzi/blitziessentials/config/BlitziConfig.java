@@ -185,6 +185,8 @@ public class BlitziConfig {
         public EffectSettings kill = new EffectSettings(0xFF5555);
         /** Weihnachts-Effekte (Schneeball-Treffer, Lichterkette, Glöckchen). */
         public EffectSettings xmas = new EffectSettings(0xE0262F);
+        /** Treffer-Effekte (Treffer-Marker am Fadenkreuz). */
+        public EffectSettings hit = new EffectSettings(0xFFFFFF);
         /** Stärke des Kamerawackelns beim Mace-Einschlag (0 = aus, 1 = stark). */
         public float maceShake = 0.5f;
         /** Totem-Effekte auch bei anderen Spielern anzeigen. */
@@ -196,12 +198,17 @@ public class BlitziConfig {
         /** Pop-Zähler pro Spieler (nicht gespeichert). */
         public transient Map<java.util.UUID, Integer> popCounts = new java.util.HashMap<>();
 
-        public static final Map<String, Boolean> MACE_PARTS = ordered("shockwave", "crack", "lightning", "flash");
+        public static final Map<String, Boolean> MACE_PARTS = withOff(ordered("shockwave", "crack", "lightning", "flash"),
+                "x_ring", "x_crater", "x_lightning", "x_anime", "x_meteor", "x_shatter", "x_gravity", "x_damage");
+        public static final Map<String, Boolean> HIT_PARTS = withOff(ordered("marker"), "marker_red", "marker_big");
         public static final Map<String, Boolean> TOTEM_PARTS = withOff(ordered("vanilla", "sparks", "spiral", "shockwave", "hearts", "counter"), "xmas");
         public static final Map<String, Boolean> XMAS_PARTS = ordered("snowhits", "bells", "lights");
         /** Kill-Effekte: die ersten sind an, die neueren zum Ausprobieren erst aus. */
         public static final Map<String, Boolean> KILL_PARTS = withOff(ordered("shockwave", "text67", "lightning", "firework", "souls", "decay", "head"),
-                "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko", "strike", "nova", "gifts", "tree");
+                "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko", "strike", "nova", "gifts", "tree",
+                "x_lightning", "x_blacklightning", "x_thunderstorm", "x_frostbolt", "x_sworddrop", "x_shockwave", "x_pillar",
+                "x_popup", "x_soul", "x_ufo", "x_blackhole", "x_meteor", "x_grave", "x_snap", "x_rocket", "x_anvil",
+                "x_tornado", "x_freeze", "x_dragon", "x_reaper", "x_blades", "x_katana");
 
         private static Map<String, Boolean> withOff(Map<String, Boolean> base, String... ids) {
             LinkedHashMap<String, Boolean> m = new LinkedHashMap<>(base);
@@ -566,11 +573,13 @@ public class BlitziConfig {
         if (effects.totem == null) effects.totem = new EffectSettings(0xFFC21A);
         if (effects.kill == null) effects.kill = new EffectSettings(0xFF5555);
         if (effects.xmas == null) effects.xmas = new EffectSettings(0xE0262F);
+        if (effects.hit == null) effects.hit = new EffectSettings(0xFFFFFF);
         if (effects.popCounts == null) effects.popCounts = new java.util.HashMap<>();
         effects.mace.ensureParts(Effects.MACE_PARTS);
         effects.totem.ensureParts(Effects.TOTEM_PARTS);
         effects.kill.ensureParts(Effects.KILL_PARTS);
         effects.xmas.ensureParts(Effects.XMAS_PARTS);
+        effects.hit.ensureParts(Effects.HIT_PARTS);
         effects.maceShake = clamp(effects.maceShake, 0f, 1f);
 
         general.backgroundOpacity = clamp(general.backgroundOpacity, 0.3f, 1.0f);

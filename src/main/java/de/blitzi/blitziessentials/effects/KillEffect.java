@@ -65,6 +65,11 @@ public final class KillEffect {
 
         Vec3 center = pos.add(0, 1, 0);
         for (String part : parts) {
+            if (part.startsWith("x_")) {
+                // Zusätzliche Kill-Effekte (ein eigenes 3D-Effekt-Set)
+                de.blitzi.blitziessentials.effects.pro.ProKill.play(part.substring(2), pos, skin, false, color);
+                continue;
+            }
             switch (part) {
                 case "shockwave" -> {
                     FxManager.add(new FxRing(() -> pos, 20, 6f, 0.8f, color));

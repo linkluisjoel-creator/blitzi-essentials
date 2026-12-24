@@ -28,6 +28,7 @@ public class EffectsScreen extends BlitziScreen {
         MACE("mace", () -> new ItemStack(Items.MACE)),
         TOTEM("totem", () -> new ItemStack(Items.TOTEM_OF_UNDYING)),
         KILL("kill", () -> new ItemStack(Items.NETHERITE_SWORD)),
+        HIT("hit", () -> new ItemStack(Items.IRON_SWORD)),
         XMAS("xmas", () -> new ItemStack(Items.SNOWBALL));
 
         final String id;
@@ -45,6 +46,7 @@ public class EffectsScreen extends BlitziScreen {
                 case TOTEM -> e.totem;
                 case KILL -> e.kill;
                 case XMAS -> e.xmas;
+                case HIT -> e.hit;
             };
         }
     }
@@ -68,11 +70,13 @@ public class EffectsScreen extends BlitziScreen {
         int y = contentTop();
 
         // Reiter
-        int tabW = (panelW - 12) / 4;
+        int tabs = Kind.values().length;
+        int tabW = (panelW - 4 * (tabs - 1)) / tabs;
         for (Kind k : Kind.values()) {
             addRenderableWidget(new RoundedButton(panelX + k.ordinal() * (tabW + 4), y, tabW, 20,
                     Component.translatable("blitziessentials.effects." + k.id), b -> {
                 selected = k;
+                page = 0;
                 refresh();
             }).icon(k.icon).accent(Theme.PURPLE).selected(k == selected));
         }
@@ -108,7 +112,7 @@ public class EffectsScreen extends BlitziScreen {
                     () -> cfg.effects.totemOthers, v -> { cfg.effects.totemOthers = v; BlitziConfig.save(); }));
             case KILL -> addRenderableWidget(new ToggleSwitch(lx, ly, colW, h, Component.translatable("blitziessentials.effects.kill_random"),
                     () -> cfg.effects.killRandom, v -> { cfg.effects.killRandom = v; BlitziConfig.save(); }));
-            case XMAS -> {
+            case XMAS, HIT -> {
             }
         }
         ly += step;
@@ -116,16 +120,36 @@ public class EffectsScreen extends BlitziScreen {
         addRenderableWidget(new ToggleSwitch(lx, ly, colW, h, Component.translatable("blitziessentials.effects.real_only"),
                 () -> cfg.effects.realPlayersOnly, v -> { cfg.effects.realPlayersOnly = v; BlitziConfig.save(); }));
 
-        // ---- Rechte Spalte: Bestandteile ----
+        // ---- Rechte Spalte: Bestandteile (seitenweise, wenn es zu viele sind) ----
         int ry = panelY + 18;
-        int partStep = Math.max(21, Math.min(23, (panelY + panelH - ry - 4) / Math.max(1, s.parts.size())));
-        for (String part : s.parts.keySet()) {
-            addRenderableWidget(new ToggleSwitch(rx, ry, colW, Math.min(h, partStep - 2),
+        int partStep = 21;
+        java.util.List<String> keys = new java.util.ArrayList<>(s.parts.keySet());
+        int perPage = Math.max(1, (panelY + panelH - ry - 4) / partStep);
+        if (keys.size() > perPage) perPage = Math.max(1, perPage - 1); // Platz für die Blätter-Knöpfe
+        int pages = (keys.size() + perPage - 1) / perPage;
+        if (page >= pages) page = Math.max(0, pages - 1);
+        int from = page * perPage, to = Math.min(keys.size(), from + perPage);
+        for (String part : keys.subList(from, to)) {
+            addRenderableWidget(new ToggleSwitch(rx, ry, colW, h,
                     Component.translatable("blitziessentials.effects.part." + selected.id + "." + part),
                     () -> s.parts.getOrDefault(part, true), v -> { s.parts.put(part, v); BlitziConfig.save(); }));
             ry += partStep;
         }
+        if (pages > 1) {
+            int by = panelY + panelH - 24, bw = (colW - 40) / 2;
+            addRenderableWidget(new RoundedButton(rx, by, bw, 20, Component.literal("◀"), b -> { page = Math.max(0, page - 1); refresh(); })
+                    .accent(Theme.PURPLE));
+            addRenderableWidget(new RoundedButton(rx + colW - bw, by, bw, 20, Component.literal("▶"), b -> { page = Math.min(pages - 1, page + 1); refresh(); })
+                    .accent(Theme.PURPLE));
+            pageLabel = (page + 1) + " / " + pages;
+        } else {
+            pageLabel = null;
+        }
     }
+
+    /** Aktuelle Seite der Bestandteile. */
+    private static int page;
+    private String pageLabel;
 
     /** Menü schließen und den Effekt vor mir abspielen. */
     private void preview() {
@@ -144,6 +168,7 @@ public class EffectsScreen extends BlitziScreen {
             case "totem" -> TotemEffect.play(mc.player, true);
             case "kill" -> KillEffect.play(EffectUtil.previewPos(), mc.player.getSkin().body().texturePath(), true);
             case "xmas" -> XmasFx.snowHit(EffectUtil.previewPos().add(0, 1.2, 0));
+            case "hit" -> HitMarker.preview();
             default -> {
             }
         }
@@ -157,9 +182,12 @@ public class EffectsScreen extends BlitziScreen {
         int colW = (panelW - 24) / 2;
         g.drawString(font, Component.translatable("blitziessentials.effects.general"), panelX + 8, panelY + 6, col(Theme.ACCENT), false);
         g.drawString(font, Component.translatable("blitziessentials.effects.parts"), panelX + 16 + colW, panelY + 6, col(Theme.ACCENT), false);
+        if (pageLabel != null) {
+            g.drawCenteredString(font, pageLabel, panelX + 16 + colW + colW / 2, panelY + panelH - 18, col(Theme.TEXT_DIM));
+        }
         if (!selected.settings().enabled) {
             g.drawString(font, Component.translatable("blitziessentials.effects.disabled_hint"), panelX + 16 + colW,
-                    panelY + panelH - 12, col(Theme.TEXT_DIM), false);
+                    panelY + panelH - (pageLabel != null ? 38 : 12), col(Theme.TEXT_DIM), false);
         }
     }
 

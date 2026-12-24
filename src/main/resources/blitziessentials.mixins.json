@@ -40,7 +40,8 @@
     "SlotWrapperAccessor",
     "SoundBufferLibraryMixin",
     "SoundManagerMixin",
-    "WaterFogMixin"
+    "WaterFogMixin",
+    "LightningBoltSilentMixin"
   ],
   "injectors": {
     "defaultRequire": 0
