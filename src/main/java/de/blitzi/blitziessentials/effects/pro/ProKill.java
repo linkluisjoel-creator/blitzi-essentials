@@ -104,7 +104,6 @@ public final class ProKill {
    private static final Map<String, ArrayDeque<Vec3>> TRAIL = new HashMap<>();
    private static final int TRAIL_TICKS = 6;
    private static final Map<String, ProKill.Skin> SKINS = new HashMap<>();
-   private static final Identifier KILL_SOUND = Identifier.fromNamespaceAndPath("bauloo_styles", "kill");
    private static final List<double[]> RUNNING = new ArrayList<>();
    private static final int WAVES = 10;
    private static final List<ProKill.Fx> FX = new ArrayList<>();
