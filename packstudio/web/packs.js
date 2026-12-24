@@ -12,7 +12,7 @@ const Packs = (() => {
 
   let orig = null; // {version, tex:{pfad:PNG-Bytes}, meta:{pfad:text}}
   const uuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(v => v.toString(16).padStart(2, '0')).join(''); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'); };
-  const create = (name, ed) => ({ id: uuid(), name, desc: '', ed, tex: {}, meta: {}, ex: {}, icon: null, ver: 0, u1: uuid(), u2: uuid(), upd: Date.now() });
+  const create = (name, ed) => ({ id: uuid(), name, desc: '', ed, tex: {}, meta: {}, ops: {}, ex: {}, icon: null, ver: 0, u1: uuid(), u2: uuid(), upd: Date.now() });
 
   // ---------- Nachschlagen ----------
   const cache = new WeakMap(), artCache = new Map();
@@ -82,12 +82,18 @@ const Packs = (() => {
     if (!Object.keys(tex).length) throw Error('In dieser Datei sind keine passenden Texturen.');
     return { kind: ver && tex['item/diamond_sword'] ? 'orig' : 'pack', tex, meta, name, desc, ed, icon, version: ver, bad };
   }
-  const setOrig = async o => { orig = o && { version: o.version, tex: o.tex, meta: o.meta }; await kvSet('orig', orig); };
+  const setOrig = async o => {
+    orig = o && { version: o.version, tex: o.tex, meta: o.meta }; await kvSet('orig', orig);
+    for (const p of await all()) { if (rebase(p)) await save(p); }
+  };
+  // Nur mit Zaubern gefärbte Texturen auf die echten Originale übertragen; selbst Gemaltes bleibt, wie es ist
+  const rebase = p => { let n = 0; for (const path in p.ops || {}) { if (!p.tex[path] || !orig?.tex[path]) continue; let t = dec(orig.tex[path]); for (const o of p.ops[path]) t = Fx.look(t, o.L, { ...o.o, path }); p.tex[path] = Fx.encode(t); if (orig.meta[path]) p.meta[path] = orig.meta[path]; n++; } return n; };
+  const clientUrl = async id => { await versions(); return (await (await fetch(man.versions.find(v => v.id === id).url)).json()).downloads.client; };
   const MAN = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
   let man = null;
   const versions = async () => { man ??= await (await fetch(MAN)).json(); return man.versions.filter(v => v.type === 'release').map(v => v.id); };
   async function fetchOrig(id, onP) {
-    await versions(); const v = man.versions.find(v => v.id === id), d = (await (await fetch(v.url)).json()).downloads.client, r = await fetch(d.url);
+    const d = await clientUrl(id), r = await fetch(d.url);
     if (!r.ok) throw Error('Mojang antwortet nicht (' + r.status + ').');
     const buf = new Uint8Array(d.size), rd = r.body.getReader(); let n = 0;
     for (; ;) { const { done, value } = await rd.read(); if (done) break; buf.set(value, n); n += value.length; onP(n / d.size); }

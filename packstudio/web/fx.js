@@ -115,7 +115,7 @@ const Fx = (() => {
   function real(t, path = '', k = 1) {
     const fh0 = frameH(t); if (t.w > 32 && !/^entity/.test(path) || t.w > 64 || /^gui|glass/.test(path)) return t;
     const block = /^block\//.test(path) && !/cobweb|sapling|flower|_pane|fire/.test(path);
-    let up = t; const want = /^entity/.test(path) ? t.w * 2 : 64; while (up.w < want) up = hd(up);
+    let up = t; const want = /^entity/.test(path) ? t.w * 2 : 64; if (block) while (up.w < want) up = hd(up); else { const q = Math.round(want / up.w); if (q > 1) up = perFrame(t, (s, x, y) => s(x / q, y / q), t.w * q, fh0 * q); } // Items behalten ihre Pixelform
     const w = up.w, h = frameH(up), n = up.h / h, sc = w / (t.w || 16), out = clone(up);
     const kind = /planks|chest|barrel|stripped/.test(path) ? 'h' : /_log|_wood|_stem/.test(path) && !/_top/.test(path) ? 'v' : /wool|carpet/.test(path) ? 'wool' : /(diamond|gold|iron|emerald|netherite|copper)_block|concrete$/.test(path) ? 'metal' : 'stone';
     const metal = !block && /sword|axe|pickaxe|shovel|hoe|ingot|mace|trident|helmet|chestplate|leggings|boots|equipment|spear|totem|crossbow/.test(path);
@@ -124,7 +124,7 @@ const Fx = (() => {
       const id = (x, y) => block ? ((y + h) % h) * w + (x + w) % w : clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1);
       for (let i = 0; i < N; i++) A[i] = P[o + i * 4 + 3] > 40 ? 1 : 0;
       // Farben sanft verlaufen lassen, Kanten zwischen sehr verschiedenen Farben bleiben
-      const R = Math.max(1, Math.round(sc * (block ? .6 : .75)));
+      const R = Math.max(1, Math.round(sc * (block ? .6 : .3)));
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x; if (!A[i]) continue; const p = o + i * 4; let r = 0, g = 0, b = 0, q = 0;
         for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) { if (!block && (x + u < 0 || y + v < 0 || x + u >= w || y + v >= h)) continue; const j = id(x + u, y + v); if (!A[j]) continue; const e = o + j * 4, d = Math.abs(P[e] - P[p]) + Math.abs(P[e + 1] - P[p + 1]) + Math.abs(P[e + 2] - P[p + 2]), z = Math.exp(-(u * u + v * v) / (R * R) - d / 170); r += P[e] * z; g += P[e + 1] * z; b += P[e + 2] * z; q += z; }
@@ -137,7 +137,7 @@ const Fx = (() => {
         const i = y * w + x; if (!A[i]) continue; const l = C[i * 3] * .3 + C[i * 3 + 1] * .55 + C[i * 3 + 2] * .15, fx = x / w, fy = y / h, vn = (a, b, s) => vnoise(fx * a, fy * b, a, b, s) - .5; let g;
         if (kind === 'h') g = vn(4, 32, 3) * .8 + vn(8, 64, 5) * .5; else if (kind === 'v') g = vn(20, 3, 3) * 1.1 + vn(48, 8, 5) * .6; else if (kind === 'wool') g = Math.sin((x + y) * 1.57) * .22 + Math.sin((x - y) * 1.57) * .22 + vn(32, 32, 7) * .6; else if (kind === 'metal') g = vn(4, 4, 3) * .25 + vn(6, 64, 9) * .12; else g = vn(8, 8, 3) * .9 + vn(16, 16, 5) * .6 + vn(32, 32, 7) * .4;
         if (!block) { const wood = isStick(path, P[o + i * 4], P[o + i * 4 + 1], P[o + i * 4 + 2]); g = wood ? (vnoise((x + y) / 14, (x - y) / 1.7, 99, 99, 4) - .5) * 1.5 : metal ? (vnoise((x - y) / 1.4, (x + y) / 22, 99, 99, 6) - .5) * .45 : (vnoise(x / 5, y / 5, 99, 99, 2) - .5) * .8; }
-        G[i] = g; L[i] = l / 255 * (block ? 5.2 : 3) + g * (block ? 1.05 : .5) + (block ? 0 : Math.sqrt(Math.min(D[i], sc * 1.6) / sc) * 2.6);
+        G[i] = g; L[i] = l / 255 * (block ? 5.2 : 3) + g * (block ? 1.05 : .5) + (block ? 0 : Math.sqrt(Math.min(D[i], sc) / sc) * 1.5);
       }
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x, p = o + i * 4; if (!A[i]) continue; const at = (a, b) => { const j = id(a, b); return A[j] ? L[j] : L[i] - (block ? 0 : 1); };

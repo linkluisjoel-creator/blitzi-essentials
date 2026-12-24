@@ -45,9 +45,16 @@ const areaPaths = id => { const f = AREAS.find(a => a[0] === id)[2]; return Pack
 const curLook = () => LK.look === 'own' ? { name: 'Eigene Farbe', ramp: Fx.rampOf(LK.color) } : Fx.LOOKS[LK.look];
 const applyLook = (t, path, L = curLook()) => Fx.look(t, L, { strength: LK.strength / 100, keepWood: LK.wood, path });
 
+const SHELF = 'item/diamond_sword item/netherite_sword item/diamond_pickaxe item/netherite_axe item/bow item/mace item/trident item/crossbow_standby item/totem_of_undying item/golden_apple item/ender_pearl item/end_crystal item/diamond_chestplate item/netherite_helmet item/elytra item/diamond block/grass_block_side block/tnt_side block/diamond_ore block/obsidian block/cherry_leaves item/experience_bottle item/emerald item/cooked_beef'.split(' ');
 // ---------- kleine Vorschauen ----------
+// Wie im Inventar: Items flach, Blöcke als Würfel
+function itemIcon(c, t, n) {
+  if (!t) return; if (!/^block\/(?!cobweb|.*fire_)/.test(n) || Fx.frameH(t) !== t.w) return drawT(c, t);
+  c.width = c.height = 96; const g = c.getContext('2d'), sib = (a, b) => { const p = n.replace(a, b); return p !== n && Packs.baseTex(p) ? Packs.get(P, p) : t; };
+  Fx.cube(g, 48, 3, 41.5, /_side$/.test(n) ? sib(/_side$/, '_top') : /_log$/.test(n) ? sib(/$/, '_top') : t, /_top$/.test(n) ? sib(/_top$/, '_side') : t, { tint: Fx.TINT(n.replace('_side', '_top')), sideTint: /leaves/.test(n) ? Fx.TINT(n) : null });
+}
 const drawT = (c, t) => { if (!t) return; const s = Fx.canvas(t); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); };
-const fillCanvases = root => $$('canvas[data-p]', root).forEach(c => drawT(c, Packs.final(P, c.dataset.p)));
+const fillCanvases = root => $$('canvas[data-p]', root).forEach(c => itemIcon(c, Packs.final(P, c.dataset.p), c.dataset.p));
 function diorama(c, p, icon) {
   const W = icon ? 128 : 1040, H = icon ? 128 : 590; c.width = W; c.height = H; const g = c.getContext('2d'), T = n => Packs.final(p, n);
   if (icon) { g.fillStyle = '#ff9dc0'; g.fillRect(0, 0, W, H); }
@@ -66,7 +73,7 @@ const url = b => URL.createObjectURL(new Blob([b], { type: 'image/png' }));
 // ---------- Speichern ----------
 let st; const saveSoon = () => { clearTimeout(st); st = setTimeout(saveNow, 350); };
 const saveNow = async () => { clearTimeout(st); if (!P) return; try { await Packs.save(P); } catch { toast('Speichern ging nicht. Ist der Handyspeicher voll?'); } };
-const snapshot = () => { hist.push({ tex: { ...P.tex }, meta: { ...P.meta }, ex: { ...P.ex } }); if (hist.length > 25) hist.shift(); };
+const snapshot = () => { hist.push({ tex: { ...P.tex }, meta: { ...P.meta }, ops: { ...P.ops }, ex: { ...P.ex } }); if (hist.length > 25) hist.shift(); };
 const undoAll = () => { const h = hist.pop(); if (!h) return; Object.assign(P, h); saveSoon(); draw(); toast('Rückgängig gemacht'); };
 addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => document.hidden && saveNow());
 
@@ -97,12 +104,17 @@ function colorSheet(start, fn) {
 }
 
 // ---------- Originale laden ----------
+// Offizielle Minecraft-Datei (1.21.11) direkt vom Server von Mojang
+const JAR = 'https://piston-data.mojang.com/v1/objects/ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd/client.jar';
 async function origSheet() {
-  const o = Packs.orig, S = openSheet('Original-Texturen', `<p class="dim">${o ? `Geladen: Minecraft ${esc(o.version)} mit ${Object.keys(o.tex).length} Texturen.` : 'Damit bearbeitest du jede Textur aus Minecraft, auch die Rüstung am Körper, Tiere und das Inventar. Ohne sie arbeitest du mit den eingebauten Vorlagen.'}</p><div id="net" class="stackv"></div><button class="btn wide" id="of">Datei vom Handy nehmen (.jar)</button><p class="dim" id="os" hidden></p><progress id="op" max="1" value="0" hidden></progress>`);
+  const o = Packs.orig, S = openSheet('Echte Minecraft-Items', `<p class="dim">${o ? `Geladen: Minecraft ${esc(o.version)} mit ${Object.keys(o.tex).length} Texturen.` : 'Danach siehst und bearbeitest du überall die echten Texturen aus Minecraft, auch Rüstung am Körper, Tiere und Inventar. Das machst du nur einmal.'}</p><div id="net" class="stackv"></div><button class="btn wide" id="of">Datei vom Handy nehmen (.jar)</button><p class="dim" id="os" hidden></p><progress id="op" max="1" value="0" hidden></progress>`);
   const st = $('#os', S), pr = $('#op', S), msg = m => { st.hidden = false; st.textContent = m; };
-  const finish = () => { closeSheet(); draw(); toast('Alle Original-Texturen sind da'); };
+  const finish = () => { closeSheet(); draw(); toast('Die echten Minecraft-Items sind da'); };
   $('#of', S).onclick = () => pickFile('.jar,.zip,application/java-archive,application/zip,application/octet-stream', async f => { try { msg('Datei wird gelesen …'); const r = await Packs.readZip(new Uint8Array(await f.arrayBuffer())); if (r.kind !== 'orig') throw Error('Das ist kein Minecraft-Client. Ein normales Pack öffnest du auf der Startseite.'); await Packs.setOrig(r); finish(); } catch (e) { msg(e.message); } });
-  if (inClaude) { $('#net', S).innerHTML = '<p class="dim">Direkt laden geht in der Android-App. Hier im Browser brauchst du die Datei 1.21.11.jar aus dem Minecraft-Ordner „versions“.</p>'; return; }
+  if (inClaude) {
+    $('#net', S).innerHTML = `<ol><li>Tippe auf „Von Mojang laden“. Dein Handy lädt eine Datei namens client.jar (etwa 30 MB). Falls es nachfragt, wähle „Trotzdem behalten“.</li><li>Komm hierher zurück, tippe auf „client.jar auswählen“ und nimm die Datei aus deinen Downloads.</li></ol><a class="btn main wide" href="${JAR}" target="_blank" rel="noopener">1. Von Mojang laden</a>`;
+    $('#of', S).textContent = '2. client.jar auswählen'; $('#of', S).className = 'btn main wide'; return;
+  }
   const net = $('#net', S); net.innerHTML = '<p class="dim">Versionen werden geladen …</p>';
   try {
     const V = (await Packs.versions()).slice(0, 25), def = o?.version && V.includes(o.version) ? o.version : V.includes('1.21.11') ? '1.21.11' : V[0];
@@ -116,13 +128,18 @@ async function origSheet() {
 async function home() {
   await saveNow(); P = null; ed = null; hist = []; const L = (await Packs.all()).sort((a, b) => b.upd - a.upd);
   app.innerHTML = `<div class="view" style="max-width:none"><div style="overflow-y:auto;height:100%"><header class="hero"><canvas aria-label="3D-Welt mit deinen Texturen, zum Drehen wischen" role="img"></canvas><div><h1>Pack Studio</h1><p>Eigene Texture Packs für Minecraft, direkt am Handy.</p></div></header>
-  <div class="body stackv" style="max-width:640px;margin:auto;overflow:visible"><button class="btn main wide" id="new">${ic('plus')}Neues Pack</button>
-  ${L.map(p => `<div class="pack"><button class="open" data-id="${p.id}"><img alt="" src="${url(iconOf(p))}"><span><b>${esc(p.name)}</b><span class="dim">${p.sample ? 'Beispiel, ' : ''}${p.ed === 'java' ? 'Java' : 'Bedrock'}, ${Object.keys(p.tex).length} Texturen geändert</span></span></button><button class="ib" data-m="${p.id}" aria-label="Mehr zu ${esc(p.name)}">${ic('more')}</button></div>`).join('')}
+  <div class="body stackv homeb">
+  ${Packs.orig ? '' : `<div class="note"><b class="px">Echte Minecraft-Items holen</b><span>Einmal laden, dann arbeitest du mit den Originalen von Mojang. Bis dahin siehst du nachgezeichnete Vorlagen.</span><button class="btn" id="orig">Jetzt holen</button></div>`}
+  <button class="btn main wide" id="new">${ic('plus')}Neues Pack</button>
+  <div class="sec"><span>Oder tippe ein Item an und leg los</span><div class="inv">${SHELF.map(n => `<button data-q="${n}" aria-label="${esc(nameOf(n))}"><canvas></canvas></button>`).join('')}</div></div>
+  ${L.length ? '<h2>Deine Packs</h2>' : ''}
+  ${L.map(p => `<div class="pack"><button class="open" data-id="${p.id}"><img alt="" src="${url(iconOf(p))}"><span><b>${esc(p.name)}</b><span class="dim">${p.ed === 'java' ? 'Java' : 'Bedrock'}, ${Object.keys(p.tex).length} Texturen geändert</span></span></button><button class="ib" data-m="${p.id}" aria-label="Mehr zu ${esc(p.name)}">${ic('more')}</button></div>`).join('')}
   <button class="btn wide" id="imp">Vorhandenes Pack öffnen</button>
-  ${Packs.orig ? `<button class="btn wide" id="orig">Original-Texturen: Minecraft ${esc(Packs.orig.version)}</button>` : `<div class="note"><b>Willst du wirklich jede Textur ändern?</b><span>Hol dir einmal die Originale von Minecraft. Ohne sie nutzt du die ${Art.LIST.length} eingebauten Vorlagen.</span><button class="btn small" id="orig">Originale holen</button></div>`}
+  ${Packs.orig ? `<button class="btn wide" id="orig">Echte Items geladen: Minecraft ${esc(Packs.orig.version)}</button>` : ''}
   ${Packs.persistent ? '' : '<p class="dim">Dieser Browser speichert nichts dauerhaft. Sichere dein Pack unter „Fertig“, bevor du schließt.</p>'}
   <p class="dim">Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</p></div></div></div>`;
-  { const c = $('.hero canvas'), p = L[0] || Packs.create('x', 'java'); if (!View3D.create(c, n => Packs.final(p, n), { tilt: false })) { const d = c.cloneNode(); c.replaceWith(d); d.className = 'flat'; diorama(d, p); } }
+  { const c = $('.hero canvas'), p = Packs.create('x', 'java'); if (!View3D.create(c, n => Packs.final(p, n), { tilt: false })) { const d = c.cloneNode(); c.replaceWith(d); d.className = 'flat'; diorama(d, p); } }
+  $$('[data-q]').forEach(b => { const n = b.dataset.q; itemIcon($('canvas', b), Packs.baseTex(n), n); b.onclick = async () => { const p = L.find(q => q.name === 'Mein Pack') || Packs.create('Mein Pack', 'java'); await Packs.save(p); openPack(p, 'tex'); openEd(n); }; });
   $('#new').onclick = newSheet; $('#orig').onclick = origSheet;
   $('#imp').onclick = () => pickFile('.zip,.mcpack,.jar,application/zip,application/octet-stream', importPack);
   $$('[data-id]').forEach(b => b.onclick = () => openPack(L.find(p => p.id === b.dataset.id)));
@@ -151,7 +168,7 @@ function openPack(p, t = 'looks') { P = p; tab = t; ed = null; hist = []; query 
 async function runLook(area, L, o, onP) {
   const A = areaPaths(area); let n = 0, last = performance.now();
   for (const path of A) {
-    const t = Packs.get(P, path); if (t) { P.tex[path] = Fx.encode(Fx.look(t, L, { ...o, path })); keepMeta(path); }
+    const t = Packs.get(P, path); if (t) { const fresh = !P.tex[path]; P.ops ??= {}; if (fresh) P.ops[path] = []; P.tex[path] = Fx.encode(Fx.look(t, L, { ...o, path })); if (P.ops[path]) P.ops[path] = [...P.ops[path], { L: { ramp: L.ramp || null, real: !!L.real }, o: { ...o } }]; keepMeta(path); }
     n++; if (performance.now() - last > 60) { onP?.(n / A.length); await new Promise(r => setTimeout(r)); last = performance.now(); }
   }
   return A.length;
@@ -174,14 +191,14 @@ function vLooks() {
   b.innerHTML = `<div class="sec"><span>Was soll sich ändern?</span><div class="chips" id="ar">${AREAS.map(a => `<button class="chip${a[0] === LK.area ? ' on' : ''}" data-a="${a[0]}">${a[1].replace('&', '&amp;')}</button>`).join('')}</div></div><div class="show" aria-label="Vorschau" role="img"></div><div class="looks"></div><button class="sw flat" id="kw" role="switch" aria-checked="${LK.wood}"><span class="grow"><b>Holzgriffe so lassen</b><span class="dim">Nur Klinge und Kopf werden gefärbt.</span></span><i></i></button><p class="dim">Du kannst Zauber kombinieren: erst eine Farbe anwenden, danach „Realistisch“.</p><button class="btn wide" id="rs">Diesen Bereich zurücksetzen</button>`;
   f.innerHTML = `<label class="sl">Stärke<input type="range" id="ls" min="10" max="100" value="${LK.strength}"><output>${LK.strength}%</output></label><button class="btn main wide" id="ap"></button>`;
   const A = areaPaths(LK.area), known = A.filter(p => Art.BY.has(p)), step = Math.max(1, Math.floor(known.length / 12)), demo = known.filter((p, i) => i % step === 0).slice(0, 12), show = $('.show');
-  const upd = () => { show.replaceChildren(...demo.map(p => { const c = document.createElement('canvas'); drawT(c, applyLook(Packs.get(P, p), p)); return c; })); $('#ap').textContent = `„${curLook().name}“ auf ${A.length} Texturen anwenden`; $$('.look').forEach(x => x.classList.toggle('on', x.dataset.l === String(LK.look))); };
+  const upd = () => { show.replaceChildren(...demo.map(p => { const c = document.createElement('canvas'); itemIcon(c, applyLook(Packs.get(P, p), p), p); return c; })); $('#ap').textContent = `„${curLook().name}“ auf ${A.length} Texturen anwenden`; $$('.look').forEach(x => x.classList.toggle('on', x.dataset.l === String(LK.look))); };
   const three = demo.length > 2 ? [demo[0], demo[Math.floor(demo.length / 2)], demo[demo.length - 1]] : demo;
   const card = (l, i) => { const e = document.createElement('button'); e.className = 'look'; e.dataset.l = i; const c = document.createElement('canvas'); c.width = 288; c.height = 112; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; three.forEach((p, j) => { const s = Fx.canvas(Fx.look(Packs.get(P, p), l, { keepWood: LK.wood, path: p })), k = 80 / Math.max(s.width, s.height); g.imageSmoothingEnabled = k < 1; g.drawImage(s, 8 + j * 96, 16, s.width * k, s.height * k); }); e.append(c, l.name); e.onclick = () => { if (i === 'own') colorSheet(LK.color, q => { LK.color = q; LK.look = 'own'; vLooks(); }); else { const was = curLook().real; LK.look = i; if (l.real || was) { LK.strength = !l.real && ['block', 'all'].includes(LK.area) ? 45 : 100; $('#ls').value = LK.strength; $('#ls').nextElementSibling.value = LK.strength + '%'; } upd(); } }; return e; };
   $('.looks').replaceChildren(card({ name: 'Eigene Farbe', ramp: Fx.rampOf(LK.color) }, 'own'), ...Fx.LOOKS.map(card)); upd();
   $$('[data-a]').forEach(x => x.onclick = () => { const l = $('.chips').scrollLeft; LK.area = x.dataset.a; LK.strength = ['block', 'all'].includes(LK.area) && !curLook().real ? 45 : 100; vLooks(); $('.chips').scrollLeft = l; });
   $('#kw').onclick = () => { LK.wood = !LK.wood; vLooks(); };
   $('#ls').oninput = e => { LK.strength = +e.target.value; e.target.nextElementSibling.value = LK.strength + '%'; upd(); };
-  $('#rs').onclick = () => { snapshot(); let n = 0; A.forEach(p => { if (P.tex[p]) { delete P.tex[p]; delete P.meta[p]; n++; } }); if (!n) hist.pop(); saveSoon(); draw(); toast(n ? n + ' Texturen zurückgesetzt' : 'Hier ist noch nichts geändert'); };
+  $('#rs').onclick = () => { snapshot(); let n = 0; A.forEach(p => { if (P.tex[p]) { delete P.tex[p]; delete P.meta[p]; delete P.ops?.[p]; n++; } }); if (!n) hist.pop(); saveSoon(); draw(); toast(n ? n + ' Texturen zurückgesetzt' : 'Hier ist noch nichts geändert'); };
   $('#ap').onclick = async () => { const pid = P; snapshot(); const L = curLook(), btn = $('#ap'); $$('button,input', app).forEach(x => x.disabled = true); const n = await runLook(LK.area, L, { strength: LK.strength / 100, keepWood: LK.wood }, k => btn.textContent = `Wird gefärbt … ${Math.round(k * 100)} %`); if (P !== pid) return; await saveNow(); draw(); toast(`Fertig: ${n} Texturen im Look „${L.name}“`); };
 }
 
@@ -192,7 +209,7 @@ function vTex() {
   const list = () => { const q = query.trim().toLowerCase(); if (q) return Packs.paths(P).filter(p => q.split(/\s+/).every(w => (nameOf(p) + ' ' + p).toLowerCase().includes(w))); return cat === 'mine' ? Object.keys(P.tex) : cat === 'full' ? Packs.paths(P).sort() : Art.LIST.filter(e => e.cat === cat).map(e => e.path); };
   const upd = () => {
     const L = list(), gr = $('#gr');
-    gr.innerHTML = (L.length ? `<div class="grid">${L.slice(0, limit).map(p => `<button class="tile${P.tex[p] ? ' ch' : ''}" data-e="${esc(p)}"><canvas data-p="${esc(p)}"></canvas>${esc(nameOf(p))}</button>`).join('')}</div>` : `<p class="dim">${cat === 'mine' && !query ? 'Noch nichts geändert. Tippe auf eine Textur oder nimm einen Zauber.' : 'Nichts gefunden.'}</p>`) + (L.length > limit ? `<button class="btn wide" id="mo">Mehr zeigen (${L.length - limit})</button>` : '') + (!Packs.orig && (cat === 'full' || query) ? '<div class="note"><span>Mit den Originalen von Minecraft findest du hier über 3000 Texturen.</span><button class="btn small" id="oo">Originale holen</button></div>' : '');
+    gr.innerHTML = (L.length ? `<div class="grid">${L.slice(0, limit).map(p => `<button class="tile${P.tex[p] ? ' ch' : ''}" data-e="${esc(p)}"><canvas data-p="${esc(p)}"></canvas>${esc(nameOf(p))}</button>`).join('')}</div>` : `<p class="dim">${cat === 'mine' && !query ? 'Noch nichts geändert. Tippe auf eine Textur oder nimm einen Zauber.' : 'Nichts gefunden.'}</p>`) + (L.length > limit ? `<button class="btn wide" id="mo">Mehr zeigen (${L.length - limit})</button>` : '') + (!Packs.orig && (cat === 'full' || query) ? '<div class="note"><span>Mit den echten Minecraft-Dateien findest du hier über 3000 Texturen.</span><button class="btn small" id="oo">Echte Items holen</button></div>' : '');
     fillCanvases(gr); $$('[data-e]', gr).forEach(x => x.onclick = () => openEd(x.dataset.e)); const mo = $('#mo'); if (mo) mo.onclick = () => { limit += 150; upd(); }; const oo = $('#oo'); if (oo) oo.onclick = origSheet;
   };
   $('#q').oninput = e => { query = e.target.value; limit = 90; upd(); };
@@ -201,10 +218,10 @@ function vTex() {
 
 function vExtra() {
   const b = $('#b');
-  b.innerHTML = `${Packs.EX.map(e => `<button class="sw" role="switch" data-x="${e.id}" aria-checked="${!!P.ex[e.id]}"><canvas></canvas><span class="grow"><b>${e.name}</b><span class="dim">${e.desc}</span></span><i></i></button>`).join('')}<div class="sec"><span>Fadenkreuz</span><div class="strip" style="margin:0 -16px;padding:2px 16px" id="cr">${Object.keys(Art.CROSS).map(k => `<button data-k="${k}"><canvas></canvas>${k}</button>`).join('')}</div></div>${Packs.orig ? '' : '<p class="dim">Extras nehmen die eingebauten Vorlagen, solange du keine Originale geladen hast.</p>'}`;
+  b.innerHTML = `${Packs.EX.map(e => `<button class="sw" role="switch" data-x="${e.id}" aria-checked="${!!P.ex[e.id]}"><canvas></canvas><span class="grow"><b>${e.name}</b><span class="dim">${e.desc}</span></span><i></i></button>`).join('')}<div class="sec"><span>Fadenkreuz</span><div class="strip" style="margin:0 -16px;padding:2px 16px" id="cr">${Object.keys(Art.CROSS).map(k => `<button data-k="${k}"><canvas></canvas>${k}</button>`).join('')}</div></div>${Packs.orig ? '' : '<p class="dim">Extras nehmen die eingebauten Vorlagen, solange du die echten Items nicht geholt hast.</p>'}`;
   const icon = () => Packs.EX.forEach(e => { const c = $(`[data-x="${e.id}"] canvas`); if (e.show) { const t = Packs.get(P, e.show); drawT(c, P.ex[e.id] ? e.fn(t, e.show, P) : t); } else { c.width = c.height = 12; const g = c.getContext('2d'); g.fillStyle = '#7fc4ff'; g.fillRect(0, 0, 12, 12); g.fillStyle = '#6cc644'; g.fillRect(0, 8, 12, 4); if (!P.ex[e.id]) { g.strokeStyle = '#120a08'; g.lineWidth = 5; g.strokeRect(0, 0, 12, 12); } } }); icon();
   $$('[data-x]').forEach(x => x.onclick = () => { snapshot(); const on = P.ex[x.dataset.x] = !P.ex[x.dataset.x]; x.setAttribute('aria-checked', on); $('#ua').disabled = false; icon(); saveSoon(); });
-  $$('[data-k]').forEach(x => { drawT($('canvas', x), Art.cross(x.dataset.k)); x.onclick = () => { snapshot(); P.tex['gui/sprites/hud/crosshair'] = Fx.encode(Art.cross(x.dataset.k)); $('#ua').disabled = false; saveSoon(); toast(`Fadenkreuz „${x.dataset.k}“ ist drin`); }; });
+  $$('[data-k]').forEach(x => { drawT($('canvas', x), Art.cross(x.dataset.k)); x.onclick = () => { snapshot(); delete P.ops?.['gui/sprites/hud/crosshair']; P.tex['gui/sprites/hud/crosshair'] = Fx.encode(Art.cross(x.dataset.k)); $('#ua').disabled = false; saveSoon(); toast(`Fadenkreuz „${x.dataset.k}“ ist drin`); }; });
 }
 
 function vDone() {
@@ -250,7 +267,7 @@ function palette(t) { const m = new Map(); for (let i = 0; i < t.px.length; i +=
 function commit(t, quiet) { // neuer Stand
   ed.undo.push(ed.cur); if (ed.undo.length > 60) ed.undo.shift(); ed.redo = []; ed.cur = t; ed.sl = [0, 0, 0, 0]; ed.base = null; store(); if (!quiet) drawPanel(); paint();
 }
-function store() { P.tex[ed.path] = Fx.encode(ed.cur); keepMeta(ed.path); saveSoon(); }
+function store() { P.tex[ed.path] = Fx.encode(ed.cur); delete P.ops?.[ed.path]; keepMeta(ed.path); saveSoon(); }
 function step(a, b) { if (!ed[a].length) return; ed[b].push(ed.cur); ed.cur = ed[a].pop(); ed.sl = [0, 0, 0, 0]; ed.base = null; if (ed.cur.w !== ed.first.w) ed.z = 1; ed.frame = 0; store(); drawPanel(); paint(); }
 
 function drawEditor() {
@@ -375,7 +392,6 @@ window.appBack = () => { if (game) game(); else if (!sheet.hidden) closeSheet();
 addEventListener('keydown', e => { if (e.key === 'Escape') window.appBack(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT/.test(document.activeElement.tagName) && sheet.hidden) { e.preventDefault(); if (ed) step(...(e.shiftKey ? ['redo', 'undo'] : ['undo', 'redo'])); else if (P) undoAll(); } });
 
 // ---------- Im Spiel ansehen ----------
-const SCENE = ['item/totem_of_undying', 'item/end_crystal', 'item/golden_apple', 'item/ender_pearl', 'item/netherite_axe', 'item/mace', ...'grass_block_top grass_block_side dirt stone cobblestone cherry_log cherry_log_top cherry_leaves oak_planks cherry_planks bricks glowstone gold_block diamond_block netherite_block obsidian crying_obsidian tnt_side tnt_top pink_wool diamond_ore deepslate_diamond_ore emerald_ore gold_ore redstone_ore iron_ore lapis_ore'.split(' ').map(n => 'block/' + n)];
 let game = null;
 function gameView(path) {
   const B = ['item/diamond_sword', 'item/netherite_axe', 'item/mace', 'item/bow', 'item/ender_pearl', 'item/golden_apple', 'item/end_crystal', 'item/totem_of_undying', 'block/obsidian']; let sel = 0, own = true;
@@ -399,11 +415,6 @@ function gameView(path) {
 async function start(h = {}) {
   await Packs.init();
   let L = []; try { L = await Packs.all(); } catch { }
-  if (!L.length && !(await Packs.kvGet('seen').catch(() => 1))) { // Beispiel beim ersten Start
-    P = Packs.create('Kirschblüten-Pack', 'java'); P.sample = true; await runLook('diamond', Fx.LOOKS[1], { strength: 1, keepWood: true });
-    for (const p of [...Object.keys(P.tex), ...SCENE]) P.tex[p] = Fx.encode(Fx.real(Packs.get(P, p), p));
-    await Packs.save(P); await Packs.kvSet('seen', 1); P = null;
-  }
   const p = h.id && L.find(q => q.id === h.id); if (p) { openPack(p, h.tab); if (h.path) openEd(h.path); } else await home();
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => { saveNow(); return P ? { id: P.id, tab, path: ed?.path } : {}; });
