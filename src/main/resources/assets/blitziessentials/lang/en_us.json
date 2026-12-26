@@ -3,5 +3,6 @@
   "key.blitziessentials.hud": "Open HUD editor",
   "key.blitziessentials.open_menu": "Open main menu",
   "key.blitziessentials.zoom": "Zoom",
-  "key.category.blitziessentials.main": "BLZ Essentials"
+  "key.category.blitziessentials.main": "BLZ Essentials",
+  "key.blitziessentials.invsee": "Invsee (player in view)"
 }

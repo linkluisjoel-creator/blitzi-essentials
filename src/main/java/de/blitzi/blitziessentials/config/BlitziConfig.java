@@ -52,6 +52,7 @@ public class BlitziConfig {
     public Cosmetics cosmetics = new Cosmetics();
     public Zoom zoom = new Zoom();
     public HitColor hitColor = new HitColor();
+    public Invsee invsee = new Invsee();
     public HitSounds hitSounds = new HitSounds();
     public Sky sky = new Sky();
     public Fullbright fullbright = new Fullbright();
@@ -275,6 +276,21 @@ public class BlitziConfig {
 
     /** Zoom (Taste C). */
     /** Fullbright (über die Lightmap, ohne Nachtsicht oder Gamma). */
+    /** Invsee: Taste drücken, Spieler im Fadenkreuz wird erkannt, Befehl wird geschickt. */
+    public static class Invsee {
+        public enum Mode { CROSSHAIR, NEAREST }
+
+        public boolean enabled = true;
+        /** Befehl ohne "/", {name} wird durch den Spielernamen ersetzt. */
+        public String command = "invsee {name}";
+        public Mode mode = Mode.CROSSHAIR;
+        /** Reichweite in Blöcken. */
+        public int range = 32;
+        /** Bots und NPCs nicht auswählen. */
+        public boolean onlyReal = true;
+        public boolean message = true;
+    }
+
     public static class Fullbright {
         /** Hauptschalter: Taste G funktioniert nur, wenn an. */
         public boolean enabled = true;
