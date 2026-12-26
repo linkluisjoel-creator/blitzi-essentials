@@ -288,6 +288,27 @@ public class BlitziConfig {
         public boolean bold = false;
         /** Eigenes Schild in F5 anzeigen (normal versteckt Minecraft es). */
         public boolean showOwn = true;
+
+        /** Design: Zeichen neben dem Namen ("style" = das des Stils, "" = keins). */
+        public String symbol = "style";
+        public Side symbolSide = Side.BOTH;
+        /** Farbe des Zeichens, -1 = Farbe des Stils. */
+        public int symbolColor = -1;
+        public boolean italic = false;
+        public boolean underline = false;
+
+        public enum Side { LEFT, RIGHT, BOTH }
+
+        /** Design auf Standard zurücksetzen (Stil bleibt). */
+        public void resetDesign() {
+            symbol = "style";
+            symbolSide = Side.BOTH;
+            symbolColor = -1;
+            italic = false;
+            underline = false;
+            bold = false;
+            bolt = Bolt.LEFT;
+        }
     }
 
     public static class Fullbright {

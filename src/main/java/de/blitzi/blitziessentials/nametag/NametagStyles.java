@@ -109,27 +109,42 @@ public final class NametagStyles {
         return null;
     }
 
-    /** Baut den fertigen Namen mit Farben, Verzierung und (falls an) dem Blitz. */
+    /** Zeichen, die man im Design-Menü neben den Namen setzen kann. */
+    public static final List<String> SYMBOLS = List.of("style", "", "★", "✦", "❄", "♥", "☠", "⚔", "♛", "✿", "☀", "☾",
+            "♦", "♠", "♣", "✚", "✪", "☯", "♪", "➤", "✔", "⚡", "☄", "✧", "❀", "⚜", "♞", "☘");
+
+    /** Zeichen, das gerade benutzt wird (Einstellung oder das des Stils). */
+    public static String symbolFor(NStyle st) {
+        String s = BlitziConfig.get().nametag.symbol;
+        return "style".equals(s) ? st.deco() : s;
+    }
+
+    /** Baut den fertigen Namen mit Farben, Zeichen, Schrift und (falls an) dem Blitz. */
     public static Component build(String name, NStyle st) {
         BlitziConfig.Nametag c = BlitziConfig.get().nametag;
         MutableComponent out = Component.empty();
         boolean boltL = c.bolt == BlitziConfig.Nametag.Bolt.LEFT || c.bolt == BlitziConfig.Nametag.Bolt.BOTH;
         boolean boltR = c.bolt == BlitziConfig.Nametag.Bolt.RIGHT || c.bolt == BlitziConfig.Nametag.Bolt.BOTH;
-        if (boltL) out.append(colored(BOLT + " ", BOLT_COLOR, false));
-        if (!st.deco().isEmpty()) out.append(colored(st.deco() + " ", st.decoColor(), false));
+        String sym = symbolFor(st);
+        int symColor = c.symbolColor >= 0 ? c.symbolColor : (st.decoColor() != 0 ? st.decoColor() : st.colors()[0]);
+        boolean symL = !sym.isEmpty() && c.symbolSide != BlitziConfig.Nametag.Side.RIGHT;
+        boolean symR = !sym.isEmpty() && c.symbolSide != BlitziConfig.Nametag.Side.LEFT;
+        if (boltL) out.append(plain(BOLT + " ", BOLT_COLOR));
+        if (symL) out.append(plain(sym + " ", symColor));
         long t = System.currentTimeMillis();
         int n = name.length();
+        Style base = Style.EMPTY.withBold(c.bold).withItalic(c.italic).withUnderlined(c.underline);
         for (int i = 0; i < n; i++) {
             float p = n <= 1 ? 0f : i / (float) (n - 1);
-            out.append(colored(String.valueOf(name.charAt(i)), colorAt(st, p, i, t), c.bold));
+            out.append(Component.literal(String.valueOf(name.charAt(i))).withStyle(base.withColor(TextColor.fromRgb(colorAt(st, p, i, t) & 0xFFFFFF))));
         }
-        if (!st.deco().isEmpty()) out.append(colored(" " + st.deco(), st.decoColor(), false));
-        if (boltR) out.append(colored(" " + BOLT, BOLT_COLOR, false));
+        if (symR) out.append(plain(" " + sym, symColor));
+        if (boltR) out.append(plain(" " + BOLT, BOLT_COLOR));
         return out;
     }
 
-    private static Component colored(String text, int rgb, boolean bold) {
-        return Component.literal(text).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb & 0xFFFFFF)).withBold(bold));
+    private static Component plain(String text, int rgb) {
+        return Component.literal(text).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb & 0xFFFFFF)));
     }
 
     /** Farbe eines Buchstabens an Stelle p (0..1) zur Zeit t. */
