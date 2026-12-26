@@ -62,12 +62,12 @@ public final class HubFeatures {
 
     /** Feste Reihenfolge innerhalb der Kategorien (wie gewünscht). */
     private static final List<String> ORDER = List.of(
-            "styles", "slot_lock", "kits", "effects", "hit_color", "hit_sounds",
+            "styles", "slot_lock", "anti_elytra", "kits", "effects", "hit_color", "hit_sounds",
             "item_display", "sky", "fullbright", "colors", "zoom",
             "hud", "companions", "cosmetics", "settings");
 
     private static final Map<String, Category> CATEGORY = Map.ofEntries(
-            Map.entry("slot_lock", Category.PVP), Map.entry("kits", Category.PVP), Map.entry("effects", Category.PVP),
+            Map.entry("slot_lock", Category.PVP), Map.entry("anti_elytra", Category.PVP), Map.entry("kits", Category.PVP), Map.entry("effects", Category.PVP),
             Map.entry("hit_color", Category.PVP), Map.entry("hit_sounds", Category.PVP),
             Map.entry("item_display", Category.OPTIK), Map.entry("sky", Category.OPTIK),
             Map.entry("fullbright", Category.OPTIK), Map.entry("colors", Category.OPTIK), Map.entry("zoom", Category.OPTIK),
@@ -124,6 +124,7 @@ public final class HubFeatures {
     private static BooleanSupplier getter(String id) {
         return switch (id) {
             case "slot_lock" -> () -> cfg().slotLock.enabled;
+            case "anti_elytra" -> () -> cfg().antiElytra.enabled;
             case "item_display" -> () -> cfg().itemDisplay.enabled;
             case "zoom" -> () -> cfg().zoom.enabled;
             case "hit_color" -> () -> cfg().hitColor.enabled;
@@ -144,6 +145,7 @@ public final class HubFeatures {
     private static Consumer<Boolean> setter(String id) {
         return switch (id) {
             case "slot_lock" -> v -> cfg().slotLock.enabled = v;
+            case "anti_elytra" -> v -> cfg().antiElytra.enabled = v;
             case "item_display" -> v -> cfg().itemDisplay.enabled = v;
             case "zoom" -> v -> cfg().zoom.enabled = v;
             case "hit_color" -> v -> cfg().hitColor.enabled = v;

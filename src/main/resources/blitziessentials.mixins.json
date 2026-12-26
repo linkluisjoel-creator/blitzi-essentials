@@ -4,6 +4,7 @@
   "package": "de.blitzi.blitziessentials.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AntiElytraMixin",
     "AbstractContainerScreenAccessor",
     "AbstractContainerScreenKitMixin",
     "AbstractContainerScreenMixin",

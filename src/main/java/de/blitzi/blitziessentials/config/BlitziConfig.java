@@ -52,6 +52,7 @@ public class BlitziConfig {
     public Cosmetics cosmetics = new Cosmetics();
     public Zoom zoom = new Zoom();
     public HitColor hitColor = new HitColor();
+    public AntiElytra antiElytra = new AntiElytra();
     public HitSounds hitSounds = new HitSounds();
     public Sky sky = new Sky();
     public Fullbright fullbright = new Fullbright();
@@ -275,6 +276,13 @@ public class BlitziConfig {
 
     /** Zoom (Taste C). */
     /** Fullbright (über die Lightmap, ohne Nachtsicht oder Gamma). */
+    /** Anti Elytra: keine Elytra aus Versehen auf einen Rüstungsständer legen. */
+    public static class AntiElytra {
+        public boolean enabled = true;
+        /** Meldung über der Hotbar, wenn es verhindert wurde. */
+        public boolean message = true;
+    }
+
     public static class Fullbright {
         /** Hauptschalter: Taste G funktioniert nur, wenn an. */
         public boolean enabled = true;
