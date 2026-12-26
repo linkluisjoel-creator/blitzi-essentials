@@ -52,6 +52,7 @@ public class BlitziConfig {
     public Cosmetics cosmetics = new Cosmetics();
     public Zoom zoom = new Zoom();
     public HitColor hitColor = new HitColor();
+    public Nametag nametag = new Nametag();
     public HitSounds hitSounds = new HitSounds();
     public Sky sky = new Sky();
     public Fullbright fullbright = new Fullbright();
@@ -275,6 +276,20 @@ public class BlitziConfig {
 
     /** Zoom (Taste C). */
     /** Fullbright (über die Lightmap, ohne Nachtsicht oder Gamma). */
+    /** Nametag: Aussehen des eigenen Namensschilds (nur für einen selbst sichtbar). */
+    public static class Nametag {
+        public enum Bolt { OFF, LEFT, RIGHT, BOTH }
+
+        public boolean enabled = true;
+        /** ID aus NametagStyles. */
+        public String style = "blitz";
+        /** Blitz neben dem Namen. */
+        public Bolt bolt = Bolt.LEFT;
+        public boolean bold = false;
+        /** Eigenes Schild in F5 anzeigen (normal versteckt Minecraft es). */
+        public boolean showOwn = true;
+    }
+
     public static class Fullbright {
         /** Hauptschalter: Taste G funktioniert nur, wenn an. */
         public boolean enabled = true;
