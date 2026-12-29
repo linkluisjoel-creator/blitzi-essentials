@@ -55,7 +55,7 @@ public final class StylesSelection {
     }
 
     /**
-     * Entfernte Packs (z. B. die Bauloo-Styles) aus der Auswahl streichen. War einer davon aktiv,
+     * Entfernte Packs (z. B. nachträglich entfernte Styles) aus der Auswahl streichen. War einer davon aktiv,
      * wird das Styles-Ressourcenpaket ohne ihn neu gebaut. Einmal beim Start.
      */
     public static void cleanupRemoved() {
