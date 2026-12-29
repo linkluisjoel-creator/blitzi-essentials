@@ -54,6 +54,35 @@ public final class StylesSelection {
         }
     }
 
+    /**
+     * Entfernte Packs (z. B. die Bauloo-Styles) aus der Auswahl streichen. War einer davon aktiv,
+     * wird das Styles-Ressourcenpaket ohne ihn neu gebaut. Einmal beim Start.
+     */
+    public static void cleanupRemoved() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
+            try {
+                if (purge()) StylesApplier.apply(() -> {});
+            } catch (Exception e) {
+                BlitziEssentialsClient.LOGGER.warn("Styles-Auswahl konnte nicht bereinigt werden", e);
+            }
+        });
+    }
+
+    /** Streicht Packs, die es nicht mehr gibt. true = einer davon war gerade aktiv (Pack neu bauen). */
+    public static boolean purge() {
+        Data d = data();
+        // nur Packs, die es gar nicht mehr gibt – alles andere bleibt unverändert
+        java.util.function.Predicate<Map.Entry<String, String>> gone = e -> StylesData.pack(e.getValue()) == null;
+        boolean changed = d.selected.entrySet().removeIf(gone);
+        boolean wasApplied = d.applied.entrySet().removeIf(gone);
+        changed |= d.favorites.removeIf(f -> {
+            String[] kp = f.split("\\|", -1);
+            return kp.length == 2 && !kp[1].isEmpty() && StylesData.pack(kp[1]) == null;
+        });
+        if (changed || wasApplied) save();
+        return wasApplied;
+    }
+
     /** Pack-ID oder null (= Standard-Minecraft). */
     public static String get(String category) {
         return data().selected.get(category);
