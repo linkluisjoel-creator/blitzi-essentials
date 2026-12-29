@@ -206,6 +206,7 @@ public class BlitziConfig {
         /** Kill-Effekte: die ersten sind an, die neueren zum Ausprobieren erst aus. */
         public static final Map<String, Boolean> KILL_PARTS = withOff(ordered("shockwave", "text67", "lightning", "firework", "souls", "decay", "head"),
                 "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko", "strike", "nova", "gifts", "tree",
+                "ascend", "rune_bolt", "phoenix", "spikes", "crescent", "sunbeam", "rift", "lotus", "sword_ring", "cube_burst", "dome", "vortex", "spirit",
                 "x_lightning", "x_blacklightning", "x_thunderstorm", "x_frostbolt", "x_sworddrop", "x_shockwave", "x_pillar",
                 "x_popup", "x_soul", "x_ufo", "x_blackhole", "x_meteor", "x_grave", "x_snap", "x_rocket", "x_anvil",
                 "x_tornado", "x_freeze", "x_dragon", "x_reaper", "x_blades", "x_katana");

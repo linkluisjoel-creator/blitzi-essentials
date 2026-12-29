@@ -134,8 +134,7 @@ public final class KillEffect {
                     EffectUtil.burst(ParticleTypes.CRIT, center, 25, 0.5);
                     EffectUtil.sound(s, pos, SoundEvents.ANVIL_LAND, 0.5f, 1.6f);
                 }
-                default -> {
-                }
+                default -> KillFxNeu.play(part, s, pos);
             }
         }
     }
