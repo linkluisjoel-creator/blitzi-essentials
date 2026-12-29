@@ -698,10 +698,6 @@ public class HubScreen extends BlitziScreen {
         } else {
             g.drawString(font, "›", x + tileW - 10 + Math.round(h * 2), y + (TILE_H - 8) / 2, col(Anim.lerpColor(Theme.TEXT_DISABLED, Theme.ACCENT, h)), false);
         }
-        // Schloss, solange für diese Karte ein extra Key fehlt (Blitzi Styles)
-        if (tile.id().equals("styles") && !de.blitzi.blitziessentials.license.LicenseManager.unlocked(de.blitzi.blitziessentials.license.LicenseManager.Product.STYLES)) {
-            RenderUtil.lockIcon(g, x + tileW - 22, y + (TILE_H - 9) / 2, col(Theme.ACCENT));
-        }
         g.pose().popMatrix();
         if (h > 0.5f && !dotHover && !twoLines) Tooltips.set(tile.description());
     }

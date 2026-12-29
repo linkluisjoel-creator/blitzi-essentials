@@ -62,7 +62,7 @@ public final class HubFeatures {
 
     /** Feste Reihenfolge innerhalb der Kategorien (wie gewünscht). */
     private static final List<String> ORDER = List.of(
-            "styles", "slot_lock", "kits", "effects", "hit_color", "hit_sounds",
+            "slot_lock", "kits", "effects", "hit_color", "hit_sounds",
             "item_display", "sky", "fullbright", "colors", "zoom",
             "hud", "companions", "cosmetics", "settings");
 
@@ -91,16 +91,6 @@ public final class HubFeatures {
         out.add(new Entry("cosmetics", Category.COSMETICS, Component.translatable("blitziessentials.footer.cosmetics"),
                 Component.translatable("blitziessentials.hub.desc.cosmetics"), () -> new ItemStack(Items.LEATHER_CHESTPLATE), Theme.PINK,
                 MenuRegistry.cosmeticsFactory(), getter("cosmetics"), setter("cosmetics")));
-        // Blitzi Styles: eigener Key – ohne Key öffnet sich zuerst das Key-Fenster
-        if (de.blitzi.blitziessentials.styles.StylesData.available()) {
-            out.add(new Entry("styles", Category.OPTIK, Component.translatable("blitziessentials.styles.tile"),
-                    Component.translatable("blitziessentials.styles.tile.desc"), () -> new ItemStack(Items.PAINTING), Theme.PINK,
-                    parent -> de.blitzi.blitziessentials.license.LicenseManager.unlocked(de.blitzi.blitziessentials.license.LicenseManager.Product.STYLES)
-                            ? new de.blitzi.blitziessentials.styles.StylesScreen(parent)
-                            : new de.blitzi.blitziessentials.license.LicenseScreen(parent, de.blitzi.blitziessentials.license.LicenseManager.Product.STYLES,
-                                    () -> new de.blitzi.blitziessentials.styles.StylesScreen(new HubScreen(null))),
-                    null, null));
-        }
         out.sort((a, b) -> {
             int ia = ORDER.indexOf(a.id()), ib = ORDER.indexOf(b.id());
             return Integer.compare(ia < 0 ? 99 : ia, ib < 0 ? 99 : ib);
