@@ -66,12 +66,21 @@ public final class EmotePlayer {
 
     /** Aus dem Mixin: Pose auf das Modell anwenden. */
     public static void apply(PlayerModel model, AvatarRenderState state) {
-        Emote e = active;
+        Emote e;
+        float t;
+        float pt = EmotePreview.timeFor(state.id);
         Minecraft mc = Minecraft.getInstance();
-        if (e == null || mc.player == null || state.id != mc.player.getId()) return;
-        if (state.isFallFlying || state.isVisuallySwimming || state.isPassenger) return;
+        if (pt >= 0) {                      // Vorschau-Puppe im Menü
+            e = EmotePreview.emote();
+            t = pt;
+        } else {
+            e = active;
+            if (e == null || mc.player == null || state.id != mc.player.getId()) return;
+            if (state.isFallFlying || state.isVisuallySwimming || state.isPassenger) return;
+            t = time();
+        }
         Emote.Pose p = new Emote.Pose(model);
-        e.anim().apply(p, time());
+        e.anim().apply(p, t);
         if (p.lift != 0) {
             model.head.y += p.lift; model.body.y += p.lift;
             model.rightArm.y += p.lift; model.leftArm.y += p.lift;

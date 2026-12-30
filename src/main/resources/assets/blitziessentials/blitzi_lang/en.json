@@ -408,6 +408,8 @@
   "blitziessentials.emotes.open": "Open emote wheel",
   "blitziessentials.emotes.particles": "Particles",
   "blitziessentials.emotes.particles.tip": "Hearts, notes, tears etc. on some emotes.",
+  "blitziessentials.emotes.preview": "Preview",
+  "blitziessentials.emotes.preview.hint": "Hover an emote = preview",
   "blitziessentials.emotes.stop": "Stop when moving",
   "blitziessentials.emotes.stop.tip": "Walking, jumping, sneaking or attacking ends the emote.",
   "blitziessentials.emotes.wheel": "Emote wheel",

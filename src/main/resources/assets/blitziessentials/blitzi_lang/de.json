@@ -408,6 +408,8 @@
   "blitziessentials.emotes.open": "Emote-Rad öffnen",
   "blitziessentials.emotes.particles": "Partikel",
   "blitziessentials.emotes.particles.tip": "Herzen, Noten, Tränen usw. bei manchen Emotes.",
+  "blitziessentials.emotes.preview": "Vorschau",
+  "blitziessentials.emotes.preview.hint": "Maus auf ein Emote = Vorschau",
   "blitziessentials.emotes.stop": "Beim Laufen stoppen",
   "blitziessentials.emotes.stop.tip": "Laufen, Springen, Schleichen oder Schlagen beendet das Emote.",
   "blitziessentials.emotes.wheel": "Emote-Rad",

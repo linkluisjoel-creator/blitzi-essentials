@@ -89,6 +89,19 @@ public class EmoteWheelScreen extends Screen {
         g.drawCenteredString(font, font.plainSubstrByWidth(mid.getString(), 76), cx, cy - 10, hovered >= 0 ? Theme.ACCENT : Theme.TEXT);
         g.drawCenteredString(font, (page + 1) + " / " + pages(), cx, cy + 4, Theme.TEXT_DIM);
 
+        // Live-Vorschau rechts neben dem Rad (Blitzi macht das Emote vor)
+        int pw = 100, ph = 150;
+        int px = cx + rr + 52;
+        if (px + pw < width - 4) {
+            int py = cy - ph / 2;
+            RenderUtil.roundedBox(g, px, py, pw, ph, 8, 0xC0101218, Theme.PANEL_BORDER);
+            Emote shown = hovered >= 0 ? emotes.get(page * PER_PAGE + hovered) : EmotePlayer.active();
+            g.drawCenteredString(font, Component.translatable("blitziessentials.emotes.preview"), px + pw / 2, py + 6, Theme.TEXT_DIM);
+            EmotePreview.render(g, px + 4, py + 18, px + pw - 4, py + ph - 18, shown, mouseX, mouseY);
+            g.drawCenteredString(font, font.plainSubstrByWidth(shown != null ? shown.name() : "-", pw - 8), px + pw / 2, py + ph - 14,
+                    shown != null ? Theme.ACCENT : Theme.TEXT_DIM);
+        }
+
         Component hint = Component.translatable("blitziessentials.emotes.wheel.hint");
         g.drawCenteredString(font, hint, cx, Math.max(4, cy - rr - 40), Theme.TEXT_DIM);
     }
