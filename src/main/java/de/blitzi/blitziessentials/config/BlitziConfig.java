@@ -45,6 +45,7 @@ public class BlitziConfig {
     public int configVersion = CURRENT_VERSION;
     public General general = new General();
     public SlotLock slotLock = new SlotLock();
+    public Emotes emotes = new Emotes();
     public ItemDisplay itemDisplay = new ItemDisplay();
     public Kits kits = new Kits();
     public Effects effects = new Effects();
@@ -83,6 +84,17 @@ public class BlitziConfig {
     }
 
     /** Slot Lock: gesperrte Inventar-Slots. */
+    /** Emotes: Rad (Taste B) und direkte Tasten pro Emote. */
+    public static class Emotes {
+        public enum Camera { OFF, BACK, FRONT }
+
+        public boolean enabled = true;
+        /** Kamera beim Emote automatisch nach außen (nur wenn man in der Ich-Sicht ist). */
+        public Camera camera = Camera.FRONT;
+        public boolean stopOnMove = true;
+        public boolean particles = true;
+    }
+
     public static class SlotLock {
         public static final int MIN_DOUBLE_Q_MS = 150;
         public static final int MAX_DOUBLE_Q_MS = 1000;

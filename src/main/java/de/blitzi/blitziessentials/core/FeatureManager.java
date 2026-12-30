@@ -21,6 +21,7 @@ public final class FeatureManager {
     /** ===> HIER NEUE FUNKTIONEN EINTRAGEN <=== */
     public static void registerAll() {
         register(new SlotLockFeature());
+        register(new de.blitzi.blitziessentials.emotes.EmotesFeature());
         register(new ItemDisplayFeature());
         register(new de.blitzi.blitziessentials.zoom.ZoomFeature());
         register(new de.blitzi.blitziessentials.hitcolor.HitColorFeature());

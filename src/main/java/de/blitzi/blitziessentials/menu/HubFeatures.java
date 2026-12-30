@@ -64,7 +64,7 @@ public final class HubFeatures {
     private static final List<String> ORDER = List.of(
             "styles", "slot_lock", "kits", "effects", "hit_color", "hit_sounds",
             "item_display", "sky", "fullbright", "colors", "zoom",
-            "hud", "companions", "cosmetics", "settings");
+            "hud", "companions", "cosmetics", "emotes", "settings");
 
     private static final Map<String, Category> CATEGORY = Map.ofEntries(
             Map.entry("slot_lock", Category.PVP), Map.entry("kits", Category.PVP), Map.entry("effects", Category.PVP),
@@ -72,7 +72,7 @@ public final class HubFeatures {
             Map.entry("item_display", Category.OPTIK), Map.entry("sky", Category.OPTIK),
             Map.entry("fullbright", Category.OPTIK), Map.entry("colors", Category.OPTIK), Map.entry("zoom", Category.OPTIK),
             Map.entry("hud", Category.HUD), Map.entry("companions", Category.COMPANIONS),
-            Map.entry("cosmetics", Category.COSMETICS), Map.entry("settings", Category.SETTINGS));
+            Map.entry("cosmetics", Category.COSMETICS), Map.entry("emotes", Category.COSMETICS), Map.entry("settings", Category.SETTINGS));
 
     private static BlitziConfig cfg() {
         return BlitziConfig.get();
@@ -124,6 +124,7 @@ public final class HubFeatures {
     private static BooleanSupplier getter(String id) {
         return switch (id) {
             case "slot_lock" -> () -> cfg().slotLock.enabled;
+            case "emotes" -> () -> cfg().emotes.enabled;
             case "item_display" -> () -> cfg().itemDisplay.enabled;
             case "zoom" -> () -> cfg().zoom.enabled;
             case "hit_color" -> () -> cfg().hitColor.enabled;
@@ -144,6 +145,7 @@ public final class HubFeatures {
     private static Consumer<Boolean> setter(String id) {
         return switch (id) {
             case "slot_lock" -> v -> cfg().slotLock.enabled = v;
+            case "emotes" -> v -> cfg().emotes.enabled = v;
             case "item_display" -> v -> cfg().itemDisplay.enabled = v;
             case "zoom" -> v -> cfg().zoom.enabled = v;
             case "hit_color" -> v -> cfg().hitColor.enabled = v;
