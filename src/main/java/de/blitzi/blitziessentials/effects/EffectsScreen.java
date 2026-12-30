@@ -211,8 +211,9 @@ public class EffectsScreen extends BlitziScreen {
         if (hover >= 0 && hasImage(selected.id, parts.get(hover))) {
             String part = parts.get(hover);
             g.nextStratum();
-            int bw = Math.min(320, width / 2), bh = bw * 9 / 16;
+            int bw = Math.min(320, Math.max(160, Math.min(width / 2, width - 16))), bh = bw * 9 / 16;
             int bx = mx + 12 + bw > width - 4 ? mx - 12 - bw : mx + 12;
+            bx = net.minecraft.util.Mth.clamp(bx, 6, width - bw - 6);
             int by = net.minecraft.util.Mth.clamp(my - bh / 2, 4, height - bh - 20);
             RenderUtil.roundedBox(g, bx - 3, by - 3, bw + 6, bh + 20, 5, col(0xF0101218), col(Theme.PURPLE));
             g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, image(selected.id, part), bx, by, 0, 0, bw, bh, 240, 135, 240, 135,
