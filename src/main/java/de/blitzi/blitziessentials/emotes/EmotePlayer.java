@@ -71,7 +71,7 @@ public final class EmotePlayer {
         float pt = EmotePreview.timeFor(state.id);
         Minecraft mc = Minecraft.getInstance();
         if (pt >= 0) {                      // Vorschau-Puppe im Menü
-            e = EmotePreview.emote();
+            e = EmotePreview.emoteFor(state.id);
             t = pt;
         } else {
             e = active;

@@ -7,7 +7,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -17,6 +16,7 @@ import java.util.List;
  */
 public class EmoteWheelScreen extends Screen {
     private static final int PER_PAGE = 8;
+    private static final int SLOT_W = 62, SLOT_H = 74;
 
     private final List<Emote> emotes;
     private final long openedAt = System.currentTimeMillis();
@@ -33,7 +33,7 @@ public class EmoteWheelScreen extends Screen {
     }
 
     private int radius() {
-        return Math.min(100, Math.min(width, height) / 2 - 44);
+        return Math.max(70, Math.min(118, Math.min(width, height) / 2 - SLOT_H / 2 - 12));
     }
 
     @Override
@@ -57,7 +57,7 @@ public class EmoteWheelScreen extends Screen {
         double dx = mouseX - cx, dy = mouseY - cy;
         hovered = -1;
         int count = Math.min(PER_PAGE, emotes.size() - page * PER_PAGE);
-        if (dx * dx + dy * dy > 26 * 26 && count > 0) {
+        if (dx * dx + dy * dy > 30 * 30 && count > 0) {
             double ang = Math.atan2(dy, dx) + Math.PI / 2;           // 0 = oben
             if (ang < 0) ang += Math.PI * 2;
             int slot = (int) Math.round(ang / (Math.PI * 2 / PER_PAGE)) % PER_PAGE;
@@ -65,21 +65,22 @@ public class EmoteWheelScreen extends Screen {
         }
 
         // Ring im Hintergrund
-        RenderUtil.roundedBox(g, cx - rr - 40, cy - rr - 26, (rr + 40) * 2, (rr + 26) * 2, rr / 2, 0x90101218, 0x40FFFFFF);
+        RenderUtil.roundedBox(g, cx - rr - SLOT_W / 2 - 8, cy - rr - SLOT_H / 2 - 8, (rr + SLOT_W / 2 + 8) * 2, (rr + SLOT_H / 2 + 8) * 2, 16, 0x90101218, 0x40FFFFFF);
 
         for (int i = 0; i < count; i++) {
             Emote e = emotes.get(page * PER_PAGE + i);
             double a = i * Math.PI * 2 / PER_PAGE - Math.PI / 2;
             int x = cx + (int) Math.round(Math.cos(a) * rr), y = cy + (int) Math.round(Math.sin(a) * rr);
             boolean hov = i == hovered, act = EmotePlayer.active() == e;
-            int w = 70, h = 40;
+            int w = SLOT_W, h = SLOT_H;
             int fill = hov ? Theme.SELECTED : Theme.TILE;
             int border = hov ? Theme.ACCENT : (act ? Theme.GREEN : Theme.PANEL_BORDER);
             RenderUtil.roundedBox(g, x - w / 2, y - h / 2, w, h, 6, fill, border);
-            float sc = hov ? 1.35f : 1.15f;
-            RenderUtil.renderItemScaled(g, new ItemStack(e.icon()), x - 8 * sc, y - 16, sc);
+            // Live-Vorschau: Blitzi macht das Emote im Feld vor (schaut nach vorne)
+            int mx = x, my = y - h / 2 + 4;
+            EmotePreview.render(g, i, x - w / 2 + 1, y - h / 2 + 1, x + w / 2 - 1, y + h / 2 - 10, e, mx, my);
             String name = font.plainSubstrByWidth(e.name(), w - 4);
-            g.drawCenteredString(font, name, x, y + 9, hov ? Theme.ACCENT : Theme.TEXT);
+            g.drawCenteredString(font, name, x, y + h / 2 - 10, hov ? Theme.ACCENT : Theme.TEXT);
         }
 
         // Mitte: Name des Emotes, Seite
@@ -89,21 +90,8 @@ public class EmoteWheelScreen extends Screen {
         g.drawCenteredString(font, font.plainSubstrByWidth(mid.getString(), 76), cx, cy - 10, hovered >= 0 ? Theme.ACCENT : Theme.TEXT);
         g.drawCenteredString(font, (page + 1) + " / " + pages(), cx, cy + 4, Theme.TEXT_DIM);
 
-        // Live-Vorschau rechts neben dem Rad (Blitzi macht das Emote vor)
-        int pw = 100, ph = 150;
-        int px = cx + rr + 52;
-        if (px + pw < width - 4) {
-            int py = cy - ph / 2;
-            RenderUtil.roundedBox(g, px, py, pw, ph, 8, 0xC0101218, Theme.PANEL_BORDER);
-            Emote shown = hovered >= 0 ? emotes.get(page * PER_PAGE + hovered) : EmotePlayer.active();
-            g.drawCenteredString(font, Component.translatable("blitziessentials.emotes.preview"), px + pw / 2, py + 6, Theme.TEXT_DIM);
-            EmotePreview.render(g, px + 4, py + 18, px + pw - 4, py + ph - 18, shown, mouseX, mouseY);
-            g.drawCenteredString(font, font.plainSubstrByWidth(shown != null ? shown.name() : "-", pw - 8), px + pw / 2, py + ph - 14,
-                    shown != null ? Theme.ACCENT : Theme.TEXT_DIM);
-        }
-
         Component hint = Component.translatable("blitziessentials.emotes.wheel.hint");
-        g.drawCenteredString(font, hint, cx, Math.max(4, cy - rr - 40), Theme.TEXT_DIM);
+        g.drawCenteredString(font, hint, cx, Math.max(2, cy - rr - SLOT_H / 2 - 20), Theme.TEXT_DIM);
     }
 
     private void choose() {
