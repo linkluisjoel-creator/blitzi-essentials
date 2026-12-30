@@ -35,7 +35,7 @@ public final class VoxelModel {
 
     public static final Identifier WHITE = Identifier.fromNamespaceAndPath(BlitziEssentialsClient.MOD_ID, "textures/misc/white.png");
 
-    public enum Paint { PRIMARY, SECONDARY, LIGHT, FIXED, SHADE }
+    public enum Paint { PRIMARY, SECONDARY, LIGHT, FIXED, SHADE, SHADE2 }
 
     /** Ein einzelner Würfel mit Farbe. */
     private record Piece(ModelPart part, Paint paint, int color, boolean glow, float alpha, float shade) {
@@ -140,6 +140,12 @@ public final class VoxelModel {
         renderGroup(root, pose, collector, light, colors, alpha);
     }
 
+    /** Zeichnet nur eine Gruppe (mit ihren Untergruppen), z. B. den Ärmel an der aktuellen Arm-Position. */
+    public void renderPart(String name, PoseStack pose, SubmitNodeCollector collector, int light, Colors colors, float alpha) {
+        Group g = byName.get(name);
+        if (g != null) renderGroup(g, pose, collector, light, colors, alpha);
+    }
+
     private void renderGroup(Group g, PoseStack pose, SubmitNodeCollector collector, int light, Colors colors, float alpha) {
         if (!g.visible) return;
         pose.pushPose();
@@ -153,8 +159,8 @@ public final class VoxelModel {
                 case LIGHT -> 0xFF000000 | lighten(colors.primary & 0xFFFFFF, 0.35f);
                 case FIXED -> p.color;
                 // Hauptfarbe abgestuft: < 1 dunkler, > 1 heller (Richtung Weiß)
-                case SHADE -> 0xFF000000 | (p.shade < 1f ? darken(colors.primary & 0xFFFFFF, p.shade)
-                        : lighten(colors.primary & 0xFFFFFF, Math.min(1f, p.shade - 1f)));
+                case SHADE -> 0xFF000000 | shade(colors.primary & 0xFFFFFF, p.shade);
+                case SHADE2 -> 0xFF000000 | shade(colors.secondary & 0xFFFFFF, p.shade);
             };
             float a = alpha * p.alpha;
             int color = ((int) (a * 255) << 24) | (rgb & 0xFFFFFF);
@@ -197,6 +203,23 @@ public final class VoxelModel {
         public Builder sh(float shade, float x, float y, float z, float w, float h, float d) {
             group.pieces.add(new Piece(cube(x, y, z, w, h, d), Paint.SHADE, 0, false, 1f, shade));
             return this;
+        }
+
+        /** Würfel in abgestufter Zweitfarbe. */
+        public Builder sh2(float shade, float x, float y, float z, float w, float h, float d) {
+            group.pieces.add(new Piece(cube(x, y, z, w, h, d), Paint.SHADE2, 0, false, 1f, shade));
+            return this;
+        }
+
+        /** Leuchtender Würfel in abgestufter Zweitfarbe. */
+        public Builder glowSh2(float shade, float alpha, float x, float y, float z, float w, float h, float d) {
+            group.pieces.add(new Piece(cube(x, y, z, w, h, d), Paint.SHADE2, 0, true, alpha, shade));
+            return this;
+        }
+
+        /** Würfel mit fester Farbe, wahlweise leuchtend und durchsichtig. */
+        public Builder any(int rgb, boolean glow, float alpha, float x, float y, float z, float w, float h, float d) {
+            return add(Paint.FIXED, rgb, glow, alpha, x, y, z, w, h, d);
         }
 
         /** Leuchtender, halbdurchsichtiger Würfel in abgestufter Hauptfarbe. */
@@ -285,6 +308,11 @@ public final class VoxelModel {
 
     public static float rad(float deg) {
         return deg * (float) Math.PI / 180f;
+    }
+
+    /** Abstufen: < 1 dunkler, > 1 heller (Richtung Weiß). */
+    public static int shade(int rgb, float f) {
+        return f < 1f ? darken(rgb, f) : lighten(rgb, Math.min(1f, f - 1f));
     }
 
     /** Dunklere Variante einer Farbe (factor 0.65 = 35 % dunkler). */
