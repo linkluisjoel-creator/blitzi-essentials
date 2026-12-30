@@ -35,10 +35,14 @@ public final class VoxelModel {
 
     public static final Identifier WHITE = Identifier.fromNamespaceAndPath(BlitziEssentialsClient.MOD_ID, "textures/misc/white.png");
 
-    public enum Paint { PRIMARY, SECONDARY, LIGHT, FIXED }
+    public enum Paint { PRIMARY, SECONDARY, LIGHT, FIXED, SHADE }
 
     /** Ein einzelner Würfel mit Farbe. */
-    private record Piece(ModelPart part, Paint paint, int color, boolean glow, float alpha) {}
+    private record Piece(ModelPart part, Paint paint, int color, boolean glow, float alpha, float shade) {
+        Piece(ModelPart part, Paint paint, int color, boolean glow, float alpha) {
+            this(part, paint, color, glow, alpha, 1f);
+        }
+    }
 
     /** Gruppe = Drehpunkt mit Würfeln und Unter-Gruppen. Felder x/y/z und Rotationen sind animierbar. */
     public static final class Group {
@@ -148,6 +152,9 @@ public final class VoxelModel {
                 case SECONDARY -> colors.secondary;
                 case LIGHT -> 0xFF000000 | lighten(colors.primary & 0xFFFFFF, 0.35f);
                 case FIXED -> p.color;
+                // Hauptfarbe abgestuft: < 1 dunkler, > 1 heller (Richtung Weiß)
+                case SHADE -> 0xFF000000 | (p.shade < 1f ? darken(colors.primary & 0xFFFFFF, p.shade)
+                        : lighten(colors.primary & 0xFFFFFF, Math.min(1f, p.shade - 1f)));
             };
             float a = alpha * p.alpha;
             int color = ((int) (a * 255) << 24) | (rgb & 0xFFFFFF);
@@ -183,6 +190,18 @@ public final class VoxelModel {
 
         private Builder add(Paint paint, int color, boolean glow, float alpha, float x, float y, float z, float w, float h, float d) {
             group.pieces.add(new Piece(cube(x, y, z, w, h, d), paint, color, glow, alpha));
+            return this;
+        }
+
+        /** Würfel in abgestufter Hauptfarbe (shade 0.7 = dunkler, 1.3 = heller). */
+        public Builder sh(float shade, float x, float y, float z, float w, float h, float d) {
+            group.pieces.add(new Piece(cube(x, y, z, w, h, d), Paint.SHADE, 0, false, 1f, shade));
+            return this;
+        }
+
+        /** Leuchtender, halbdurchsichtiger Würfel in abgestufter Hauptfarbe. */
+        public Builder glowSh(float shade, float alpha, float x, float y, float z, float w, float h, float d) {
+            group.pieces.add(new Piece(cube(x, y, z, w, h, d), Paint.SHADE, 0, true, alpha, shade));
             return this;
         }
 

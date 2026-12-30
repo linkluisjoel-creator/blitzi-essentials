@@ -89,11 +89,22 @@ public final class CosmeticsController {
     /** Sakura-Flügel: ab und zu fällt ein Blütenblatt herunter. */
     private static void wingPetals(Minecraft mc, LocalPlayer p, Vec3 forward, Vec3 right) {
         CosmeticWings w = CosmeticSelection.wings();
-        if (w == null || !w.id().equals("sakura") || time % 9 != 0) return;
+        if (w == null) return;
         double side = RANDOM.nextBoolean() ? 1 : -1;
-        Vec3 at = p.position().add(forward.scale(-0.45)).add(right.scale(side * (0.4 + RANDOM.nextDouble() * 0.5)))
-                .add(0, 1.2 + RANDOM.nextDouble() * 0.6, 0);
-        spawn(mc, ParticleTypes.CHERRY_LEAVES, at, Vec3.ZERO);
+        Vec3 at = p.position().add(forward.scale(-0.45)).add(right.scale(side * (0.4 + RANDOM.nextDouble() * 0.7)))
+                .add(0, 1.1 + RANDOM.nextDouble() * 0.9, 0);
+        switch (w.id()) {
+            case "sakura" -> { if (time % 9 == 0) spawn(mc, ParticleTypes.CHERRY_LEAVES, at, Vec3.ZERO); }
+            case "phoenix" -> {
+                if (time % 3 == 0) spawn(mc, ParticleTypes.FLAME, at, new Vec3(0, 0.01, 0));
+                if (time % 11 == 0) spawn(mc, ParticleTypes.LAVA, at, Vec3.ZERO);
+            }
+            case "crystal" -> { if (time % 10 == 0) spawn(mc, ParticleTypes.END_ROD, at, new Vec3(0, -0.01, 0)); }
+            case "mech" -> { if (time % 14 == 0) spawn(mc, ParticleTypes.ELECTRIC_SPARK, at, Vec3.ZERO); }
+            case "angel" -> { if (time % 16 == 0) spawn(mc, ParticleTypes.WHITE_ASH, at, Vec3.ZERO); }
+            default -> {
+            }
+        }
     }
 
     private static void spawn(Minecraft mc, ParticleOptions type, Vec3 at, Vec3 vel) {

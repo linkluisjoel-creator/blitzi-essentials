@@ -70,31 +70,54 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     }
 
     /**
-     * Flügel-Animation:
-     *  - Stehen: ruhiges "Atmen" (leicht auf und zu)
-     *  - Laufen: etwas weiter offen, schneller
-     *  - Fliegen/Gleiten: kräftiges Schlagen
-     *  - Schleichen: eng angelegt
+     * Flügel-Animation (mit Nachschwingen der Spitze und Auffächern der Federn):
+     *  - Stehen: ruhiges "Atmen"
+     *  - Laufen: etwas weiter offen, lebhafter
+     *  - Fliegen: kräftiges Schlagen, Spitze schwingt nach, Federn fächern beim Abschlag auf
+     *  - Elytra-Gleiten: weit ausgebreitet, nur leichtes Zittern
+     *  - Schleichen: eng angelegt, Federn zusammengefaltet
      */
     private static void renderWings(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticWings w, AvatarRenderState state, float t) {
         VoxelModel m = w.model();
         m.reset();
+        CosmeticWings.Kind kind = w.rig().kind();
         float act = activity(state);
-        float open, flap, speed;
+        boolean glide = state.isFallFlying;
+        float open, amp, speed, spread;
         if (state.isCrouching) {
-            open = 62f; flap = 2f; speed = 0.05f;
+            open = 66f; amp = 2f; speed = 0.05f; spread = 0.45f;
+        } else if (glide) {
+            open = 4f; amp = 3f; speed = 0.12f; spread = 1.05f;
         } else if (act >= 2f) {
-            open = 8f; flap = 32f; speed = 0.55f;
+            open = 12f; amp = 26f; speed = 0.5f; spread = 1f;
         } else {
-            open = 24f - act * 6f; flap = 5f + act * 5f; speed = 0.07f + act * 0.12f;
+            open = 26f - act * 6f; amp = 4f + act * 4f; speed = 0.08f + act * 0.1f; spread = 0.86f + act * 0.08f;
         }
-        float a = open + flap * (0.5f + 0.5f * Mth.sin(t * speed));
-        float lift = act >= 2f ? 6f * Mth.sin(t * speed + 0.6f) : 0f;
+        if (kind == CosmeticWings.Kind.BUTTERFLY) { amp *= 2.2f; speed *= 1.6f; }
+        float ph = t * speed;
+        float s1 = Mth.sin(ph), s2 = Mth.sin(ph - 0.75f);
+        float yOpen = open + (kind == CosmeticWings.Kind.BUTTERFLY ? amp * (0.5f + 0.5f * s1) : amp * 0.35f * (0.5f + 0.5f * s1));
+        // beim Abschlag (s1 < 0 → Flügel unten) Federn voll auf, beim Aufschlag etwas zusammen
+        float fan = spread - (act >= 2f ? 0.18f * Math.max(0f, s1) : 0f);
+
         VoxelModel.Group l = m.group("wl"), r = m.group("wr");
-        l.yRot = VoxelModel.rad(-a);
-        r.yRot = VoxelModel.rad(a);
-        l.zRot = VoxelModel.rad(-lift);
-        r.zRot = VoxelModel.rad(lift);
+        l.yRot = VoxelModel.rad(-yOpen);
+        r.yRot = VoxelModel.rad(yOpen);
+        for (int side : new int[]{1, -1}) {
+            String p = side > 0 ? "l_" : "r_";
+            VoxelModel.Group arm = m.group(p + "arm"), hand = m.group(p + "hand");
+            if (kind != CosmeticWings.Kind.BUTTERFLY) {
+                float lift = (act >= 2f ? amp : amp * 0.5f) * s1;
+                if (arm != null) arm.zRot += side * VoxelModel.rad(lift);
+                if (hand != null) hand.zRot += side * VoxelModel.rad(amp * 0.7f * s2 * (act >= 2f ? 1f : 0.5f));
+            }
+        }
+        for (CosmeticWings.Feather f : w.rig().feathers()) {
+            VoxelModel.Group g = m.group(f.group());
+            if (g == null) continue;
+            float deg = f.fold() + (f.base() - f.fold()) * fan;
+            g.zRot = f.side() * VoxelModel.rad(deg);
+        }
         if (state.isCrouching) pose.translate(0, 1.5f / 16f, 0.6f / 16f);
         m.render(pose, collector, light, VoxelModel.Colors.of(CosmeticSelection.wingsColor()), 1f);
     }

@@ -42,7 +42,7 @@ public class CosmeticsScreen extends BlitziScreen {
     @Override
     protected void initContent() {
         int top = contentTop();
-        previewW = Math.max(110, Math.min(170, width * 2 / 5));
+        previewW = Math.max(130, Math.min(240, width * 2 / 5));
         previewX = 10;
         panelX = previewX + previewW + 8;
         panelW = width - panelX - 10;
@@ -180,7 +180,7 @@ public class CosmeticsScreen extends BlitziScreen {
         ls.yRot = 0;
         ls.xRot = 0;
         float h = 2.45f; // Spieler + Rücken-Item/Flügel
-        float size = Math.min((y2 - y1) * 0.92f / h, (x2 - x1) * 0.9f / 1.8f);
+        float size = Math.min((y2 - y1) * 0.92f / h, (x2 - x1) * 0.95f / 2.6f);
         Quaternionf pitch = new Quaternionf().rotateX(10f * (float) Math.PI / 180f);
         Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(pitch);
         g.submitEntityRenderState(state, size, new Vector3f(0, 1.05f, 0), rotation, pitch.conjugate(new Quaternionf()), x1, y1, x2, y2);
