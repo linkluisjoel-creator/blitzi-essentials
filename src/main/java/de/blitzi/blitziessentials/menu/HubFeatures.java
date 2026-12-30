@@ -177,13 +177,20 @@ public final class HubFeatures {
                     if (!c.wings.isEmpty()) c.lastWings = c.wings;
                     if (!c.trail.isEmpty()) c.lastTrail = c.trail;
                     if (!c.head.isEmpty()) c.lastHead = c.head;
-                    c.back = c.wings = c.trail = c.head = "";
+                    if (!c.cape.isEmpty()) c.lastCape = c.cape;
+                    if (!c.shoes.isEmpty()) c.lastShoes = c.shoes;
+                    if (!c.top.isEmpty()) c.lastTop = c.top;
+                    c.back = c.wings = c.trail = c.head = c.cape = c.shoes = c.top = "";
                 } else {
                     c.back = c.lastBack == null ? "" : c.lastBack;
                     c.wings = c.lastWings == null ? "" : c.lastWings;
                     c.trail = c.lastTrail == null ? "" : c.lastTrail;
                     c.head = c.lastHead == null ? "" : c.lastHead;
-                    if (c.back.isEmpty() && c.wings.isEmpty() && c.trail.isEmpty() && c.head.isEmpty()) c.back = CosmeticItem.ALL.get(0).id();
+                    c.cape = c.lastCape == null ? "" : c.lastCape;
+                    c.shoes = c.lastShoes == null ? "" : c.lastShoes;
+                    c.top = c.lastTop == null ? "" : c.lastTop;
+                    if (c.back.isEmpty() && c.wings.isEmpty() && c.trail.isEmpty() && c.head.isEmpty()
+                            && c.cape.isEmpty() && c.shoes.isEmpty() && c.top.isEmpty()) c.back = CosmeticItem.ALL.get(0).id();
                 }
             };
             default -> null;

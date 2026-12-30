@@ -51,6 +51,41 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             pose.popPose();
         }
 
+        // ---- Oberteil (Körper + Arme, schmale Arme beim Alex-Skin) ----
+        Wearable top = CosmeticSelection.wearable(Wearable.Slot.TOP);
+        if (top != null) {
+            VoxelModel m = top.model().get();
+            m.reset();
+            VoxelModel.Colors c = top.colors();
+            boolean slim = isSlim(state);
+            part(pose, collector, light, m, c, model.body, "body");
+            part(pose, collector, light, m, c, model.rightArm, slim ? "rarm_s" : "rarm");
+            part(pose, collector, light, m, c, model.leftArm, slim ? "larm_s" : "larm");
+        }
+
+        // ---- Schuhe ----
+        Wearable shoes = CosmeticSelection.wearable(Wearable.Slot.SHOES);
+        if (shoes != null) {
+            VoxelModel m = shoes.model().get();
+            m.reset();
+            VoxelModel.Group flame = m.group("flame");
+            if (flame != null) flame.scale = 0.7f + activity(state) * 0.3f + Mth.sin(t * 2.1f) * 0.15f;
+            part(pose, collector, light, m, shoes.colors(), model.rightLeg, "rl");
+            part(pose, collector, light, m, shoes.colors(), model.leftLeg, "ll");
+        }
+
+        // ---- Cape ----
+        Wearable cape = CosmeticSelection.wearable(Wearable.Slot.CAPE);
+        if (cape != null && state.chestEquipment.isEmpty()) {
+            VoxelModel m = cape.model().get();
+            m.reset();
+            capePhysics(m.group("cape"), state);
+            pose.pushPose();
+            model.body.translateAndRotate(pose);
+            m.render(pose, collector, light, cape.colors(), 1f);
+            pose.popPose();
+        }
+
         // ---- Rücken ----
         CosmeticItem back = CosmeticSelection.selected();
         if (back != null) {
@@ -59,6 +94,31 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             renderBack(pose, collector, light, back, state, t);
             pose.popPose();
         }
+    }
+
+    /** Zeichnet eine Gruppe des Modells an einem Körperteil. */
+    private static void part(PoseStack pose, SubmitNodeCollector collector, int light, VoxelModel m, VoxelModel.Colors c,
+                             net.minecraft.client.model.geom.ModelPart bodyPart, String group) {
+        if (!bodyPart.visible) return;
+        pose.pushPose();
+        bodyPart.translateAndRotate(pose);
+        m.renderPart(group, pose, collector, light, c, 1f);
+        pose.popPose();
+    }
+
+    /** Hat der Spieler einen Skin mit schmalen Armen (Alex)? */
+    private static boolean isSlim(AvatarRenderState state) {
+        return state.skin != null && state.skin.model() == net.minecraft.world.entity.player.PlayerModelType.SLIM;
+    }
+
+    /** Umhang-Physik wie beim Vanilla-Umhang (Schwung beim Laufen/Fallen). */
+    private static void capePhysics(VoxelModel.Group cape, AvatarRenderState state) {
+        if (cape == null) return;
+        float x = 6f + state.capeLean / 2f + state.capeFlap;
+        if (state.isCrouching) x += 25f;
+        cape.xRot = VoxelModel.rad(Mth.clamp(x, 0f, 120f));
+        cape.zRot = VoxelModel.rad(state.capeLean2 / 2f);
+        cape.yRot = VoxelModel.rad(-state.capeLean2 / 2f);
     }
 
     /** Wie stark wird gerade geflogen/gelaufen? 0 = stehen, 1 = laufen, 2 = fliegen. */
@@ -119,7 +179,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             g.zRot = f.side() * VoxelModel.rad(deg);
         }
         if (state.isCrouching) pose.translate(0, 1.5f / 16f, 0.6f / 16f);
-        m.render(pose, collector, light, VoxelModel.Colors.of(CosmeticSelection.wingsColor()), 1f);
+        pose.scale(w.size(), w.size(), w.size());
+        m.render(pose, collector, light, new VoxelModel.Colors(0xFF000000 | CosmeticSelection.wingsColor(), 0xFF000000 | w.accent()), 1f);
     }
 
     private static void renderHat(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticHat hat, AvatarRenderState state, float t) {
@@ -131,13 +192,20 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             case "santa" -> m.group("tip").xRot = VoxelModel.rad(-32f + bob);
             case "elf" -> m.group("tip2").xRot = VoxelModel.rad(-35f + bob);
             default -> {
+                VoxelModel.Group halo = m.group("halo");
+                if (halo != null) {
+                    halo.y += Mth.sin(t * 0.08f) * 0.5f;
+                    halo.yRot = t * 0.02f;
+                }
+                VoxelModel.Group tip = m.group("tip");
+                if (tip != null) tip.xRot += VoxelModel.rad(bob * 0.5f);
             }
         }
         pose.translate(0, -8f / 16f, 0);
         // etwas größer, damit Helme nicht durchstechen
         float sc = state.headEquipment.isEmpty() ? 1.02f : 1.18f;
         pose.scale(sc, sc, sc);
-        m.render(pose, collector, light, VoxelModel.Colors.of(CosmeticSelection.hatColor()), 1f);
+        m.render(pose, collector, light, new VoxelModel.Colors(0xFF000000 | CosmeticSelection.hatColor(), 0xFF000000 | hat.accent()), 1f);
     }
 
     private static void renderBack(PoseStack pose, SubmitNodeCollector collector, int light, CosmeticItem item, AvatarRenderState state, float t) {

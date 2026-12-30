@@ -259,6 +259,13 @@ public class BlitziConfig {
         public String head = "";
         public int headColor = 0xD42A2A;
         public String lastHead = "";
+        /** Cape, Schuhe und Oberteil (leer = keins) und jeweils das zuletzt gewählte. */
+        public String cape = "";
+        public String shoes = "";
+        public String top = "";
+        public String lastCape = "";
+        public String lastShoes = "";
+        public String lastTop = "";
     }
 
     /** Farbfilter (Sättigung, Kontrast, Helligkeit, warm/kalt). Werte in Prozent bzw. -100 … 100. */
