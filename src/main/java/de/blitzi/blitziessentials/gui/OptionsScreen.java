@@ -198,6 +198,11 @@ public abstract class OptionsScreen extends BlitziScreen {
             return y + 4;
         }
 
+        /** Breite einer Spalte (für eigene Widgets wie die Farbpalette). */
+        public int colWidth() {
+            return colW;
+        }
+
         void finish() {
             if (col != 0) {
                 col = 0;

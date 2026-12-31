@@ -65,7 +65,7 @@ public class EffectsScreen extends BlitziScreen {
         BlitziConfig cfg = BlitziConfig.get();
         BlitziConfig.EffectSettings s = selected.settings();
 
-        panelW = Math.min(420, width - 24);
+        panelW = Math.min(680, width - 24);
         panelX = (width - panelW) / 2;
         int y = contentTop();
 
@@ -83,8 +83,8 @@ public class EffectsScreen extends BlitziScreen {
 
         panelY = y + 26;
         panelH = contentBottom() - panelY - 2;
-        int colW = (panelW - 24) / 2;
-        int lx = panelX + 8, rx = panelX + 16 + colW;
+        int colW = Math.min(190, (panelW - 24) / 3);
+        int lx = panelX + 8;
         int step = 21, h = 20; // groß genug zum Antippen
         int ly = panelY + 18;
 
@@ -120,36 +120,140 @@ public class EffectsScreen extends BlitziScreen {
         addRenderableWidget(new ToggleSwitch(lx, ly, colW, h, Component.translatable("blitziessentials.effects.real_only"),
                 () -> cfg.effects.realPlayersOnly, v -> { cfg.effects.realPlayersOnly = v; BlitziConfig.save(); }));
 
-        // ---- Rechte Spalte: Bestandteile (seitenweise, wenn es zu viele sind) ----
-        int ry = panelY + 18;
-        int partStep = 21;
-        java.util.List<String> keys = new java.util.ArrayList<>(s.parts.keySet());
-        int perPage = Math.max(1, (panelY + panelH - ry - 4) / partStep);
-        if (keys.size() > perPage) perPage = Math.max(1, perPage - 1); // Platz für die Blätter-Knöpfe
-        int pages = (keys.size() + perPage - 1) / perPage;
-        if (page >= pages) page = Math.max(0, pages - 1);
-        int from = page * perPage, to = Math.min(keys.size(), from + perPage);
-        for (String part : keys.subList(from, to)) {
-            addRenderableWidget(new ToggleSwitch(rx, ry, colW, h,
-                    Component.translatable("blitziessentials.effects.part." + selected.id + "." + part),
-                    () -> s.parts.getOrDefault(part, true), v -> { s.parts.put(part, v); BlitziConfig.save(); }));
-            ry += partStep;
+        // ---- Rechts: Bestandteile als Bild-Karten (Vorschau-Bild vom Höhepunkt der Animation) ----
+        gridX = lx + colW + 12;
+        gridW = panelX + panelW - 10 - gridX;
+        gridTop = panelY + 18;
+        gridBottom = panelY + panelH - 6;
+        cols = Math.max(2, (gridW + GAP) / (112 + GAP));
+        cardW = (gridW - (cols - 1) * GAP) / cols;
+        imgH = cardW * 9 / 16;
+        cardH = imgH + 14;
+        parts = new java.util.ArrayList<>(s.parts.keySet());
+        clampScroll();
+    }
+
+    private static final int GAP = 4;
+    private static final float[] SCROLL = new float[Kind.values().length];
+    private int gridX, gridW, gridTop, gridBottom, cols, cardW, imgH, cardH;
+    private java.util.List<String> parts = java.util.List.of();
+    /** Welche Vorschaubilder es gibt (einmal nachgesehen). */
+    private static final java.util.Map<String, Boolean> HAS_IMAGE = new java.util.HashMap<>();
+
+    private static net.minecraft.resources.Identifier image(String kind, String part) {
+        return net.minecraft.resources.Identifier.fromNamespaceAndPath("blitziessentials", "textures/gui/fx/" + kind + "_" + part + ".png");
+    }
+
+    private static boolean hasImage(String kind, String part) {
+        return HAS_IMAGE.computeIfAbsent(kind + "_" + part, k -> net.minecraft.client.Minecraft.getInstance()
+                .getResourceManager().getResource(image(kind, part)).isPresent());
+    }
+
+    private int contentHeight() {
+        return (parts.size() + cols - 1) / cols * (cardH + GAP) - GAP;
+    }
+
+    private void clampScroll() {
+        SCROLL[selected.ordinal()] = net.minecraft.util.Mth.clamp(SCROLL[selected.ordinal()], 0, Math.max(0, contentHeight() - (gridBottom - gridTop)));
+    }
+
+    private int cardAt(double mx, double my) {
+        if (mx < gridX || mx >= gridX + gridW || my < gridTop || my >= gridBottom) return -1;
+        int col = (int) ((mx - gridX) / (cardW + GAP)), row = (int) ((my - gridTop + SCROLL[selected.ordinal()]) / (cardH + GAP));
+        int i = row * cols + col;
+        return col < cols && i < parts.size() ? i : -1;
+    }
+
+    private String partName(String part) {
+        return Component.translatable("blitziessentials.effects.part." + selected.id + "." + part).getString();
+    }
+
+    /** Karten mit Bild, Name und Häkchen; Maus drüber = großes Vorschaubild. */
+    private void renderCards(GuiGraphics g, int mx, int my) {
+        float a = alpha();
+        BlitziConfig.EffectSettings s = selected.settings();
+        float scroll = SCROLL[selected.ordinal()];
+        int hover = overlay() == null ? cardAt(mx, my) : -1;
+        g.enableScissor(gridX - 2, gridTop, gridX + gridW + 2, gridBottom);
+        for (int i = 0; i < parts.size(); i++) {
+            String part = parts.get(i);
+            int x = gridX + (i % cols) * (cardW + GAP);
+            int y = gridTop + (i / cols) * (cardH + GAP) - Math.round(scroll);
+            if (y + cardH < gridTop || y > gridBottom) continue;
+            boolean on = s.parts.getOrDefault(part, true), hov = i == hover;
+            RenderUtil.roundedBox(g, x, y, cardW, cardH, 4, col(hov ? Theme.TILE_HOVER : Theme.BUTTON),
+                    col(on ? Theme.PURPLE : hov ? Theme.BUTTON_BORDER : 0xFF2A2D38));
+            if (hasImage(selected.id, part)) {
+                int tint = on || hov ? 0xFFFFFFFF : 0xFF7A7A85;
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, image(selected.id, part), x + 2, y + 2, 0, 0,
+                        cardW - 4, imgH - 2, 240, 135, 240, 135, RenderUtil.withAlpha(tint, a));
+            } else {
+                g.fill(x + 2, y + 2, x + cardW - 2, y + imgH, col(0xFF15171E));
+                RenderUtil.renderItemScaled(g, selected.icon.get(), x + cardW / 2f - 12, y + imgH / 2f - 12, 1.5f);
+            }
+            if (on) {
+                RenderUtil.roundedRect(g, x + cardW - 13, y + 4, 10, 10, 3, col(Theme.PURPLE));
+                g.drawString(font, "✔", x + cardW - 12, y + 5, col(0xFFFFFFFF), false);
+            }
+            String name = partName(part);
+            int max = cardW - 6;
+            while (name.length() > 1 && font.width(name) > max) name = name.substring(0, name.length() - 2) + "…";
+            g.drawCenteredString(font, name, x + cardW / 2, y + imgH + 3, col(on ? Theme.TEXT : Theme.TEXT_DIM));
         }
-        if (pages > 1) {
-            int by = panelY + panelH - 24, bw = (colW - 40) / 2;
-            addRenderableWidget(new RoundedButton(rx, by, bw, 20, Component.literal("◀"), b -> { page = Math.max(0, page - 1); refresh(); })
-                    .accent(Theme.PURPLE));
-            addRenderableWidget(new RoundedButton(rx + colW - bw, by, bw, 20, Component.literal("▶"), b -> { page = Math.min(pages - 1, page + 1); refresh(); })
-                    .accent(Theme.PURPLE));
-            pageLabel = (page + 1) + " / " + pages;
-        } else {
-            pageLabel = null;
+        g.disableScissor();
+        int h = gridBottom - gridTop, total = contentHeight();
+        if (total > h) {
+            int barH = Math.max(16, h * h / total), barY = gridTop + Math.round((h - barH) * (scroll / (total - h)));
+            g.fill(gridX + gridW + 3, gridTop, gridX + gridW + 5, gridBottom, col(0x30FFFFFF));
+            g.fill(gridX + gridW + 3, barY, gridX + gridW + 5, barY + barH, col(Theme.PURPLE));
+        }
+        // großes Vorschaubild beim Drüberfahren
+        if (hover >= 0 && hasImage(selected.id, parts.get(hover))) {
+            String part = parts.get(hover);
+            g.nextStratum();
+            int bw = Math.min(320, Math.max(160, Math.min(width / 2, width - 16))), bh = bw * 9 / 16;
+            int bx = mx + 12 + bw > width - 4 ? mx - 12 - bw : mx + 12;
+            bx = net.minecraft.util.Mth.clamp(bx, 6, width - bw - 6);
+            int by = net.minecraft.util.Mth.clamp(my - bh / 2, 4, height - bh - 20);
+            RenderUtil.roundedBox(g, bx - 3, by - 3, bw + 6, bh + 20, 5, col(0xF0101218), col(Theme.PURPLE));
+            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, image(selected.id, part), bx, by, 0, 0, bw, bh, 240, 135, 240, 135,
+                    RenderUtil.withAlpha(0xFFFFFFFF, a));
+            boolean on = s.parts.getOrDefault(part, true);
+            g.drawString(font, partName(part), bx + 2, by + bh + 4, col(Theme.TEXT), false);
+            Component hint = Component.translatable(on ? "blitziessentials.effects.card_off" : "blitziessentials.effects.card_on");
+            g.drawString(font, hint, bx + bw - font.width(hint), by + bh + 4, col(on ? Theme.TEXT_DIM : Theme.GREEN), false);
         }
     }
 
-    /** Aktuelle Seite der Bestandteile. */
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        if (overlay() == null) {
+            int i = cardAt(event.x(), event.y());
+            if (i >= 0) {
+                BlitziConfig.EffectSettings s = selected.settings();
+                String part = parts.get(i);
+                s.parts.put(part, !s.parts.getOrDefault(part, true));
+                BlitziConfig.save();
+                net.minecraft.client.Minecraft.getInstance().getSoundManager().play(
+                        net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (overlay() == null && mx >= gridX && mx < gridX + gridW + 6 && my >= gridTop && my < gridBottom) {
+            SCROLL[selected.ordinal()] -= (float) sy * (cardH + GAP) * 0.6f;
+            clampScroll();
+            return true;
+        }
+        return super.mouseScrolled(mx, my, sx, sy);
+    }
+
+    /** Aktuelle Seite (nicht mehr genutzt, bleibt für die Reiter). */
     private static int page;
-    private String pageLabel;
 
     /** Menü schließen und den Effekt vor mir abspielen. */
     private void preview() {
@@ -179,16 +283,13 @@ public class EffectsScreen extends BlitziScreen {
         float a = alpha();
         RenderUtil.roundedBox(g, panelX, panelY, panelW, panelH, 6,
                 RenderUtil.withAlpha(Theme.TILE, a), RenderUtil.withAlpha(Theme.BUTTON_BORDER, a));
-        int colW = (panelW - 24) / 2;
         g.drawString(font, Component.translatable("blitziessentials.effects.general"), panelX + 8, panelY + 6, col(Theme.ACCENT), false);
-        g.drawString(font, Component.translatable("blitziessentials.effects.parts"), panelX + 16 + colW, panelY + 6, col(Theme.ACCENT), false);
-        if (pageLabel != null) {
-            g.drawCenteredString(font, pageLabel, panelX + 16 + colW + colW / 2, panelY + panelH - 18, col(Theme.TEXT_DIM));
-        }
-        if (!selected.settings().enabled) {
-            g.drawString(font, Component.translatable("blitziessentials.effects.disabled_hint"), panelX + 16 + colW,
-                    panelY + panelH - (pageLabel != null ? 38 : 12), col(Theme.TEXT_DIM), false);
-        }
+        long on = selected.settings().parts.values().stream().filter(v -> v).count();
+        g.drawString(font, Component.translatable("blitziessentials.effects.parts").getString() + "  " + on + "/" + parts.size(),
+                gridX, panelY + 6, col(Theme.ACCENT), false);
+        Component tip = Component.translatable(selected.settings().enabled ? "blitziessentials.effects.card_hint" : "blitziessentials.effects.disabled_hint");
+        g.drawString(font, tip, gridX + gridW - font.width(tip), panelY + 6, col(Theme.TEXT_DIM), false);
+        renderCards(g, mouseX, mouseY);
     }
 
     @Override

@@ -43,6 +43,7 @@ public class BlitziEssentialsClient implements ClientModInitializer {
         de.blitzi.blitziessentials.lang.BlitziLang.init(); // eigene Mod-Sprache (Standard: Englisch)
 
         FeatureManager.registerAll();
+        de.blitzi.blitziessentials.styles.StylesSelection.cleanupRemoved(); // entfernte Styles aus der Auswahl streichen
         // Toasts (oben rechts) auch im Spiel anzeigen, wenn kein Menü offen ist
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "toasts"), (g, delta) -> {

@@ -62,17 +62,18 @@ public final class HubFeatures {
 
     /** Feste Reihenfolge innerhalb der Kategorien (wie gewünscht). */
     private static final List<String> ORDER = List.of(
-            "styles", "slot_lock", "kits", "effects", "hit_color", "hit_sounds",
-            "item_display", "sky", "fullbright", "colors", "zoom",
-            "hud", "companions", "cosmetics", "settings");
+            "styles", "slot_lock", "anti_elytra", "invsee", "kits", "effects", "hit_color", "hit_sounds",
+            "item_display", "nametag", "sky", "fullbright", "colors", "zoom",
+            "hud", "companions", "cosmetics", "emotes", "settings");
 
     private static final Map<String, Category> CATEGORY = Map.ofEntries(
-            Map.entry("slot_lock", Category.PVP), Map.entry("kits", Category.PVP), Map.entry("effects", Category.PVP),
+            Map.entry("slot_lock", Category.PVP), Map.entry("anti_elytra", Category.PVP), Map.entry("kits", Category.PVP), Map.entry("effects", Category.PVP),
+            Map.entry("invsee", Category.PVP),
             Map.entry("hit_color", Category.PVP), Map.entry("hit_sounds", Category.PVP),
-            Map.entry("item_display", Category.OPTIK), Map.entry("sky", Category.OPTIK),
+            Map.entry("item_display", Category.OPTIK), Map.entry("nametag", Category.OPTIK), Map.entry("sky", Category.OPTIK),
             Map.entry("fullbright", Category.OPTIK), Map.entry("colors", Category.OPTIK), Map.entry("zoom", Category.OPTIK),
             Map.entry("hud", Category.HUD), Map.entry("companions", Category.COMPANIONS),
-            Map.entry("cosmetics", Category.COSMETICS), Map.entry("settings", Category.SETTINGS));
+            Map.entry("cosmetics", Category.COSMETICS), Map.entry("emotes", Category.COSMETICS), Map.entry("settings", Category.SETTINGS));
 
     private static BlitziConfig cfg() {
         return BlitziConfig.get();
@@ -124,6 +125,10 @@ public final class HubFeatures {
     private static BooleanSupplier getter(String id) {
         return switch (id) {
             case "slot_lock" -> () -> cfg().slotLock.enabled;
+            case "anti_elytra" -> () -> cfg().antiElytra.enabled;
+            case "nametag" -> () -> cfg().nametag.enabled;
+            case "invsee" -> () -> cfg().invsee.enabled;
+            case "emotes" -> () -> cfg().emotes.enabled;
             case "item_display" -> () -> cfg().itemDisplay.enabled;
             case "zoom" -> () -> cfg().zoom.enabled;
             case "hit_color" -> () -> cfg().hitColor.enabled;
@@ -144,6 +149,10 @@ public final class HubFeatures {
     private static Consumer<Boolean> setter(String id) {
         return switch (id) {
             case "slot_lock" -> v -> cfg().slotLock.enabled = v;
+            case "anti_elytra" -> v -> cfg().antiElytra.enabled = v;
+            case "nametag" -> v -> cfg().nametag.enabled = v;
+            case "invsee" -> v -> cfg().invsee.enabled = v;
+            case "emotes" -> v -> cfg().emotes.enabled = v;
             case "item_display" -> v -> cfg().itemDisplay.enabled = v;
             case "zoom" -> v -> cfg().zoom.enabled = v;
             case "hit_color" -> v -> cfg().hitColor.enabled = v;
@@ -177,13 +186,20 @@ public final class HubFeatures {
                     if (!c.wings.isEmpty()) c.lastWings = c.wings;
                     if (!c.trail.isEmpty()) c.lastTrail = c.trail;
                     if (!c.head.isEmpty()) c.lastHead = c.head;
-                    c.back = c.wings = c.trail = c.head = "";
+                    if (!c.cape.isEmpty()) c.lastCape = c.cape;
+                    if (!c.shoes.isEmpty()) c.lastShoes = c.shoes;
+                    if (!c.top.isEmpty()) c.lastTop = c.top;
+                    c.back = c.wings = c.trail = c.head = c.cape = c.shoes = c.top = "";
                 } else {
                     c.back = c.lastBack == null ? "" : c.lastBack;
                     c.wings = c.lastWings == null ? "" : c.lastWings;
                     c.trail = c.lastTrail == null ? "" : c.lastTrail;
                     c.head = c.lastHead == null ? "" : c.lastHead;
-                    if (c.back.isEmpty() && c.wings.isEmpty() && c.trail.isEmpty() && c.head.isEmpty()) c.back = CosmeticItem.ALL.get(0).id();
+                    c.cape = c.lastCape == null ? "" : c.lastCape;
+                    c.shoes = c.lastShoes == null ? "" : c.lastShoes;
+                    c.top = c.lastTop == null ? "" : c.lastTop;
+                    if (c.back.isEmpty() && c.wings.isEmpty() && c.trail.isEmpty() && c.head.isEmpty()
+                            && c.cape.isEmpty() && c.shoes.isEmpty() && c.top.isEmpty()) c.back = CosmeticItem.ALL.get(0).id();
                 }
             };
             default -> null;

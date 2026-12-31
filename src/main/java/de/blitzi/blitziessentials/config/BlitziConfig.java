@@ -45,6 +45,7 @@ public class BlitziConfig {
     public int configVersion = CURRENT_VERSION;
     public General general = new General();
     public SlotLock slotLock = new SlotLock();
+    public Emotes emotes = new Emotes();
     public ItemDisplay itemDisplay = new ItemDisplay();
     public Kits kits = new Kits();
     public Effects effects = new Effects();
@@ -52,6 +53,9 @@ public class BlitziConfig {
     public Cosmetics cosmetics = new Cosmetics();
     public Zoom zoom = new Zoom();
     public HitColor hitColor = new HitColor();
+    public AntiElytra antiElytra = new AntiElytra();
+    public Nametag nametag = new Nametag();
+    public Invsee invsee = new Invsee();
     public HitSounds hitSounds = new HitSounds();
     public Sky sky = new Sky();
     public Fullbright fullbright = new Fullbright();
@@ -83,6 +87,17 @@ public class BlitziConfig {
     }
 
     /** Slot Lock: gesperrte Inventar-Slots. */
+    /** Emotes: Rad (Taste B) und direkte Tasten pro Emote. */
+    public static class Emotes {
+        public enum Camera { OFF, BACK, FRONT }
+
+        public boolean enabled = true;
+        /** Kamera beim Emote automatisch nach außen (nur wenn man in der Ich-Sicht ist). */
+        public Camera camera = Camera.FRONT;
+        public boolean stopOnMove = true;
+        public boolean particles = true;
+    }
+
     public static class SlotLock {
         public static final int MIN_DOUBLE_Q_MS = 150;
         public static final int MAX_DOUBLE_Q_MS = 1000;
@@ -206,6 +221,7 @@ public class BlitziConfig {
         /** Kill-Effekte: die ersten sind an, die neueren zum Ausprobieren erst aus. */
         public static final Map<String, Boolean> KILL_PARTS = withOff(ordered("shockwave", "text67", "lightning", "firework", "souls", "decay", "head"),
                 "sakura", "blackhole", "tornado", "pillar", "slash", "ice", "confetti", "ko", "strike", "nova", "gifts", "tree",
+                "ascend", "rune_bolt", "phoenix", "spikes", "crescent", "sunbeam", "rift", "lotus", "sword_ring", "cube_burst", "dome", "vortex", "spirit",
                 "x_lightning", "x_blacklightning", "x_thunderstorm", "x_frostbolt", "x_sworddrop", "x_shockwave", "x_pillar",
                 "x_popup", "x_soul", "x_ufo", "x_blackhole", "x_meteor", "x_grave", "x_snap", "x_rocket", "x_anvil",
                 "x_tornado", "x_freeze", "x_dragon", "x_reaper", "x_blades", "x_katana");
@@ -259,6 +275,13 @@ public class BlitziConfig {
         public String head = "";
         public int headColor = 0xD42A2A;
         public String lastHead = "";
+        /** Cape, Schuhe und Oberteil (leer = keins) und jeweils das zuletzt gewählte. */
+        public String cape = "";
+        public String shoes = "";
+        public String top = "";
+        public String lastCape = "";
+        public String lastShoes = "";
+        public String lastTop = "";
     }
 
     /** Farbfilter (Sättigung, Kontrast, Helligkeit, warm/kalt). Werte in Prozent bzw. -100 … 100. */
@@ -275,6 +298,63 @@ public class BlitziConfig {
 
     /** Zoom (Taste C). */
     /** Fullbright (über die Lightmap, ohne Nachtsicht oder Gamma). */
+    /** Anti Elytra: keine Elytra aus Versehen auf einen Rüstungsständer legen. */
+    public static class AntiElytra {
+        public boolean enabled = true;
+        /** Meldung über der Hotbar, wenn es verhindert wurde. */
+        public boolean message = true;
+    }
+
+    /** Nametag: Aussehen des eigenen Namensschilds (nur für einen selbst sichtbar). */
+    public static class Nametag {
+        public enum Bolt { OFF, LEFT, RIGHT, BOTH }
+
+        public boolean enabled = true;
+        /** ID aus NametagStyles. */
+        public String style = "blitz";
+        /** Blitz neben dem Namen. */
+        public Bolt bolt = Bolt.LEFT;
+        public boolean bold = false;
+        /** Eigenes Schild in F5 anzeigen (normal versteckt Minecraft es). */
+        public boolean showOwn = true;
+
+        /** Design: Zeichen neben dem Namen ("style" = das des Stils, "" = keins). */
+        public String symbol = "style";
+        public Side symbolSide = Side.BOTH;
+        /** Farbe des Zeichens, -1 = Farbe des Stils. */
+        public int symbolColor = -1;
+        public boolean italic = false;
+        public boolean underline = false;
+
+        public enum Side { LEFT, RIGHT, BOTH }
+
+        /** Design auf Standard zurücksetzen (Stil bleibt). */
+        public void resetDesign() {
+            symbol = "style";
+            symbolSide = Side.BOTH;
+            symbolColor = -1;
+            italic = false;
+            underline = false;
+            bold = false;
+            bolt = Bolt.LEFT;
+        }
+    }
+
+    /** Invsee: Taste drücken, Spieler im Fadenkreuz wird erkannt, Befehl wird geschickt. */
+    public static class Invsee {
+        public enum Mode { CROSSHAIR, NEAREST }
+
+        public boolean enabled = true;
+        /** Befehl ohne "/", {name} wird durch den Spielernamen ersetzt. */
+        public String command = "invsee {name}";
+        public Mode mode = Mode.CROSSHAIR;
+        /** Reichweite in Blöcken. */
+        public int range = 32;
+        /** Bots und NPCs nicht auswählen. */
+        public boolean onlyReal = true;
+        public boolean message = true;
+    }
+
     public static class Fullbright {
         /** Hauptschalter: Taste G funktioniert nur, wenn an. */
         public boolean enabled = true;

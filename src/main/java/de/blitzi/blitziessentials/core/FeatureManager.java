@@ -21,10 +21,14 @@ public final class FeatureManager {
     /** ===> HIER NEUE FUNKTIONEN EINTRAGEN <=== */
     public static void registerAll() {
         register(new SlotLockFeature());
+        register(new de.blitzi.blitziessentials.emotes.EmotesFeature());
         register(new ItemDisplayFeature());
         register(new de.blitzi.blitziessentials.zoom.ZoomFeature());
         register(new de.blitzi.blitziessentials.hitcolor.HitColorFeature());
         register(new de.blitzi.blitziessentials.hitsounds.HitSoundsFeature());
+        register(new de.blitzi.blitziessentials.antielytra.AntiElytraFeature());
+        register(new de.blitzi.blitziessentials.nametag.NametagFeature());
+        register(new de.blitzi.blitziessentials.invsee.InvseeFeature());
         register(new de.blitzi.blitziessentials.hud.HudFeature());
         register(new de.blitzi.blitziessentials.sky.SkyFeature());
         register(new de.blitzi.blitziessentials.fullbright.FullbrightFeature());
