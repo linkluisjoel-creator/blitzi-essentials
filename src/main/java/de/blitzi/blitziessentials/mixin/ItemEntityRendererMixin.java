@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Items am Boden: Glow-Umriss (Item Glow).
- * Beim Kopieren der Daten in den RenderState setzen wir die Umriss-Farbe.
+ * Beim Kopieren der Daten in den RenderState setzen wir die Umriss-Farbe –
+ * aber nur, wenn man das Item wirklich sieht (sonst würde der Umriss durch Wände leuchten).
  */
 @Mixin(ItemEntityRenderer.class)
 public abstract class ItemEntityRendererMixin {
@@ -23,7 +24,7 @@ public abstract class ItemEntityRendererMixin {
     private void blitzi$extract(ItemEntity entity, ItemEntityRenderState state, float partialTick, CallbackInfo ci) {
         ItemStack stack = entity.getItem();
         int glow = ItemDisplayLogic.glowColor(stack);
-        if (glow >= 0) {
+        if (glow >= 0 && ItemDisplayLogic.visible(entity, partialTick)) {
             // Umriss-Farbe setzen (ARGB, voll deckend) → Minecraft zeichnet den Glow-Umriss
             state.outlineColor = 0xFF000000 | glow;
         }

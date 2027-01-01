@@ -63,14 +63,14 @@ public final class HubFeatures {
     /** Feste Reihenfolge innerhalb der Kategorien (wie gewünscht). */
     private static final List<String> ORDER = List.of(
             "styles", "slot_lock", "anti_elytra", "invsee", "kits", "effects", "hit_color", "hit_sounds",
-            "item_display", "nametag", "sky", "fullbright", "colors", "zoom",
+            "item_display", "invis_items", "nametag", "sky", "fullbright", "colors", "zoom",
             "hud", "companions", "cosmetics", "emotes", "settings");
 
     private static final Map<String, Category> CATEGORY = Map.ofEntries(
             Map.entry("slot_lock", Category.PVP), Map.entry("anti_elytra", Category.PVP), Map.entry("kits", Category.PVP), Map.entry("effects", Category.PVP),
             Map.entry("invsee", Category.PVP),
             Map.entry("hit_color", Category.PVP), Map.entry("hit_sounds", Category.PVP),
-            Map.entry("item_display", Category.OPTIK), Map.entry("nametag", Category.OPTIK), Map.entry("sky", Category.OPTIK),
+            Map.entry("item_display", Category.OPTIK), Map.entry("invis_items", Category.OPTIK), Map.entry("nametag", Category.OPTIK), Map.entry("sky", Category.OPTIK),
             Map.entry("fullbright", Category.OPTIK), Map.entry("colors", Category.OPTIK), Map.entry("zoom", Category.OPTIK),
             Map.entry("hud", Category.HUD), Map.entry("companions", Category.COMPANIONS),
             Map.entry("cosmetics", Category.COSMETICS), Map.entry("emotes", Category.COSMETICS), Map.entry("settings", Category.SETTINGS));
@@ -126,6 +126,7 @@ public final class HubFeatures {
         return switch (id) {
             case "slot_lock" -> () -> cfg().slotLock.enabled;
             case "anti_elytra" -> () -> cfg().antiElytra.enabled;
+            case "invis_items" -> () -> cfg().invisItems.enabled;
             case "nametag" -> () -> cfg().nametag.enabled;
             case "invsee" -> () -> cfg().invsee.enabled;
             case "emotes" -> () -> cfg().emotes.enabled;
@@ -150,6 +151,7 @@ public final class HubFeatures {
         return switch (id) {
             case "slot_lock" -> v -> cfg().slotLock.enabled = v;
             case "anti_elytra" -> v -> cfg().antiElytra.enabled = v;
+            case "invis_items" -> v -> cfg().invisItems.enabled = v;
             case "nametag" -> v -> cfg().nametag.enabled = v;
             case "invsee" -> v -> cfg().invsee.enabled = v;
             case "emotes" -> v -> cfg().emotes.enabled = v;

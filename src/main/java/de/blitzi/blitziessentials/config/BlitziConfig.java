@@ -54,6 +54,7 @@ public class BlitziConfig {
     public Zoom zoom = new Zoom();
     public HitColor hitColor = new HitColor();
     public AntiElytra antiElytra = new AntiElytra();
+    public InvisItems invisItems = new InvisItems();
     public Nametag nametag = new Nametag();
     public Invsee invsee = new Invsee();
     public HitSounds hitSounds = new HitSounds();
@@ -298,6 +299,15 @@ public class BlitziConfig {
 
     /** Zoom (Taste C). */
     /** Fullbright (über die Lightmap, ohne Nachtsicht oder Gamma). */
+    /** Invis Items: Items in der Hand (Ich-Sicht) durchsichtig. */
+    public static class InvisItems {
+        public boolean enabled = false;
+        /** Wie durchsichtig in Prozent (0 = normal, 95 = fast unsichtbar). */
+        public int transparency = 50;
+        /** Abgewählte Items (IDs wie "minecraft:trident"). */
+        public java.util.List<String> off = new java.util.ArrayList<>();
+    }
+
     /** Anti Elytra: keine Elytra aus Versehen auf einen Rüstungsständer legen. */
     public static class AntiElytra {
         public boolean enabled = true;

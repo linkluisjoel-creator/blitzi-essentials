@@ -46,7 +46,11 @@
     "LightningBoltSilentMixin",
     "ChatComponentAccessor",
     "BossHealthOverlayAccessor",
-    "EmoteModelMixin"
+    "EmoteModelMixin",
+    "ItemInHandRendererMixin",
+    "RenderTypeAccessor",
+    "RenderSetupAccessor",
+    "TextureBindingAccessor"
   ],
   "injectors": {
     "defaultRequire": 0
