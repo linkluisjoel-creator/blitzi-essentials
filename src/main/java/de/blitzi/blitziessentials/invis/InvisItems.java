@@ -30,7 +30,7 @@ import java.util.Map;
 
 /**
  * Invis Items: Items in der Hand (Ich-Sicht) durchsichtig zeichnen.
- * Gilt für alle Items aus dem Styles-Menü außer Rüstung (Rüstung, Elytra, Schild und alles Anziehbare).
+ * Gilt für die Items aus dem Styles-Menü: keine Rüstung/Elytra, aber der Schild; Werkzeuge und Waffen nur in Netherite.
  *
  * So funktioniert es: Minecraft "sammelt" beim Zeichnen zuerst alle Teile ein (SubmitNodeCollector).
  * Für das Hand-Item geben wir einen eigenen Sammler weiter, der jedes Teil auf eine durchsichtige
@@ -46,18 +46,30 @@ public final class InvisItems {
         if (items == null) {
             List<Item> out = new ArrayList<>();
             for (StylesWhitelist.Group g : StylesWhitelist.GROUPS) {
-                if (g.section().equals("armor")) continue;
                 for (String id : g.items()) {
+                    // Rüstung nein, Schild ja
+                    if (g.section().equals("armor") && !id.equals("minecraft:shield")) continue;
+                    // Werkzeuge und Waffen nur in Netherite (keine Holz-, Stein-, Eisen-, Gold-, Diamant-, Kupfer-Versionen)
+                    if (id.matches("minecraft:(wooden|stone|iron|golden|diamond|copper)_(sword|axe|pickaxe|shovel|hoe|spear)")) continue;
                     Identifier key = Identifier.tryParse(id);
                     if (key == null || !BuiltInRegistries.ITEM.containsKey(key)) continue;
                     Item item = BuiltInRegistries.ITEM.getValue(key);
-                    if (item == Items.AIR || item.components().has(DataComponents.EQUIPPABLE)) continue; // keine Rüstung
+                    if (item == Items.AIR) continue;
+                    if (item != Items.SHIELD && item.components().has(DataComponents.EQUIPPABLE)) continue; // keine Rüstung
                     if (!out.contains(item)) out.add(item);
                 }
             }
             items = List.copyOf(out);
         }
         return items;
+    }
+
+    /** Die drei Trank-Arten – im Menü unter einem Knopf "Tränke" zusammengefasst. */
+    public static final List<Item> POTIONS = List.of(Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION);
+
+    /** Wasserflasche als Symbol (für alle Trank-Arten). */
+    public static ItemStack water(Item potion) {
+        return net.minecraft.world.item.alchemy.PotionContents.createItemStack(potion, net.minecraft.world.item.alchemy.Potions.WATER);
     }
 
     public static String idOf(Item item) {
